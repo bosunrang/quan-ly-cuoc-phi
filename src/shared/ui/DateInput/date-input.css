@@ -8,7 +8,7 @@
   overflow: hidden;
 }
 .datebox input.date-text {
-  max-width: 128px;
+  max-width: var(--layout-date-text-max);
   padding-right: var(--space-control);
   border: none;
   border-radius: 0;
@@ -55,7 +55,7 @@
 .vn-date-picker {
   position: fixed;
   z-index: var(--z-date-picker);
-  width: 258px;
+  width: var(--layout-calendar-width);
   background: var(--panel);
   border: var(--border-width) solid var(--line);
   border-radius: var(--radius-panel);
@@ -70,7 +70,7 @@
 }
 .vn-date-head {
   display: grid;
-  grid-template-columns: 32px 1fr 32px;
+  grid-template-columns: var(--layout-calendar-nav) 1fr var(--layout-calendar-nav);
   align-items: center;
   gap: var(--space-label);
   margin-bottom: var(--space-label);
@@ -131,7 +131,7 @@
 }
 .vn-year-row {
   display: grid;
-  grid-template-columns: 34px 1fr 34px;
+  grid-template-columns: var(--layout-calendar-year-nav) 1fr var(--layout-calendar-year-nav);
   gap: var(--space-label);
   margin: var(--space-1) 0 var(--space-2);
 }

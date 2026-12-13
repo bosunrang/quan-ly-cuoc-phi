@@ -4,7 +4,7 @@
 }
 .reports-intro-action {
   margin-left: auto;
-  min-width: 132px;
+  min-width: var(--layout-action-width);
 }
 .reports-layout {
   display: grid;
@@ -21,7 +21,10 @@
 }
 .report-form {
   display: grid;
-  grid-template-columns: minmax(200px, 1fr) 170px 170px;
+  grid-template-columns: minmax(var(--layout-filter-employee-compact), 1fr) repeat(
+      2,
+      var(--layout-filter-date)
+    );
   gap: var(--space-3);
   padding: var(--space-4);
 }
@@ -30,7 +33,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
-  min-height: 68px;
+  min-height: var(--layout-footer-min);
   margin-top: auto;
   padding: var(--space-3) var(--space-4);
   border-top: var(--border-width) solid var(--line);
@@ -49,7 +52,7 @@
   color: var(--teal);
 }
 .report-card-footer .button {
-  min-width: 150px;
+  min-width: var(--layout-action-wide);
   flex: 0 0 auto;
 }
 .report-actions {
@@ -62,8 +65,8 @@
   position: fixed;
   right: 0;
   bottom: 0;
-  width: 1px;
-  height: 1px;
+  width: var(--layout-print-frame-size);
+  height: var(--layout-print-frame-size);
   border: 0;
   opacity: 0;
   pointer-events: none;
@@ -73,7 +76,7 @@
     width: 100%;
   }
   .report-actions .button {
-    flex: 1 1 150px;
+    flex: 1 1 var(--layout-action-wide);
   }
   .report-form {
     grid-template-columns: 1fr;
@@ -88,7 +91,7 @@
 }
 .report-variance-filters {
   display: grid;
-  grid-template-columns: 210px 170px 170px;
+  grid-template-columns: var(--layout-filter-employee) repeat(2, var(--layout-filter-date));
   justify-content: start;
   gap: var(--space-3);
   padding: var(--space-control) var(--space-3) var(--space-3);
@@ -98,50 +101,38 @@
   width: 100%;
 }
 .report-variance-table table {
-  min-width: 1465px;
+  min-width: var(--layout-variance-table-min);
   table-layout: fixed;
 }
 .variance-col-date {
-  width: 100px;
+  width: var(--layout-variance-date);
 }
 .variance-col-employee {
-  width: 145px;
+  width: var(--layout-variance-employee);
 }
 .variance-col-carrier {
-  width: 115px;
+  width: var(--layout-variance-carrier);
 }
 .variance-col-customer {
-  width: 295px;
-}
-.variance-col-province {
-  width: 120px;
+  width: var(--layout-variance-customer);
 }
 .variance-col-spec {
-  width: 105px;
+  width: var(--layout-variance-spec);
 }
 .variance-col-money {
-  width: 115px;
+  width: var(--layout-variance-money);
 }
 .variance-col-note {
-  width: 240px;
+  width: var(--layout-variance-note);
 }
 .report-variance-table th,
 .report-variance-table td {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.report-variance-table th:nth-child(1),
-.report-variance-table td:nth-child(1),
-.report-variance-table th:nth-child(2),
-.report-variance-table td:nth-child(2),
-.report-variance-table th:nth-child(3),
-.report-variance-table td:nth-child(3),
-.report-variance-table th:nth-child(5),
-.report-variance-table td:nth-child(5),
-.report-variance-table th:nth-child(6),
-.report-variance-table td:nth-child(6),
-.report-variance-table th:nth-child(n + 7):nth-child(-n + 9),
-.report-variance-table td:nth-child(n + 7):nth-child(-n + 9) {
+.report-variance-table :is(th, td):nth-child(-n + 3),
+.report-variance-table :is(th, td):nth-child(5),
+.report-variance-table .data-table .table-number {
   text-align: center;
 }
 .report-variance-table td:nth-child(4) {
@@ -159,7 +150,7 @@
 }
 @media (max-width: 1320px) {
   .report-form {
-    grid-template-columns: minmax(0, 1fr) 142px 142px;
+    grid-template-columns: minmax(0, 1fr) repeat(2, var(--layout-filter-date-compact));
   }
 }
 @media (max-width: 900px) {

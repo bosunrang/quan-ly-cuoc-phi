@@ -216,71 +216,70 @@ export function FuelPage() {
 						setConsumptionEditor={setConsumptionEditor}
 						onEditPrice={() => setPriceEditor(true)}
 					/>
-					<div className="fuel-settings">
-						<div className="fuel-settings-group">
-							<div className="fuel-settings-group-title">
-								<strong>Thông tin kỳ tính</strong>
-							</div>
-							<div className="fuel-period-fields">
-								<label>
-									Nhân viên
-									<select
-										value={employeeId}
-										disabled={!data.isAdmin}
-										onChange={(event) => changeEmployee(event.target.value)}
-									>
-										{data.isAdmin && <option value="">Chọn nhân viên</option>}
-										{data.employees.map((employee) => (
-											<option key={employee.id} value={employee.id}>
-												{employee.name}
-											</option>
-										))}
-									</select>
-								</label>
-								<div className="fuel-date-field">
-									Từ ngày
-									<DateInput
-										value={periodFrom}
-										ariaLabel="Từ ngày"
-										onChange={setSavedPeriodFrom}
-									/>
+					<div className="fuel-calculator-body">
+						<div className="fuel-settings">
+							<div className="fuel-settings-group">
+								<div className="fuel-period-fields">
+									<label>
+										Nhân viên
+										<select
+											value={employeeId}
+											disabled={!data.isAdmin}
+											onChange={(event) => changeEmployee(event.target.value)}
+										>
+											{data.isAdmin && <option value="">Chọn nhân viên</option>}
+											{data.employees.map((employee) => (
+												<option key={employee.id} value={employee.id}>
+													{employee.name}
+												</option>
+											))}
+										</select>
+									</label>
+									<div className="fuel-date-field">
+										Từ ngày
+										<DateInput
+											value={periodFrom}
+											ariaLabel="Từ ngày"
+											onChange={setSavedPeriodFrom}
+										/>
+									</div>
+									<div className="fuel-date-field">
+										Đến ngày
+										<DateInput
+											value={periodTo}
+											ariaLabel="Đến ngày"
+											onChange={setSavedPeriodTo}
+										/>
+									</div>
+									<label className="fuel-price-field">
+										Giá xăng (đ/lít)
+										<input
+											value={fuelPrice}
+											inputMode="numeric"
+											placeholder="Nhập 0 nếu xe công ty"
+											onChange={(event) => {
+												const digits = event.target.value.replace(/\D/g, "");
+												setFuelPrice(digits ? formatMoney(Number(digits)) : "");
+											}}
+											onPaste={(event) => {
+												const pasted = parsePastedMoney(
+													event.clipboardData.getData("text"),
+												);
+												if (pasted === null) return;
+												event.preventDefault();
+												setFuelPrice(formatMoney(pasted));
+											}}
+										/>
+									</label>
 								</div>
-								<div className="fuel-date-field">
-									Đến ngày
-									<DateInput
-										value={periodTo}
-										ariaLabel="Đến ngày"
-										onChange={setSavedPeriodTo}
-									/>
-								</div>
-								<label className="fuel-price-field">
-									Giá xăng (đ/lít)
-									<input
-										value={fuelPrice}
-										inputMode="numeric"
-										placeholder="Nhập 0 nếu xe công ty"
-										onChange={(event) => {
-											const digits = event.target.value.replace(/\D/g, "");
-											setFuelPrice(digits ? formatMoney(Number(digits)) : "");
-										}}
-										onPaste={(event) => {
-											const pasted = parsePastedMoney(
-												event.clipboardData.getData("text"),
-											);
-											if (pasted === null) return;
-											event.preventDefault();
-											setFuelPrice(formatMoney(pasted));
-										}}
-									/>
-								</label>
 							</div>
 						</div>
+						<FuelRouteEditor
+							route={route}
+							locations={data.locations}
+							fees={fees}
+						/>
 					</div>
-					<FuelRouteEditor
-						route={route}
-						locations={data.locations}
-						fees={fees}
-					/>
 					<div className="fuel-calculator-footer">
 						<div className="fuel-footer-caption">
 							<strong>Kết quả dự kiến</strong>
@@ -291,17 +290,17 @@ export function FuelPage() {
 						</div>
 						<div className="fuel-footer-metric is-total">
 							<span>{extraCostTotal ? "Tiền xăng" : "Tổng tiền xăng"}</span>
-							<strong>{formatMoney(fuelTotal)} đ</strong>
+							<strong>{formatMoney(fuelTotal)}</strong>
 						</div>
 						{extraCostTotal > 0 && (
 							<>
 								<div className="fuel-footer-metric">
 									<span>Chi phí khác</span>
-									<strong>{formatMoney(extraCostTotal)} đ</strong>
+									<strong>{formatMoney(extraCostTotal)}</strong>
 								</div>
 								<div className="fuel-footer-metric is-total">
 									<span>Tổng chi phí</span>
-									<strong>{formatMoney(total)} đ</strong>
+									<strong>{formatMoney(total)}</strong>
 								</div>
 							</>
 						)}

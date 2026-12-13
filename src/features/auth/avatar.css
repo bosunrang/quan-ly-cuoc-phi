@@ -1,5 +1,5 @@
 .dialog.avatar-dialog {
-  width: min(460px, 100%);
+  width: min(var(--layout-dialog-sm), 100%);
 }
 .avatar.avatar-preview {
   align-self: center;

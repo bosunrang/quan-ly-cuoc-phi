@@ -97,9 +97,7 @@ export function CarrierVariancePage() {
 					</span>
 					<span>Cước nhập cao hơn</span>
 					<strong>
-						{carrierSummary
-							? `${formatMoney(carrierSummary.overAmount)} đ`
-							: "—"}
+						{carrierSummary ? formatMoney(carrierSummary.overAmount) : "—"}
 					</strong>
 				</article>
 				<article>
@@ -108,20 +106,16 @@ export function CarrierVariancePage() {
 					</span>
 					<span>Cước nhập thấp hơn</span>
 					<strong>
-						{carrierSummary
-							? `${formatMoney(carrierSummary.underAmount)} đ`
-							: "—"}
+						{carrierSummary ? formatMoney(carrierSummary.underAmount) : "—"}
 					</strong>
 				</article>
 				<article>
 					<span className="stat-icon success">
 						<FileSpreadsheet size={18} />
 					</span>
-					<span>Tổng chênh lệch</span>
+					<span>Chênh lệch ròng</span>
 					<strong>
-						{carrierSummary
-							? `${formatMoney(carrierSummary.difference)} đ`
-							: "—"}
+						{carrierSummary ? formatMoney(carrierSummary.difference) : "—"}
 					</strong>
 				</article>
 			</section>
@@ -194,7 +188,6 @@ export function CarrierVariancePage() {
 								<col className="variance-col-employee" />
 								<col className="variance-col-carrier" />
 								<col className="variance-col-customer" />
-								<col className="variance-col-province" />
 								<col className="variance-col-spec" />
 								<col className="variance-col-money" />
 								<col className="variance-col-money" />
@@ -207,7 +200,6 @@ export function CarrierVariancePage() {
 									<th scope="col">Nhân viên</th>
 									<th scope="col">Nhà xe</th>
 									<th scope="col">Khách hàng</th>
-									<th scope="col">Tỉnh/TP</th>
 									<th scope="col">Quy cách</th>
 									<th scope="col" className="table-number">
 										Giá thiết lập
@@ -230,23 +222,20 @@ export function CarrierVariancePage() {
 										<td title={item.customer}>
 											<strong>{item.customer}</strong>
 										</td>
-										<td>{item.provinceCity || "—"}</td>
 										<td>{item.spec}</td>
 										<td className="table-number">
 											{item.standardFee === 0
 												? "—"
-												: `${formatMoney(item.standardFee)} đ`}
+												: formatMoney(item.standardFee)}
 										</td>
 										<td className="table-number">
-											{item.actualFee === 0
-												? "—"
-												: `${formatMoney(item.actualFee)} đ`}
+											{item.actualFee === 0 ? "—" : formatMoney(item.actualFee)}
 										</td>
 										<td
 											className={`table-number ${item.difference > 0 ? "is-over" : "is-under"}`}
 										>
 											{item.difference > 0 ? "+" : ""}
-											{formatMoney(item.difference)} đ
+											{formatMoney(item.difference)}
 										</td>
 										<td>{item.varianceNote || "—"}</td>
 									</tr>

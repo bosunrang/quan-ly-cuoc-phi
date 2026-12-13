@@ -81,8 +81,8 @@ export function EntryResults({
 								<span>{formatDate(entry.entryDate)}</span>
 							</span>
 							<strong>
-								<span className="visually-hidden">Tổng chi phí</span>
-								{formatMoney(entry.totalFee)} đ
+								<span className="visually-hidden">Cước và phí cổng</span>
+								{formatMoney(entry.transportFee + entry.gateFee)}
 							</strong>
 							<ChevronDown size={16} aria-hidden="true" />
 						</summary>
@@ -102,27 +102,25 @@ export function EntryResults({
 								</dd>
 								<dt>Cước phí</dt>
 								<dd className="entry-money">
-									<EntryRate
-										entry={entry}
-										withCurrency
-										onView={onViewVariance}
-									/>
+									<EntryRate entry={entry} showZero onView={onViewVariance} />
 								</dd>
 								<dt>Phí vào cổng</dt>
-								<dd className="entry-money">{formatMoney(entry.gateFee)} đ</dd>
+								<dd className="entry-money">{formatMoney(entry.gateFee)}</dd>
 								{entry.ticketFee > 0 && (
 									<>
-										<dt>Phí vé</dt>
+										<dt>Phí vé (ngoài báo cáo)</dt>
 										<dd className="entry-money">
-											{formatMoney(entry.ticketFee)} đ
+											{formatMoney(entry.ticketFee)}
 										</dd>
 									</>
 								)}
 								{entry.otherFee > 0 && (
 									<>
-										<dt>{entry.otherFeeName || "Chi phí khác"}</dt>
+										<dt>
+											{entry.otherFeeName || "Chi phí khác"} (ngoài báo cáo)
+										</dt>
 										<dd className="entry-money">
-											{formatMoney(entry.otherFee)} đ
+											{formatMoney(entry.otherFee)}
 										</dd>
 									</>
 								)}

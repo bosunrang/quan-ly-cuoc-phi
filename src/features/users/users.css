@@ -17,7 +17,7 @@
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
-  width: min(380px, 100%);
+  width: min(var(--layout-filter-search), 100%);
   height: var(--control-height);
 }
 .user-search > svg {
@@ -51,13 +51,13 @@
   background: var(--teal-soft);
 }
 .user-toolbar select {
-  min-width: 180px;
+  min-width: var(--layout-filter-select-min);
 }
 .user-table-wrap {
   max-height: 55dvh;
 }
 .user-table {
-  min-width: 940px;
+  min-width: var(--layout-user-table-min);
   table-layout: fixed;
 }
 .user-name-column {
@@ -67,13 +67,13 @@
   width: 14%;
 }
 .user-role-column {
-  width: calc(6rem + 2 * var(--table-cell-padding-x));
+  width: calc(var(--layout-user-role) + 2 * var(--table-cell-padding-x));
 }
 .user-status-column {
-  width: calc(8rem + 2 * var(--table-cell-padding-x));
+  width: calc(var(--layout-user-status) + 2 * var(--table-cell-padding-x));
 }
 .user-actions-column {
-  width: 188px;
+  width: var(--layout-user-actions);
 }
 .table-scroll .user-table :is(th, td):not(:first-child) {
   text-align: center;
@@ -119,7 +119,7 @@
 }
 
 .user-dialog {
-  width: min(850px, 100%);
+  width: min(var(--layout-dialog-user), 100%);
 }
 .user-dialog .dialog-header {
   background: var(--surface-chrome);

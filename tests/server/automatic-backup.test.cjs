@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const {
   existsSync,
   mkdtempSync,
+  readFileSync,
   readdirSync,
   rmSync,
   utimesSync,
@@ -14,7 +15,13 @@ const { join } = require('node:path');
 const { test } = require('node:test');
 const { DatabaseSync } = require('node:sqlite');
 
-const { createAutomaticBackup, pruneBackups } = require('../../server/automatic-backup.cjs');
+const {
+  createAutomaticBackup,
+  pruneBackups,
+  startAutomaticBackups,
+  verifyAutomaticBackup,
+} = require('../../server/automatic-backup.cjs');
+const { createApp } = require('../../server/index.cjs');
 
 test('backup tự động tạo snapshot nhất quán và giữ một bản mỗi ngày', async () => {
   const root = mkdtempSync(join(tmpdir(), 'cost-app-backup-'));
@@ -54,6 +61,43 @@ test('backup tự động tạo snapshot nhất quán và giữ một bản mỗ
     assert.equal(retained.at(-1), 'cost-app-2026-10-16.sqlite');
   } finally {
     db.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('máy chủ thử khôi phục tách biệt, không sửa bản gốc, không dọn bản cũ khi kiểm tra lỗi', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'cost-restore-check-'));
+  const dbFile = join(root, 'test.sqlite');
+  const dir = join(root, 'backup');
+  const app = createApp({ dbFile, staticRoot: null });
+  let scheduler;
+  try {
+    app.db.exec(`INSERT INTO entries(entry_date,customer,transport_fee,created_by,created_at,updated_at)
+      VALUES('2026-01-01','Khách thử',15000,1,'2026-01-01','2026-01-01')`);
+    scheduler = startAutomaticBackups(app.db, dbFile, dir);
+    const saved = await scheduler.run();
+    assert.equal(scheduler.verification.status, 'ok');
+    const original = readFileSync(saved.path);
+    app.db.exec('UPDATE entries SET transport_fee=25000');
+    await verifyAutomaticBackup(saved.path);
+    assert.deepEqual(readFileSync(saved.path), original);
+    assert.equal(app.db.prepare('SELECT transport_fee FROM entries').get().transport_fee, 25000);
+    const date = new Date(2025, 0, 1);
+    const badPath = join(dir, 'test-2025-01-01.sqlite');
+    writeFileSync(badPath, 'backup hỏng');
+    await assert.rejects(
+      createAutomaticBackup(app.db, dbFile, dir, {
+        date,
+        retention: 1,
+        verify: verifyAutomaticBackup,
+      }),
+      /Không đọc được bản sao lưu/,
+    );
+    assert.equal(existsSync(saved.path), true);
+    assert.equal(readFileSync(badPath, 'utf8'), 'backup hỏng');
+  } finally {
+    await scheduler?.stop();
+    await app.close();
     rmSync(root, { recursive: true, force: true });
   }
 });

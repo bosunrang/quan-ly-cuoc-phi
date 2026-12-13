@@ -3,6 +3,7 @@
    -> CSS riêng của feature -> responsive -> typography (luôn cuối cùng). */
 
 @import "./foundation/tokens.css";
+@import "./foundation/layout-tokens.css";
 @import "./foundation/fonts.css";
 @import "./foundation/base.css";
 @import "./foundation/scrollbars.css";

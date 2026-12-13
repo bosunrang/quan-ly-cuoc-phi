@@ -17,24 +17,17 @@ export function EntryFeeFields({
 	pricing,
 	rate,
 }: Props) {
-	const {
-		standardUnitFee,
-		standardTotal,
-		transportTotal,
-		difference,
-		requiresVarianceReason,
-	} = pricing;
+	const { standardTotal, transportTotal, difference, requiresVarianceReason } =
+		pricing;
 	return (
 		<>
-			{standardUnitFee != null && (
+			{standardTotal != null && (
 				<div className="entry-rate-standard">
-					Cước chuẩn: {formatMoney(standardUnitFee)} đ × {form.quantity ?? 1}
-					{" = "}
-					<strong>{formatMoney(standardTotal ?? 0)} đ</strong>
+					Cước chuẩn: <strong>{formatMoney(standardTotal)}</strong>
 					{rate && (
 						<>
 							{" "}
-							· Phí cổng chuẩn: <strong>{formatMoney(rate.gateFee)} đ</strong>
+							· Phí cổng chuẩn: <strong>{formatMoney(rate.gateFee)}</strong>
 						</>
 					)}
 				</div>
@@ -99,19 +92,12 @@ export function EntryFeeFields({
 				</Field>
 			</div>
 			<div className="entry-rate-standard">
-				Thành tiền cước:{" "}
-				{form.transportUnitFee != null && (
-					<>
-						{formatMoney(form.transportUnitFee)} đ × {form.quantity ?? 1}
-						{" = "}
-					</>
-				)}
-				<strong>{formatMoney(transportTotal)} đ</strong>
+				Thành tiền cước: <strong>{formatMoney(transportTotal)}</strong>
 			</div>
 			{requiresVarianceReason && (
 				<Alert tone="warning">
 					Cước vận chuyển {difference > 0 ? "cao hơn" : "thấp hơn"} giá thiết
-					lập {formatMoney(Math.abs(difference))} đ. Vui lòng ghi rõ lý do.
+					lập {formatMoney(Math.abs(difference))}. Vui lòng ghi rõ lý do.
 				</Alert>
 			)}
 			{requiresVarianceReason && (

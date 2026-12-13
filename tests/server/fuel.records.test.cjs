@@ -8,9 +8,8 @@ const { join } = require('node:path');
 const XLSX = require('xlsx-js-style');
 const { strFromU8, unzipSync } = require('fflate');
 const { createApp } = require('../../server/index.cjs');
-const {
-  _test: { deliveryRows, dailyDetailRows, uniqueSheetName },
-} = require('../../server/routes/reports.cjs');
+const { deliveryRows, dailyDetailRows } = require('../../server/reports/rows.cjs');
+const { uniqueSheetName } = require('../../server/reports/workbook.cjs');
 
 let app;
 let baseUrl;
@@ -351,7 +350,7 @@ test('sắp xếp chung ngày giao hàng và ngày chỉ có lộ trình xăng',
   );
 });
 
-test('kỳ tính xăng không có phiếu giao vẫn có STT và ngày', () => {
+test('kỳ tính xăng không có phiếu giao vẫn có STT và ngày kết thúc', () => {
   const details = dailyDetailRows(
     [],
     [
@@ -371,11 +370,34 @@ test('kỳ tính xăng không có phiếu giao vẫn có STT và ngày', () => {
 
   assert.equal(details.length, 2);
   assert.equal(details[0].dayNumber, 1);
-  assert.equal(details[0].entryDate, '05/10/2026');
+  assert.equal(details[0].entryDate, '07/10/2026');
   assert.equal(details[0].daySpan, 2);
   assert.equal(details[1].dayNumber, null);
   assert.equal(details[1].entryDate, null);
   assert.equal(details[1].daySpan, null);
+});
+
+test('kỳ nhiều ngày chỉ ghép với các phiếu ngày kết thúc và cộng cùng các lượt của ngày đó', () => {
+  const deliveries = deliveryRows(
+    ['2026-09-30', '2026-10-01'].map((entry_date) => ({
+      entry_date,
+      carrier: 'Bến A',
+      bill_status: 'Có bill',
+    })),
+  );
+  const period = {
+    periodFrom: '2026-09-30',
+    periodTo: '2026-10-01',
+    totalFee: 20000,
+    legs: [{ from: 'Kho', to: 'Bến A', km: 40 }],
+  };
+  const details = dailyDetailRows(deliveries, [period, { ...period, periodFrom: period.periodTo }]);
+  assert.equal(details[0].entryDate, '30/09/2026');
+  assert.equal(details[0].fuelRow, null);
+  assert.equal(details[1].entryDate, '01/10/2026');
+  assert.equal(details[1].dayFuelTotal, 40000);
+  assert.equal(details[1].daySpan, 2);
+  assert.equal(details[2].entryDate, null);
 });
 
 test('hai lần tính xăng cùng ngày dùng chung STT và ngày', () => {
@@ -678,8 +700,8 @@ test('xuất bảng kê cước gộp chi tiết xăng vào đúng bố cục b�
   assert.equal(variance.data.items[0].varianceNote, 'Khách yêu cầu giao gấp');
 
   const fuel = await call('POST', '/api/fuel/records', {
-    periodFrom: '2026-10-03',
-    periodTo: '2026-10-05',
+    periodFrom: '2026-10-01',
+    periodTo: '2026-10-03',
     employeeId: employee.data.id,
     consumptionLiters: 12,
     consumptionBaseKm: 100,

@@ -1,4 +1,5 @@
 import { Plus, RefreshCw, Trash2 } from "lucide-react";
+import { useRef } from "react";
 import {
 	MAX_ROUTE_LEGS,
 	newExtraCost,
@@ -29,6 +30,12 @@ export function FuelRouteEditor({ route, locations, fees }: Props) {
 		estimatingLegId,
 		estimateAllLegs,
 	} = route;
+	const actionsRef = useRef<HTMLDivElement>(null);
+	const revealNewRow = () => {
+		requestAnimationFrame(() => {
+			actionsRef.current?.scrollIntoView?.({ block: "nearest" });
+		});
+	};
 	return (
 		<div className="fuel-route">
 			{legs.map((leg, index) => {
@@ -94,7 +101,7 @@ export function FuelRouteEditor({ route, locations, fees }: Props) {
 						<div className="fuel-leg-fee-field">
 							<span>Tiền xăng</span>
 							<div className="fuel-leg-fee">
-								<strong>{formatMoney(fees[index])} đ</strong>
+								<strong>{formatMoney(fees[index])}</strong>
 							</div>
 						</div>
 						{legs.length > 1 && (
@@ -134,7 +141,7 @@ export function FuelRouteEditor({ route, locations, fees }: Props) {
 											<MoneyInput
 												id={`fuel-extra-cost-amount-${item.id}`}
 												value={item.amount}
-												placeholder="Nhập số tiền (đ)"
+												placeholder="Nhập số tiền"
 												onValueChange={(amount) =>
 													setLeg(index, {
 														extraCosts: leg.extraCosts.map((current) =>
@@ -167,7 +174,7 @@ export function FuelRouteEditor({ route, locations, fees }: Props) {
 					</div>
 				);
 			})}
-			<div className="fuel-route-actions">
+			<div className="fuel-route-actions" ref={actionsRef}>
 				<button
 					className="button secondary"
 					type="button"
@@ -177,7 +184,10 @@ export function FuelRouteEditor({ route, locations, fees }: Props) {
 							? `Tối đa ${MAX_ROUTE_LEGS} chặng`
 							: undefined
 					}
-					onClick={() => setLegs((rows) => [...rows, newLeg()])}
+					onClick={() => {
+						setLegs((rows) => [...rows, newLeg()]);
+						revealNewRow();
+					}}
 				>
 					<Plus size={15} />
 					Thêm điểm giao
@@ -185,7 +195,7 @@ export function FuelRouteEditor({ route, locations, fees }: Props) {
 				<button
 					className="button secondary"
 					type="button"
-					onClick={() =>
+					onClick={() => {
 						setLegs((rows) =>
 							rows.map((leg, index) =>
 								index === rows.length - 1
@@ -195,8 +205,9 @@ export function FuelRouteEditor({ route, locations, fees }: Props) {
 										}
 									: leg,
 							),
-						)
-					}
+						);
+						revealNewRow();
+					}}
 				>
 					<Plus size={15} />
 					Thêm chi phí khác

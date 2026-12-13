@@ -234,7 +234,7 @@
   min-height: var(--pagination-height);
   padding: var(--space-2) var(--space-3);
   border-top: var(--border-width) solid var(--line);
-  background: var(--table-footer-bg);
+  background: var(--pagination-footer-bg);
 }
 @media (max-width: 640px) {
   .pagination-footer {

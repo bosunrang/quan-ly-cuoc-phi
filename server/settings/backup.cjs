@@ -1,6 +1,6 @@
 'use strict';
 
-const { copyFileSync, rmSync } = require('node:fs');
+const { copyFileSync, mkdtempSync, rmSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const {
@@ -212,20 +212,28 @@ function restoreData(db, user, data, auditAction, auditDetail) {
  * bản sao tạm để migration nâng schema của bản cũ lên phiên bản hiện tại mà
  * không chạm vào file sao lưu gốc.
  */
-function readSqliteBackup(file) {
-  const temporary = join(tmpdir(), `cuocphi-restore-${process.pid}-${Date.now()}.sqlite`);
-  copyFileSync(file, temporary);
+function withBackupCopy(file, work) {
+  const directory = mkdtempSync(join(tmpdir(), 'cuocphi-restore-'));
+  const temporary = join(directory, 'copy.sqlite');
   let backupDb;
   try {
+    copyFileSync(file, temporary);
     backupDb = openDatabase(temporary);
-    return rowsForBackup(backupDb);
+    if (!backupDb.prepare('SELECT 1 FROM users WHERE is_admin = 1').get()) {
+      throw badRequest('Bản sao lưu không có tài khoản quản trị.');
+    }
+    return work(backupDb);
   } catch (error) {
     if (error instanceof HttpError) throw error;
     throw badRequest(`Không đọc được bản sao lưu: ${error.message}`);
   } finally {
     backupDb?.close();
-    for (const suffix of ['', '-wal', '-shm']) rmSync(`${temporary}${suffix}`, { force: true });
+    rmSync(directory, { recursive: true, force: true });
   }
+}
+
+function readSqliteBackup(file) {
+  return withBackupCopy(file, rowsForBackup);
 }
 
 module.exports = {
@@ -234,4 +242,5 @@ module.exports = {
   rowsForBackup,
   restoreData,
   readSqliteBackup,
+  withBackupCopy,
 };

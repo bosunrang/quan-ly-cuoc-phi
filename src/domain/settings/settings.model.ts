@@ -42,5 +42,10 @@ export interface AutomaticBackup {
 
 export interface AutomaticBackupList {
 	enabled: boolean;
+	verification?: {
+		status: "checking" | "ok" | "error";
+		fileName?: string;
+		modifiedAt?: string;
+	};
 	items: AutomaticBackup[];
 }

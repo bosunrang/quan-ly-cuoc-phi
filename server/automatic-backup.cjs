@@ -1,6 +1,7 @@
 'use strict';
 
 const { backup } = require('node:sqlite');
+const { Worker } = require('node:worker_threads');
 const {
   existsSync,
   mkdirSync,
@@ -46,26 +47,43 @@ async function createAutomaticBackup(
   db,
   dbFile,
   backupDir,
-  { date = new Date(), retention = DEFAULT_RETENTION } = {},
+  { date = new Date(), retention = DEFAULT_RETENTION, verify } = {},
 ) {
   mkdirSync(backupDir, { recursive: true });
   const databaseName = basename(dbFile, extname(dbFile));
   const destination = join(backupDir, `${databaseName}-${localDateStamp(date)}.sqlite`);
-  if (existsSync(destination)) {
-    pruneBackups(backupDir, databaseName, retention);
-    return { created: false, path: destination };
+  const created = !existsSync(destination);
+  if (created) {
+    const temporary = `${destination}.tmp-${process.pid}-${Date.now()}`;
+    try {
+      await backup(db, temporary);
+      renameSync(temporary, destination);
+    } catch (error) {
+      rmSync(temporary, { force: true });
+      throw error;
+    }
   }
+  // Chưa kiểm tra được bản hôm nay thì giữ nguyên các bản cũ để dự phòng.
+  if (verify) await verify(destination);
+  pruneBackups(backupDir, databaseName, retention);
+  return { created, path: destination };
+}
 
-  const temporary = `${destination}.tmp-${process.pid}-${Date.now()}`;
-  try {
-    await backup(db, temporary);
-    renameSync(temporary, destination);
-    pruneBackups(backupDir, databaseName, retention);
-    return { created: true, path: destination };
-  } catch (error) {
-    rmSync(temporary, { force: true });
-    throw error;
-  }
+function verifyAutomaticBackup(file) {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(join(__dirname, 'settings', 'verify-restore.cjs'), {
+      workerData: { file },
+    });
+    let verified = false;
+    worker.once('message', (ok) => {
+      verified = ok === true;
+    });
+    worker.once('error', reject);
+    worker.once('exit', (code) => {
+      if (!code && verified) resolve();
+      else reject(new Error('Không hoàn tất kiểm tra khôi phục.'));
+    });
+  });
 }
 
 function safetyStamp(date) {
@@ -132,17 +150,34 @@ async function createSafetyBackup(db, dbFile, backupDir, { date = new Date() } =
 function startAutomaticBackups(db, dbFile, backupDir) {
   let active = null;
   let stopped = false;
+  let verification = { status: 'checking' };
+
+  const verify = async (file) => {
+    const fileName = basename(file);
+    const modifiedAt = statSync(file).mtime.toISOString();
+    if (
+      verification?.status === 'ok' &&
+      verification.fileName === fileName &&
+      verification.modifiedAt === modifiedAt
+    )
+      return;
+    verification = { fileName, modifiedAt, status: 'checking' };
+    await verifyAutomaticBackup(file);
+    verification = { fileName, modifiedAt, status: 'ok' };
+    console.log(`Đã kiểm tra khôi phục trên bản sao tạm: ${fileName}`);
+  };
 
   const run = () => {
     if (stopped) return Promise.resolve(null);
     if (active) return active;
-    active = createAutomaticBackup(db, dbFile, backupDir)
+    active = createAutomaticBackup(db, dbFile, backupDir, { verify })
       .then((result) => {
         if (result.created) console.log(`Đã tạo backup tự động: ${result.path}`);
         return result;
       })
       .catch((error) => {
-        console.warn('Không thể tạo backup tự động:', error.message);
+        verification = { status: 'error' };
+        console.warn('Lỗi sao lưu hoặc kiểm tra khôi phục:', error.message);
         return null;
       })
       .finally(() => {
@@ -157,6 +192,9 @@ function startAutomaticBackups(db, dbFile, backupDir) {
 
   return {
     run,
+    get verification() {
+      return verification;
+    },
     async stop() {
       stopped = true;
       clearInterval(timer);
@@ -167,6 +205,7 @@ function startAutomaticBackups(db, dbFile, backupDir) {
 
 module.exports = {
   createAutomaticBackup,
+  verifyAutomaticBackup,
   createSafetyBackup,
   listAutomaticBackups,
   pruneBackups,

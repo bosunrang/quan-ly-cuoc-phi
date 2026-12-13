@@ -34,7 +34,7 @@
 }
 .fuel-price-dialog .fuel-price-fields {
   display: grid;
-  grid-template-columns: 145px 120px 95px 92px minmax(0, 1fr);
+  grid-template-columns: var(--layout-fuel-price-columns);
   gap: var(--space-3);
   padding: 0;
 }
@@ -69,10 +69,10 @@
   margin-top: var(--space-dense);
 }
 .fuel-consumption-dialog {
-  width: min(460px, calc(100vw - 28px));
+  width: min(var(--layout-dialog-sm), calc(100vw - 2 * var(--space-dense)));
 }
 .fuel-delete-dialog {
-  width: min(440px, calc(100vw - 28px));
+  width: min(var(--layout-dialog-xs), calc(100vw - 2 * var(--space-dense)));
 }
 .fuel-delete-note {
   margin: 0;

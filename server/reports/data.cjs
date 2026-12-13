@@ -2,6 +2,7 @@
 
 const { canSeeEveryone, ownEmployeeScopeId } = require('../permissions.cjs');
 const { badRequest, isIsoDate } = require('../http.cjs');
+const { fuelScope } = require('./costs.cjs');
 
 function filters(query, allowAll = false) {
   const from = String(query.from ?? '').trim();
@@ -94,33 +95,25 @@ function reportData(db, input) {
       ORDER BY e.entry_date ASC, e.id ASC`,
     )
     .all(...params);
-  // Cùng quy ước với lịch sử tiền xăng: kỳ thuộc tháng chứa ngày kết thúc.
-  const fuelWhere = ["f.status = 'active'", 'f.period_to >= ?', 'f.period_to <= ?'];
-  const fuelParams = [input.from, input.to];
-  if (input.employeeId) {
-    fuelWhere.push('f.employee_id = ?');
-    fuelParams.push(input.employeeId);
-  }
+  const fuel = fuelScope(input);
   const fuels = db
     .prepare(
       `SELECT f.*
        FROM fuel_records f
-      WHERE ${fuelWhere.join(' AND ')}
-      ORDER BY f.period_from ASC, f.id ASC`,
+      WHERE ${fuel.sql}
+      ORDER BY f.period_to ASC, f.id ASC`,
     )
-    .all(...fuelParams);
+    .all(...fuel.params);
   const fuelLegsByRecordId = new Map();
   if (fuels.length) {
-    const fuelRecordIds = fuels.map((fuel) => fuel.id);
-    const placeholders = fuelRecordIds.map(() => '?').join(', ');
     const fuelLegs = db
       .prepare(
         `SELECT fuel_record_id, sequence_no, from_name, to_name, distance_km, to_customer_id, to_carrier_id
          FROM fuel_record_legs
-        WHERE fuel_record_id IN (${placeholders})
+        WHERE fuel_record_id IN (SELECT f.id FROM fuel_records f WHERE ${fuel.sql})
         ORDER BY fuel_record_id, sequence_no`,
       )
-      .all(...fuelRecordIds);
+      .all(...fuel.params);
     fuelLegs.forEach((leg) => {
       const legs = fuelLegsByRecordId.get(leg.fuel_record_id) || [];
       legs.push({

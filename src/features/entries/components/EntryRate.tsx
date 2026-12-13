@@ -12,12 +12,12 @@ export interface RateVariance {
 
 interface EntryRateProps {
 	entry: Entry;
-	withCurrency?: boolean;
+	showZero?: boolean;
 	onView: (variance: RateVariance) => void;
 }
 
-export function EntryRate({ entry, withCurrency, onView }: EntryRateProps) {
-	const amount = formatMoney(entry.transportFee) + (withCurrency ? " đ" : "");
+export function EntryRate({ entry, showZero, onView }: EntryRateProps) {
+	const amount = formatMoney(entry.transportFee);
 	const standardTotal =
 		entry.standardTransportFee == null
 			? null
@@ -27,7 +27,7 @@ export function EntryRate({ entry, withCurrency, onView }: EntryRateProps) {
 		standardTotal == null ||
 		standardTotal === entry.transportFee
 	) {
-		return !withCurrency && entry.transportFee === 0 ? "—" : amount;
+		return !showZero && entry.transportFee === 0 ? "—" : amount;
 	}
 	const difference = entry.transportFee - standardTotal;
 	const over = difference > 0;
@@ -157,7 +157,7 @@ export function RateVarianceDrawer({
 				</span>
 				<strong>
 					{over ? "+" : "−"}
-					{formatMoney(Math.abs(difference))} đ
+					{formatMoney(Math.abs(difference))}
 				</strong>
 			</section>
 			<section className="panel entry-rate-reason">
@@ -213,17 +213,17 @@ export function RateVarianceDrawer({
 					<div>
 						<dt>Đơn giá × số lượng</dt>
 						<dd>
-							{formatMoney(entry.standardTransportFee)} đ × {quantity}
+							{formatMoney(entry.standardTransportFee)} × {quantity}
 						</dd>
 					</div>
 				)}
 				<div>
 					<dt>Cước thiết lập</dt>
-					<dd>{formatMoney(standardTotal)} đ</dd>
+					<dd>{formatMoney(standardTotal)}</dd>
 				</div>
 				<div>
 					<dt>Cước thực tế</dt>
-					<dd>{formatMoney(entry.transportFee)} đ</dd>
+					<dd>{formatMoney(entry.transportFee)}</dd>
 				</div>
 			</dl>
 		</Dialog>

@@ -66,7 +66,9 @@ electron/               Vỏ desktop: cửa sổ, khay hệ thống, khởi đ�
 ## Quy tắc bắt buộc
 
 1. `styles/foundation/tokens.css` chứa giá trị nền, vai trò và kích thước
-   component. CSS nghiệp vụ lấy màu qua token vai trò. Khai báo chữ dùng token
+   component. `styles/foundation/layout-tokens.css` chứa token `--layout-*`
+   cho kích thước bố cục cố định của ứng dụng. CSS nghiệp vụ lấy màu qua
+   token vai trò. Khai báo chữ dùng token
    cỡ `rem` với gốc 100%; các vai trò chung nằm trong `foundation/typography.css`.
    Bảng chuẩn dùng `.data-table`: đầu bảng/hàng 40/44 px, bảng gọn 30/36 px,
    hàng có ô nhập 52 px. Hàng được giãn theo nội dung; tiền và số dùng
@@ -119,6 +121,14 @@ sau này tách ra máy riêng không phải viết lại.
 - `usePageCount` đưa danh sách phiếu cước và lịch sử xăng về trang cuối còn dữ liệu nếu tổng số bản ghi giảm.
 - Khi sửa hoặc xóa phiếu cước và lần tính xăng, gửi `updatedAt` của bản đã mở trong thân yêu cầu PATCH hoặc tham số truy vấn DELETE. Máy chủ kiểm tra quyền và phiên bản trong cùng giao dịch ghi. Khi gặp lỗi 409 với mã `ENTRY_CHANGED` hoặc `FUEL_RECORD_CHANGED`, giao diện tải lại danh sách và giữ nội dung người dùng đang sửa.
 
+## Đối chiếu chi phí và xuất báo cáo
+
+- Chỉ tính kỳ xăng còn hiệu lực vào ngày kết thúc kỳ. Dùng tổng tiền đã lưu trừ chi phí khác để tách tiền xăng. Tổng quan, Excel và bản in dùng chung quy tắc trong `server/reports/costs.cjs`.
+- Chênh lệch ròng là cước thực tế trừ đơn giá chuẩn đã chốt nhân số lượng. Phiếu chưa có giá chuẩn không tham gia chỉ số này.
+- Danh sách phiếu dùng `shippingTotal` cho cước và phí cổng, cùng phạm vi với hai khoản tương ứng trên báo cáo. API giữ `total` và `totalFee` bao gồm cả phí vé và phát sinh cũ để tương thích.
+- Từ phiên bản CSDL 48, SQLite tạo chỉ mục FTS5 trigram trên ba trường riêng của phiếu. Tên khách, nhà xe và người nhận được chuẩn hóa khi ghi. Từ khóa dưới ba ký tự tra trên nội dung đã chuẩn hóa. Các trigger cập nhật cả khi khôi phục dữ liệu.
+- Máy chủ lọc dữ liệu theo quyền trước khi chuyển sang luồng tạo Excel và bản in. Mỗi máy chủ xử lý từng lượt xuất trong một worker riêng, tự đóng sau 30 giây không sử dụng.
+
 ## Hai lớp phân quyền
 
 | Lớp | Câu hỏi | Nơi quyết định |
@@ -166,7 +176,8 @@ sau này tách ra máy riêng không phải viết lại.
 - Phiếu không có bước duyệt và không khóa sau khi nhập, theo yêu cầu. Máy chủ
   vẫn ghi thao tác vào `audit_log` nội bộ. Ứng dụng không có trang hoặc API
   xem và dọn nhật ký.
-- Báo cáo chênh lệch nhà xe chỉ tính các phiếu khớp được khách hàng, nhà xe và
-  quy cách trong bảng cước đã thiết lập.
+- Tổng quan và báo cáo chênh lệch cùng đối chiếu cước thực tế với đơn giá chuẩn
+  đã lưu trên phiếu nhân với số lượng. Phiếu chưa có giá chuẩn được bỏ qua.
+  Việc thay đổi bảng cước sau đó không làm đổi số liệu đã chốt.
 - Nhập Excel hiện hỗ trợ mẫu **Sổ chi tiết bán hàng MISA**; chưa hỗ trợ tự ánh
   xạ các mẫu cột tùy biến khác.

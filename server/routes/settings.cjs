@@ -125,6 +125,7 @@ function register(router) {
     c.requirePage(PAGE);
     return {
       enabled: Boolean(c.backups.dir),
+      verification: c.backups.verification,
       items: listAutomaticBackups(c.backups.dbFile, c.backups.dir),
     };
   });

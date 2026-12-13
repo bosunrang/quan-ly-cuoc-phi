@@ -1,0 +1,183 @@
+/* Kích thước cố định của giao diện. Tỉ lệ và cách xếp cột nằm trong CSS từng màn hình. */
+:root {
+  /* Khung ứng dụng */
+  --layout-viewport-min: 320px;
+  --layout-sidebar-compact: 78px;
+  --layout-sidebar-mobile: 316px;
+  --layout-sidebar-toggle-offset: calc(-1 * (var(--space-5) + var(--border-width)));
+  --layout-profile-compact: 86px;
+  --layout-profile-height: 50px;
+  --layout-profile-max: 18rem;
+  --layout-login-width: 392px;
+
+  /* Hộp thoại và ngăn trượt */
+  --layout-dialog-xs: 440px;
+  --layout-dialog-sm: 460px;
+  --layout-dialog-confirm: 480px;
+  --layout-dialog-width: 700px;
+  --layout-dialog-user: 850px;
+  --layout-dialog-entry: 900px;
+  --layout-dialog-import-customers: 1080px;
+  --layout-dialog-import-carriers: 1120px;
+  --layout-dialog-import-misa: 1440px;
+  --layout-drawer-width: 620px;
+  --layout-drawer-carrier: 720px;
+  --layout-drawer-rates: 800px;
+  --layout-toast-max: 420px;
+
+  /* Bộ lọc, biểu mẫu và lịch */
+  --layout-filter-search: 380px;
+  --layout-filter-search-min: 150px;
+  --layout-filter-select-min: 180px;
+  --layout-filter-employee: 210px;
+  --layout-filter-employee-compact: 200px;
+  --layout-filter-date: 170px;
+  --layout-filter-date-compact: 142px;
+  --layout-filter-date-min: 125px;
+  --layout-filter-date-range: repeat(
+    2,
+    minmax(var(--layout-filter-date-min), var(--layout-filter-date))
+  );
+  --layout-filter-mobile-basis: 140px;
+  --layout-filter-province: 240px;
+  --layout-field-min: 180px;
+  --layout-field-compact-min: 130px;
+  --layout-date-text-max: 128px;
+  --layout-calendar-width: 258px;
+  --layout-calendar-nav: calc(var(--calendar-button-height) + 2 * var(--border-width));
+  --layout-calendar-year-nav: calc(var(--control-height-sm) + 2 * var(--border-width));
+  --layout-option-list-max: 320px;
+
+  /* Vùng cuộn và thao tác */
+  --layout-empty-min: 160px;
+  --layout-catalog-min: 300px;
+  --layout-import-filename-max: 420px;
+  --layout-import-table-max: 410px;
+  --layout-action-sm: 96px;
+  --layout-action-width: 132px;
+  --layout-action-wide: 150px;
+  --layout-footer-min: 68px;
+
+  /* Các độ rộng cột dùng chung */
+  --layout-col-date: 104px;
+  --layout-col-quantity: 100px;
+  --layout-col-phone: 120px;
+  --layout-col-customer: 230px;
+  --layout-col-customer-code: 152px;
+  --layout-col-carrier: 112px;
+  --layout-col-employee: 128px;
+  --layout-col-product: 210px;
+  --layout-col-fee: 100px;
+  --layout-col-actions: 96px;
+  --layout-col-province: 124px;
+  --layout-col-order: 72px;
+
+  /* Nhà xe và bảng cước */
+  --layout-carrier-item-min: 60px;
+  --layout-carrier-board-min: 400px;
+  --layout-carrier-list-min: 260px;
+  --layout-carrier-assigned-min: 220px;
+  --layout-carrier-panel-min: 460px;
+  --layout-carrier-hero-min: 72px;
+  --layout-carrier-detail-min: 78px;
+  --layout-carrier-detail-icon: 22px;
+  --layout-rates-list-min: 200px;
+  --layout-rates-table-min: 650px;
+  --layout-carrier-import-min: 900px;
+  --layout-carrier-import-name-max: 290px;
+
+  /* Danh mục khách hàng và bản xem trước Excel */
+  --layout-customer-table-min: 1000px;
+  --layout-customer-import-min: 1020px;
+  --layout-customer-import-row: 52px;
+  --layout-customer-import-code: 135px;
+  --layout-customer-import-name: 260px;
+  --layout-customer-import-carrier: 230px;
+
+  /* Biểu đồ */
+  --layout-chart-panel-min: 290px;
+  --layout-chart-track-height: 12px;
+  --layout-chart-day-height: 210px;
+  --layout-chart-day-min: 32px;
+  --layout-chart-day-label: 16px;
+  --layout-chart-donut-size: 178px;
+  --layout-chart-donut-center: 112px;
+  --layout-chart-key-size: 9px;
+  --layout-chart-month-rows: minmax(72px, 1fr) 18px 17px;
+  --layout-chart-month-min: 74px;
+  --layout-chart-bar-width: 20px;
+  --layout-chart-bar-min: 3px;
+  --layout-chart-segment-min: 1px;
+
+  /* Phiếu gửi hàng */
+  --layout-entry-panel-min: 560px;
+  --layout-entry-table-min: 1280px;
+  --layout-entry-note: 142px;
+  --layout-entry-short: 92px;
+  --layout-entry-scroll-min: 220px;
+  --layout-entry-scroll-max: 520px;
+  --layout-entry-detail-label: 72px;
+  --layout-entry-order-date: 85px;
+
+  /* Tính xăng */
+  --layout-fuel-icon-offset: 1px;
+  --layout-fuel-price-columns: 145px 120px 95px 92px minmax(0, 1fr);
+  --layout-fuel-history-min: 360px;
+  --layout-fuel-metric-columns: minmax(84px, max-content) minmax(64px, max-content)
+    minmax(86px, max-content);
+  --layout-fuel-empty-min: 180px;
+  --layout-fuel-leg-fee: minmax(70px, max-content);
+  --layout-fuel-distance-mobile: 82px;
+  --layout-fuel-leg-columns: var(--route-marker-size) minmax(180px, 1.25fr) minmax(190px, 1.3fr)
+    var(--route-distance-width) var(--layout-fuel-leg-fee);
+  --layout-fuel-leg-compact: var(--route-marker-size) minmax(150px, 1fr) minmax(160px, 1fr)
+    var(--route-distance-width) var(--layout-fuel-leg-fee);
+  --layout-fuel-extra-columns: minmax(160px, 220px) minmax(var(--layout-field-compact-min), 160px)
+    var(--control-height);
+  --layout-fuel-extra-min: 90px;
+  --layout-fuel-footer-min: 76px;
+  --layout-fuel-footer-action: 142px;
+  --layout-fuel-footer-metric: 132px;
+  --layout-fuel-period-columns: minmax(190px, 1.6fr) repeat(3, minmax(116px, 1fr));
+
+  /* Dữ liệu và xem trước MISA */
+  --layout-misa-table-min: 1040px;
+  --layout-misa-preview-height: 820px;
+  --layout-misa-preview-scroll: max(160px, min(500px, calc(100dvh - 300px)));
+  --layout-misa-preview-min: 1630px;
+  --layout-misa-row: 60px;
+  --layout-misa-date: 115px;
+  --layout-misa-document: 125px;
+  --layout-misa-code: 150px;
+  --layout-misa-text: 250px;
+  --layout-misa-product: 190px;
+  --layout-misa-province: 130px;
+  --layout-misa-status: 140px;
+
+  /* Báo cáo chênh lệch */
+  --layout-print-frame-size: 1px;
+  --layout-variance-table-min: 1465px;
+  --layout-variance-date: 100px;
+  --layout-variance-employee: 145px;
+  --layout-variance-carrier: 135px;
+  --layout-variance-customer: 415px;
+  --layout-variance-spec: 105px;
+  --layout-variance-money: 115px;
+  --layout-variance-note: 220px;
+
+  /* Cài đặt và tài khoản */
+  --layout-settings-profile-min: 320px;
+  --layout-settings-head-min: 49px;
+  --layout-settings-preview-min: calc(var(--layout-settings-logo-size) + 2 * var(--space-control));
+  --layout-settings-logo-size: 46px;
+  --layout-settings-card-width: 200px;
+  --layout-settings-card-height: 188px;
+  --layout-settings-option-min: 92px;
+  --layout-settings-option-compact: 68px;
+  --layout-settings-check-offset: calc(var(--space-3) - var(--border-width));
+  --layout-settings-backups-max: 420px;
+  --layout-user-table-min: 940px;
+  --layout-user-role: 6rem;
+  --layout-user-status: 8rem;
+  --layout-user-actions: 188px;
+}

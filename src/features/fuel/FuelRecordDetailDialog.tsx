@@ -86,16 +86,16 @@ export function FuelRecordDetailDialog({
 				<div className="fuel-record-amounts">
 					<div>
 						<span>Tổng tiền</span>
-						<strong>{formatMoney(record.totalFee)} đ</strong>
+						<strong>{formatMoney(record.totalFee)}</strong>
 					</div>
 					<dl>
 						<div>
 							<dt>Tiền xăng</dt>
-							<dd>{formatMoney(fuelTotal)} đ</dd>
+							<dd>{formatMoney(fuelTotal)}</dd>
 						</div>
 						<div>
 							<dt>Chi phí khác</dt>
-							<dd>{formatMoney(extraCostTotal)} đ</dd>
+							<dd>{formatMoney(extraCostTotal)}</dd>
 						</div>
 					</dl>
 				</div>
@@ -110,7 +110,7 @@ export function FuelRecordDetailDialog({
 					</span>
 					<span>
 						<Fuel size={16} />
-						Giá xăng {formatMoney(record.fuelPrice)} đ/lít
+						Giá xăng (đ/lít) {formatMoney(record.fuelPrice)}
 					</span>
 					{record.consumptionBaseKm > 0 && (
 						<span>
@@ -154,13 +154,13 @@ export function FuelRecordDetailDialog({
 											<dl>
 												<div>
 													<dt>Tiền xăng</dt>
-													<dd>{formatMoney(fees[nextLeg])} đ</dd>
+													<dd>{formatMoney(fees[nextLeg])}</dd>
 												</div>
 												{extraCostsForLeg(nextLeg).map((item, costIndex) => (
 													// biome-ignore lint/suspicious/noArrayIndexKey: Các khoản chi của chặng đã lưu chỉ hiển thị theo thứ tự ghi nhận.
 													<div key={costIndex}>
 														<dt>{item.name}</dt>
-														<dd>{formatMoney(item.amount)} đ</dd>
+														<dd>{formatMoney(item.amount)}</dd>
 													</div>
 												))}
 											</dl>

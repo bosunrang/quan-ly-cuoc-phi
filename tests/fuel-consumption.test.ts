@@ -144,9 +144,12 @@ it("hiển thị tiền từng chặng khớp tổng và không khôi phục l�
 		[...container.querySelectorAll(".fuel-leg-fee strong")].map(
 			(item) => item.textContent,
 		),
-	).toEqual(["23.665 đ", "23.664 đ"]);
-	expect(container.textContent).toContain("47.329 đ");
-	expect(container.textContent).toContain("52.329 đ");
+	).toEqual(["23.665", "23.664"]);
+	expect(
+		[...container.querySelectorAll(".fuel-footer-metric strong")].map(
+			(item) => item.textContent,
+		),
+	).toEqual(["76 km", "47.329", "5.000", "52.329"]);
 	await act(async () => root.render(null));
 	await act(async () => root.render(createElement(FuelPage)));
 	expect(pointA()?.value).toBe("12 Phố A");
@@ -395,12 +398,18 @@ it("xóa lần tính cuối trang 2 thì tự tải lại trang 1", async () => 
 		.spyOn(fuelRepository, "deleteRecord")
 		.mockResolvedValue({ ok: true });
 	await act(async () => root.render(createElement(FuelPage)));
+	const range = () =>
+		container.querySelector(".fuel-history-panel .pagination [role=status]")
+			?.textContent;
+	expect(range()).toBe("1–10 / 11 lần tính");
 	await click("Trang sau");
+	expect(range()).toBe("11–11 / 11 lần tính");
 	expect(container.textContent).toContain(last.employeeName);
 	await click("Xem chi tiết");
 	await click("Xóa lần tính");
 	await click("Xóa lần tính");
 	expect(remove).toHaveBeenCalledWith(last);
+	expect(range()).toBe("1–10 / 10 lần tính");
 	expect(fuelRepository.history).toHaveBeenLastCalledWith(
 		expect.objectContaining({ offset: 0 }),
 	);
@@ -437,9 +446,9 @@ it("lần tính đã thay đổi thì tải lịch sử mới và giữ km đang
 	);
 	expect(firstKm()).toBe("22");
 	expect(container.textContent).toContain("Lần tính xăng đã thay đổi.");
-	expect(container.querySelector(".fuel-history-list")?.textContent).toContain(
-		"14 km",
-	);
+	expect(
+		container.querySelector(".fuel-history-metric strong")?.textContent,
+	).toBe("14 km");
 });
 
 it("chi tiết lịch sử khớp tiền từng chặng và tách riêng phí gửi xe", async () => {
@@ -460,15 +469,29 @@ it("chi tiết lịch sử khớp tiền từng chặng và tách riêng phí g�
 		],
 	});
 	await act(async () => root.render(createElement(FuelPage)));
+	expect(
+		container.querySelector(".fuel-history-metric span")?.textContent,
+	).toBe("Quãng đường");
+	expect(
+		[...container.querySelectorAll(".fuel-history-metric strong")].map(
+			(item) => item.textContent,
+		),
+	).toEqual(["76 km", "24.910", "52.329"]);
 	await click("Xem chi tiết");
 	expect(
-		[
-			...container.querySelectorAll(".fuel-record-leg dl > div:first-child dd"),
-		].map((item) => item.textContent),
-	).toEqual(["23.665 đ", "23.664 đ"]);
-	expect(container.querySelector(".fuel-record-drawer")?.textContent).toContain(
-		"47.329 đ",
-	);
+		[...container.querySelectorAll(".fuel-record-leg dd")].map(
+			(item) => item.textContent,
+		),
+	).toEqual(["23.665", "23.664", "5.000"]);
+	expect(
+		[...container.querySelectorAll(".fuel-record-amounts :is(strong, dd)")].map(
+			(item) => item.textContent,
+		),
+	).toEqual(["52.329", "47.329", "5.000"]);
+	expect(
+		container.querySelector(".fuel-record-specs span:nth-child(2)")
+			?.textContent,
+	).toBe("Giá xăng (đ/lít) 24.910");
 });
 
 it("giữ địa chỉ cũ khi sửa lịch sử và trở về địa chỉ hồ sơ khi hủy sửa", async () => {

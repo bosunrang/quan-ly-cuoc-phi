@@ -49,22 +49,22 @@ export function EmployeeDialog({
 					/>
 				)}
 			</Field>
+			<Field label="Địa chỉ">
+				{(id) => (
+					<input
+						id={id}
+						value={form.address}
+						onChange={(event) =>
+							setForm((current) => ({
+								...current,
+								address: event.target.value,
+							}))
+						}
+						placeholder="Ví dụ: 12 Nguyễn Văn Trỗi, Phú Nhuận, TP. Hồ Chí Minh"
+					/>
+				)}
+			</Field>
 			<FieldGrid>
-				<Field label="Địa chỉ">
-					{(id) => (
-						<input
-							id={id}
-							value={form.address}
-							onChange={(event) =>
-								setForm((current) => ({
-									...current,
-									address: event.target.value,
-								}))
-							}
-							placeholder="Ví dụ: 12 Nguyễn Văn Trỗi, Phú Nhuận, TP. Hồ Chí Minh"
-						/>
-					)}
-				</Field>
 				<Field label="Tài khoản liên kết">
 					{(id) => (
 						<select
@@ -88,24 +88,24 @@ export function EmployeeDialog({
 						</select>
 					)}
 				</Field>
+				<Field label="Trạng thái">
+					{(id) => (
+						<select
+							id={id}
+							value={form.isActive ? "active" : "inactive"}
+							onChange={(event) =>
+								setForm((current) => ({
+									...current,
+									isActive: event.target.value === "active",
+								}))
+							}
+						>
+							<option value="active">Đang hoạt động</option>
+							<option value="inactive">Tạm ngưng</option>
+						</select>
+					)}
+				</Field>
 			</FieldGrid>
-			<Field label="Trạng thái">
-				{(id) => (
-					<select
-						id={id}
-						value={form.isActive ? "active" : "inactive"}
-						onChange={(event) =>
-							setForm((current) => ({
-								...current,
-								isActive: event.target.value === "active",
-							}))
-						}
-					>
-						<option value="active">Đang hoạt động</option>
-						<option value="inactive">Tạm ngưng</option>
-					</select>
-				)}
-			</Field>
 		</Dialog>
 	);
 }

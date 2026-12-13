@@ -35,11 +35,6 @@ export function CarrierCustomerPicker({
 				<div>
 					<span>BƯỚC 2</span>
 					<h2>Chọn khách hàng để gán</h2>
-					<p>
-						{selectedCarrier
-							? `Chọn khách gửi qua ${selectedCarrier.name}`
-							: "Hãy chọn nhà xe trước"}
-					</p>
 				</div>
 				<strong>{customerData.resultCount} khách</strong>
 			</header>

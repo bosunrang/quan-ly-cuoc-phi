@@ -255,14 +255,14 @@ export function PriceDialog({
 								type="button"
 								onClick={() => selectOnlinePrice(item, "region1")}
 							>
-								Vùng 1: {formatMoney(item.region1)} đ/lít
+								Vùng 1: {formatMoney(item.region1)}
 							</button>
 							<button
 								className="fuel-online-choice"
 								type="button"
 								onClick={() => selectOnlinePrice(item, "region2")}
 							>
-								Vùng 2: {formatMoney(item.region2)} đ/lít
+								Vùng 2: {formatMoney(item.region2)}
 							</button>
 						</div>
 					))}

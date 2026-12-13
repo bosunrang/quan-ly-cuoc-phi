@@ -7,7 +7,6 @@ const number = (value) => Number(value || 0);
 const FREIGHT_MONEY_FORMAT = '#,##0;-#,##0;"-"';
 
 const formatDate = (value) => `${value.slice(8, 10)}/${value.slice(5, 7)}/${value.slice(0, 4)}`;
-const formatFileDate = (value) => `${value.slice(8, 10)}-${value.slice(5, 7)}-${value.slice(0, 4)}`;
 const baseStyle = {
   font: { name: 'Times New Roman', sz: 11 },
   alignment: { vertical: 'center', wrapText: true },
@@ -66,5 +65,4 @@ module.exports = {
   centered,
   money,
   heading,
-  formatFileDate,
 };

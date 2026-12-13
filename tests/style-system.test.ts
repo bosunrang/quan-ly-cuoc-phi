@@ -85,6 +85,18 @@ describe("hệ thống giao diện dùng chung", () => {
 		expect(resolveToken("table-row-hover")).toBe("#fbfcfd");
 	});
 
+	it("phân trang cùng nền với bảng, dòng tổng giữ nền nhạt riêng", () => {
+		expect(resolveToken("pagination-footer-bg")).toBe(
+			resolveToken("table-row-bg"),
+		);
+		expect(resolveToken("table-footer-bg")).toBe(
+			resolveToken("surface-subtle"),
+		);
+		expect(components).toMatch(
+			/\.pagination-footer\s*\{[^}]*background:\s*var\(--pagination-footer-bg\)/,
+		);
+	});
+
 	it.each([
 		["on-accent", "teal", 4.5],
 		["teal", "table-row-hover", 4.5],

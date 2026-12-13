@@ -1,6 +1,5 @@
 'use strict';
 
-const XLSX = require('xlsx-js-style');
 const { writeAudit } = require('../audit.cjs');
 const { canSeeEveryone } = require('../permissions.cjs');
 const { forbidden } = require('../http.cjs');
@@ -16,14 +15,11 @@ const {
   carrierVariance,
   carrierVarianceSummary,
 } = require('../reports/variance.cjs');
-const { formatFileDate } = require('../reports/format.cjs');
-const { landscapeWorkbookBase64, worksheetForPrint } = require('../reports/print.cjs');
-const { deliveryRows, dailyDetailRows } = require('../reports/rows.cjs');
-const { uniqueSheetName, employeeReportWorkbook } = require('../reports/workbook.cjs');
-const { carrierVarianceSheet } = require('../reports/variance-sheet.cjs');
+const { createRenderer } = require('../reports/renderer.cjs');
 
 const EMPLOYEE_PAGE = 'reports_employee';
 const CARRIER_PAGE = 'reports_carrier';
+const formatFileDate = (isoDate) => isoDate.split('-').reverse().join('-');
 
 function prepareEmployeeReport(c) {
   c.requirePage(EMPLOYEE_PAGE);
@@ -33,10 +29,11 @@ function prepareEmployeeReport(c) {
   const selected = input.employeeId
     ? data.employees.filter((item) => item.id === input.employeeId)
     : data.employees;
-  return { input, type, selected, workbook: employeeReportWorkbook(data, input, selected, type) };
+  return { input, type, selected, data };
 }
 
 function register(router) {
+  const renderer = createRenderer();
   router.get('/api/reports', async (c) => {
     c.requirePage(EMPLOYEE_PAGE);
     const canReportAll = canSeeEveryone(c.user);
@@ -51,17 +48,12 @@ function register(router) {
     // tổng hợp vẫn tính trên toàn bộ kết quả. Xuất Excel vẫn đủ mọi dòng.
     const summary = carrierVarianceSummary(c.db, input);
     const pageSize = Math.min(
-      Math.max(Number(c.query.pageSize) || CARRIER_VARIANCE_PAGE_SIZE, 1),
+      Math.max(Math.trunc(Number(c.query.pageSize)) || CARRIER_VARIANCE_PAGE_SIZE, 1),
       500,
     );
     const pageCount = Math.max(1, Math.ceil(summary.entries / pageSize));
-    const page = Math.min(Math.max(Number(c.query.page) || 1, 1), pageCount);
-    const items = carrierVariance(
-      c.db,
-      input,
-      { limit: pageSize, offset: (page - 1) * pageSize },
-      true,
-    );
+    const page = Math.min(Math.max(Math.trunc(Number(c.query.page)) || 1, 1), pageCount);
+    const items = carrierVariance(c.db, input, { limit: pageSize, offset: (page - 1) * pageSize });
     return {
       employees: filterEmployees(c.db),
       items,
@@ -76,13 +68,7 @@ function register(router) {
     if (!canSeeEveryone(c.user)) throw forbidden('Bạn không có quyền xuất báo cáo.');
     const input = filters(c.query, true);
     const items = carrierVariance(c.db, input);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, carrierVarianceSheet(items, input), 'Chênh lệch cước');
-    const contentBase64 = XLSX.write(workbook, {
-      type: 'base64',
-      bookType: 'xlsx',
-      compression: true,
-    });
+    const { contentBase64 } = await renderer.render({ kind: 'variance', input, items });
     writeAudit(c.db, c.user, 'report.carrier_variance.export', 'report', null, {
       ...input,
       rows: items.length,
@@ -95,23 +81,22 @@ function register(router) {
     };
   });
   router.get('/api/reports/export', async (c) => {
-    const { input, type, selected, workbook } = prepareEmployeeReport(c);
-    const contentBase64 = landscapeWorkbookBase64(workbook);
-    const suffix = input.employeeId
-      ? `Bảng kê ${selected[0].full_name} từ ${formatFileDate(input.from)} đến ${formatFileDate(input.to)}`
-      : `Bảng kê tất cả nhân viên từ ${formatFileDate(input.from)} đến ${formatFileDate(input.to)}`;
+    const job = prepareEmployeeReport(c);
+    const { input, type, selected } = job;
+    const { contentBase64, sheetCount } = await renderer.render({ kind: 'excel', ...job });
+    const employee = input.employeeId ? selected[0].full_name : 'tất cả nhân viên';
+    const fileName = `Bảng kê ${employee} từ ${formatFileDate(input.from)} đến ${formatFileDate(input.to)}.xlsx`;
     writeAudit(c.db, c.user, 'report.export', 'report', null, {
       type,
       ...input,
-      sheetCount: workbook.SheetNames.length,
+      sheetCount,
     });
-    return { fileName: `${suffix}.xlsx`, contentBase64 };
+    return { fileName, contentBase64 };
   });
   router.get('/api/reports/print', async (c) => {
-    const { input, type, workbook } = prepareEmployeeReport(c);
-    const sheets = workbook.SheetNames.map((name) =>
-      worksheetForPrint(workbook.Sheets[name], name),
-    );
+    const job = prepareEmployeeReport(c);
+    const { input, type } = job;
+    const { sheets } = await renderer.render({ kind: 'print', ...job });
     writeAudit(c.db, c.user, 'report.print', 'report', null, {
       type,
       ...input,
@@ -119,6 +104,7 @@ function register(router) {
     });
     return { type, sheets };
   });
+  return renderer;
 }
 
-module.exports = { register, _test: { deliveryRows, dailyDetailRows, uniqueSheetName } };
+module.exports = { register };

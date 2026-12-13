@@ -20,20 +20,25 @@
   /* Màn hình thấp (1366×768): cuộn cả trang để bảng còn khoảng 6–7 dòng,
      thay vì ép bảng theo mức tối thiểu chung của trang danh mục. */
   .entry-data-panel:has(> .entry-list-table-wrap) {
-    min-height: 560px;
+    min-height: var(--layout-entry-panel-min);
   }
 }
 
 .entry-toolbar {
+  --entry-search-column: minmax(var(--layout-filter-search-min), var(--layout-filter-search));
   display: grid;
-  grid-template-columns: minmax(150px, 1fr) repeat(2, minmax(125px, 170px));
+  grid-template-columns: var(--entry-search-column) var(--layout-filter-date-range);
+  justify-content: start;
   align-items: end;
   gap: var(--space-3);
   padding: var(--space-3);
   border-bottom: var(--border-width) solid var(--line);
 }
 .entry-toolbar:has(.entry-employee-field) {
-  grid-template-columns: minmax(150px, 1fr) minmax(130px, 200px) repeat(2, minmax(125px, 170px));
+  grid-template-columns: var(--entry-search-column) minmax(
+      var(--layout-field-compact-min),
+      var(--layout-filter-employee-compact)
+    ) var(--layout-filter-date-range);
 }
 .entry-toolbar label {
   min-width: 0;
@@ -81,38 +86,38 @@
 /* Tổng độ rộng cột khoảng 1.400 px (1.280 px khi không có cột nhân viên):
    ở 1366×768 chỉ Bill và Ghi chú phải cuộn ngang; cột Thao tác dính mép phải. */
 .entry-list-table {
-  min-width: 1280px;
+  min-width: var(--layout-entry-table-min);
   table-layout: fixed;
 }
 .entry-col-date {
-  width: 104px;
+  width: var(--layout-col-date);
 }
 .entry-list-table td:first-child {
   white-space: nowrap;
 }
 .entry-col-employee {
-  width: 128px;
+  width: var(--layout-col-employee);
 }
 .entry-col-customer {
-  width: 230px;
+  width: var(--layout-col-customer);
 }
 .entry-col-carrier {
-  width: 112px;
+  width: var(--layout-col-carrier);
 }
 .entry-col-product {
-  width: 210px;
+  width: var(--layout-col-product);
 }
 .entry-col-note {
-  width: 142px;
+  width: var(--layout-entry-note);
 }
 .entry-col-short {
-  width: 92px;
+  width: var(--layout-entry-short);
 }
 .entry-col-fee {
-  width: 100px;
+  width: var(--layout-col-fee);
 }
 .entry-col-actions {
-  width: 96px;
+  width: var(--layout-col-actions);
 }
 .entry-list-table td {
   white-space: normal;
@@ -276,7 +281,7 @@
     display: none;
   }
   .entry-data-panel > .entry-list-table-wrap {
-    max-height: clamp(220px, 50dvh, 520px);
+    max-height: clamp(var(--layout-entry-scroll-min), 50dvh, var(--layout-entry-scroll-max));
     border-top: var(--border-width) solid var(--line);
   }
   .entry-mobile-card {
@@ -322,7 +327,7 @@
   }
   .entry-mobile-detail dl {
     display: grid;
-    grid-template-columns: minmax(72px, 0.42fr) minmax(0, 1fr);
+    grid-template-columns: minmax(var(--layout-entry-detail-label), 0.42fr) minmax(0, 1fr);
     gap: var(--space-1) var(--space-3);
     margin: 0 0 var(--space-2);
     font-size: var(--type-table);

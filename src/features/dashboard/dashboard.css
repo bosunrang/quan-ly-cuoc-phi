@@ -29,10 +29,10 @@
   line-height: var(--line-compact);
 }
 .dashboard-filters select {
-  min-width: 180px;
+  min-width: var(--layout-filter-select-min);
 }
 .dashboard-filters > .dashboard-filter-field:not(.dashboard-employee-filter) .datebox {
-  width: 170px;
+  width: var(--layout-filter-date);
 }
 .dashboard-grid {
   display: grid;
@@ -40,19 +40,19 @@
   gap: var(--space-4);
 }
 .dashboard-panel {
-  min-height: 290px;
+  min-height: var(--layout-chart-panel-min);
   overflow: hidden;
 }
 .dash-bar {
   display: flex;
   width: 100%;
-  height: 12px;
+  height: var(--layout-chart-track-height);
   overflow: hidden;
   border-radius: var(--radius-pill);
   background: var(--surface-section);
 }
 .dash-bar i {
-  min-width: 1px;
+  min-width: var(--layout-chart-segment-min);
 }
 .transport {
   background: var(--chart-transport);
@@ -67,7 +67,7 @@
   background: var(--chart-fuel);
 }
 .dash-daily {
-  height: 210px;
+  height: var(--layout-chart-day-height);
   display: flex;
   align-items: end;
   gap: var(--space-1);
@@ -76,9 +76,9 @@
 }
 .dash-daily > div {
   height: 100%;
-  min-width: 32px;
+  min-width: var(--layout-chart-day-min);
   display: grid;
-  grid-template-rows: 1fr 16px;
+  grid-template-rows: 1fr var(--layout-chart-day-label);
   gap: var(--space-1);
   text-align: center;
   font-size: var(--type-overline);
@@ -120,8 +120,8 @@
   }
 }
 .dash-donut {
-  width: 178px;
-  height: 178px;
+  width: var(--layout-chart-donut-size);
+  height: var(--layout-chart-donut-size);
   border-radius: var(--radius-circle);
   display: grid;
   place-items: center;
@@ -130,8 +130,8 @@
 }
 .dash-donut > div {
   display: grid;
-  width: 112px;
-  height: 112px;
+  width: var(--layout-chart-donut-center);
+  height: var(--layout-chart-donut-center);
   place-content: center;
   border-radius: var(--radius-circle);
   background: var(--panel);
@@ -179,8 +179,8 @@
   font-size: var(--type-body-sm);
 }
 .dash-costs i {
-  width: 9px;
-  height: 9px;
+  width: var(--layout-chart-key-size);
+  height: var(--layout-chart-key-size);
   border-radius: var(--radius-meter);
 }
 .dash-variance {
@@ -211,8 +211,8 @@
   gap: var(--space-label);
 }
 .dash-variance-legend i {
-  width: 9px;
-  height: 9px;
+  width: var(--layout-chart-key-size);
+  height: var(--layout-chart-key-size);
   border-radius: var(--radius-meter);
 }
 .dash-variance-legend .standard,
@@ -231,10 +231,10 @@
 }
 .dash-monthly-variance > div {
   display: grid;
-  grid-template-rows: minmax(72px, 1fr) 18px 17px;
+  grid-template-rows: var(--layout-chart-month-rows);
   align-items: end;
   gap: var(--space-label);
-  min-width: 74px;
+  min-width: var(--layout-chart-month-min);
   text-align: center;
 }
 .dash-monthly-bars {
@@ -246,8 +246,8 @@
   border-bottom: var(--border-width) solid var(--line);
 }
 .dash-monthly-bars span {
-  width: 20px;
-  min-height: 3px;
+  width: var(--layout-chart-bar-width);
+  min-height: var(--layout-chart-bar-min);
   border-radius: var(--radius-icon) var(--radius-icon) 0 0;
 }
 .dash-monthly-variance strong {
@@ -266,7 +266,7 @@
   font-size: var(--type-caption);
 }
 .dashboard-employee-filter select {
-  width: 210px;
+  width: var(--layout-filter-employee);
 }
 
 @media (max-width: 1320px) {
@@ -286,7 +286,7 @@
   }
   .dashboard-filters label,
   .dashboard-filter-field {
-    flex: 1 1 140px;
+    flex: 1 1 var(--layout-filter-mobile-basis);
   }
   .dashboard-filters select {
     width: 100%;

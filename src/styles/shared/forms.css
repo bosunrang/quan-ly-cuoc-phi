@@ -2,7 +2,7 @@
 
 .field-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(var(--layout-field-min), 1fr));
   gap: var(--space-4);
 }
 .field {
@@ -52,7 +52,7 @@
 .field.has-error > select,
 .field.has-error > textarea,
 .field.has-error .datebox,
-.field.has-error .entry-customer-picker,
+.field.has-error .entry-customer-picker > input,
 .field.has-error .entry-delivery-picker > input {
   border-color: var(--status-danger-text);
 }
@@ -102,7 +102,7 @@
   z-index: var(--z-modal);
 }
 .dialog {
-  width: min(700px, 100%);
+  width: min(var(--layout-dialog-width), 100%);
   min-width: 0;
   max-height: calc(100dvh - 2 * var(--dialog-edge));
   overflow: hidden;
@@ -181,7 +181,7 @@
   backdrop-filter: blur(var(--space-half));
 }
 .discard-dialog {
-  width: min(480px, 100%);
+  width: min(var(--layout-dialog-confirm), 100%);
 }
 .discard-dialog .dialog-header {
   border-bottom: 0;
@@ -280,7 +280,7 @@
   padding: 0;
 }
 .dialog-drawer {
-  width: min(620px, 100%);
+  width: min(var(--layout-drawer-width), 100%);
   height: 100dvh;
   max-height: none;
   border-radius: 0;
@@ -339,7 +339,7 @@
 }
 
 /* Khung tìm kiếm gồm biểu tượng và ô nhập, nhận focus trên toàn bộ viền. */
-[data-focus-frame]:not(.datebox, .entry-customer-picker) {
+[data-focus-frame]:not(.datebox) {
   padding: 0 var(--space-2);
   color: var(--text-faint);
   background: var(--panel);
@@ -350,14 +350,14 @@
     var(--transition-control),
     box-shadow var(--motion-fast) ease;
 }
-[data-focus-frame]:not(.datebox, .entry-customer-picker):hover:not(:focus-within) {
+[data-focus-frame]:not(.datebox):hover:not(:focus-within) {
   border-color: var(--line-hover);
   box-shadow: var(--shadow-control-hover);
 }
-[data-focus-frame]:not(.datebox, .entry-customer-picker):focus-within {
+[data-focus-frame]:not(.datebox):focus-within {
   border-color: var(--focus-border-soft);
   box-shadow: none;
 }
-[data-focus-frame]:not(.datebox, .entry-customer-picker):has(> input:focus-visible) {
+[data-focus-frame]:not(.datebox):has(> input:focus-visible) {
   border-color: var(--line-strong);
 }

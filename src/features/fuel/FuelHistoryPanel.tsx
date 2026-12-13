@@ -30,6 +30,7 @@ export function FuelHistoryPanel({
 		historyPage,
 		setHistoryPage,
 		historyPageCount,
+		historyPageSize,
 		historyRecords,
 	} = history;
 	const [deletingRecord, setDeletingRecord] = useState<FuelRecord | null>(null),
@@ -49,9 +50,7 @@ export function FuelHistoryPanel({
 						<span className="fuel-section-icon history">
 							<ClipboardList size={19} />
 						</span>
-						<div>
-							<strong>Lịch sử tính tiền xăng</strong>
-						</div>
+						<strong>Lịch sử</strong>
 					</div>
 					<div className="fuel-history-filter">
 						<select
@@ -72,9 +71,12 @@ export function FuelHistoryPanel({
 						</select>
 					</div>
 				</div>
-				{historyRecords.length ? (
-					<>
-						<div className="fuel-history-list">
+				<div className="fuel-history-content">
+					{historyRecords.length ? (
+						<div
+							className="fuel-history-list"
+							key={`${historyEmployeeId}-${historyPage}`}
+						>
 							{historyRecords.map((item) => {
 								return (
 									<article
@@ -104,11 +106,11 @@ export function FuelHistoryPanel({
 											</div>
 											<div className="fuel-history-metric">
 												<span>Giá xăng</span>
-												<strong>{formatMoney(item.fuelPrice)} đ/lít</strong>
+												<strong>{formatMoney(item.fuelPrice)}</strong>
 											</div>
 											<div className="fuel-history-metric is-total">
 												<span>Tổng tiền</span>
-												<strong>{formatMoney(item.totalFee)} đ</strong>
+												<strong>{formatMoney(item.totalFee)}</strong>
 											</div>
 										</div>
 										<div className="fuel-history-actions">
@@ -126,20 +128,25 @@ export function FuelHistoryPanel({
 								);
 							})}
 						</div>
-						<Pagination
-							label="Phân trang lịch sử tính xăng"
-							page={historyPage}
-							pageCount={historyPageCount}
-							onPageChange={setHistoryPage}
-						/>
-					</>
-				) : (
-					<div className="fuel-history-empty">
-						<ClipboardList size={24} />
-						<strong>Chưa có dữ liệu tính xăng</strong>
-						<span>Chọn nhân viên khác hoặc lưu lần tính đầu tiên.</span>
-					</div>
-				)}
+					) : (
+						<div className="fuel-history-empty">
+							<ClipboardList size={24} />
+							<strong>Chưa có dữ liệu tính xăng</strong>
+							<span>Chọn nhân viên khác hoặc lưu lần tính đầu tiên.</span>
+						</div>
+					)}
+					<Pagination
+						label="Phân trang lịch sử tính xăng"
+						page={historyPage}
+						pageCount={historyPageCount}
+						onPageChange={setHistoryPage}
+						range={{
+							total: data.recordsTotal,
+							size: historyPageSize,
+							itemLabel: "lần tính",
+						}}
+					/>
+				</div>
 			</section>
 			{deletingRecord && (
 				<DeleteFuelRecordDialog

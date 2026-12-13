@@ -4,7 +4,7 @@ const { DatabaseSync } = require('node:sqlite');
 const { mkdirSync } = require('node:fs');
 const { dirname } = require('node:path');
 
-const SCHEMA_VERSION = 47;
+const SCHEMA_VERSION = 48;
 
 /** Chuẩn hóa tiếng Việt để tìm kiếm không phân biệt dấu, hoa/thường và Đ/đ. */
 function normalizeSearchText(value) {
@@ -876,6 +876,35 @@ function migrate(db) {
       `);
     }
 
+    if (current < 48) {
+      // Lập chỉ mục theo tên thực in trên phiếu, độc lập với khóa nối danh mục.
+      // Ba cột riêng để chuỗi tìm không thể khớp vắt từ khách hàng qua nhà xe.
+      db.exec(`
+        CREATE VIRTUAL TABLE entry_search USING fts5(customer, carrier, recipient, tokenize='trigram');
+        INSERT INTO entry_search(rowid, customer, carrier, recipient)
+          SELECT id, vn_normalize(customer), vn_normalize(carrier), vn_normalize(recipient)
+          FROM entries;
+        CREATE TRIGGER entry_search_insert AFTER INSERT ON entries BEGIN
+          INSERT INTO entry_search(rowid, customer, carrier, recipient)
+          VALUES (new.id, vn_normalize(new.customer), vn_normalize(new.carrier), vn_normalize(new.recipient));
+        END;
+        CREATE TRIGGER entry_search_update AFTER UPDATE OF customer, carrier, recipient ON entries
+        WHEN old.customer IS NOT new.customer OR old.carrier IS NOT new.carrier
+          OR old.recipient IS NOT new.recipient BEGIN
+          UPDATE entry_search SET customer = vn_normalize(new.customer),
+            carrier = vn_normalize(new.carrier), recipient = vn_normalize(new.recipient)
+          WHERE rowid = old.id;
+        END;
+        CREATE TRIGGER entry_search_delete AFTER DELETE ON entries BEGIN
+          DELETE FROM entry_search WHERE rowid = old.id;
+        END;
+        CREATE INDEX fuel_active_period_idx ON fuel_records(period_to, employee_id)
+          WHERE status = 'active';
+        CREATE INDEX entries_dashboard_idx ON entries
+          (entry_date, employee_id, transport_fee, gate_fee, standard_transport_fee, quantity, customer);
+      `);
+    }
+
     db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
     db.exec('COMMIT');
   } catch (error) {
@@ -907,17 +936,22 @@ function ensureCustomerCodeUniqueIndex(db) {
 function openDatabase(file) {
   mkdirSync(dirname(file), { recursive: true });
   const db = new DatabaseSync(file);
-  db.function('vn_normalize', { deterministic: true }, normalizeSearchText);
-  // WAL cho phép đọc trong lúc đang ghi — cần thiết khi nhiều máy dùng chung.
-  db.exec(
-    // journal_size_limit: sau lần ghi lớn (nhập MISA, khôi phục backup) file WAL
-    // được cắt về tối đa 16 MB thay vì giữ nguyên kích thước đỉnh. cache_size 32 MB
-    // giúp nhập MISA/khôi phục backup lớn không phải ghi tràn bộ đệm liên tục.
-    'PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000; PRAGMA journal_size_limit = 16777216; PRAGMA cache_size = -32768;',
-  );
-  migrate(db);
-  ensureCustomerCodeUniqueIndex(db);
-  return db;
+  try {
+    db.function('vn_normalize', { deterministic: true }, normalizeSearchText);
+    // WAL cho phép đọc trong lúc đang ghi — cần thiết khi nhiều máy dùng chung.
+    db.exec(
+      // journal_size_limit: sau lần ghi lớn (nhập MISA, khôi phục backup) file WAL
+      // được cắt về tối đa 16 MB thay vì giữ nguyên kích thước đỉnh. cache_size 32 MB
+      // giúp nhập MISA/khôi phục backup lớn không phải ghi tràn bộ đệm liên tục.
+      'PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000; PRAGMA journal_size_limit = 16777216; PRAGMA cache_size = -32768;',
+    );
+    migrate(db);
+    ensureCustomerCodeUniqueIndex(db);
+    return db;
+  } catch (error) {
+    db.close();
+    throw error;
+  }
 }
 
 /** Chạy nhiều câu lệnh trong một giao dịch; lỗi thì hoàn tác toàn bộ. */

@@ -319,9 +319,10 @@ test('cước theo số lượng khớp giữa phiếu, chênh lệch, Tổng qu
     type: 'buffer',
   });
   const sheet = workbook.Sheets['Chênh lệch cước'];
-  assert.equal(sheet.H5.v, 250_000);
-  assert.equal(sheet.I5.v, 300_000);
-  assert.equal(sheet.J5.v, 50_000);
+  assert.equal(sheet.G5.v, 250_000);
+  assert.equal(sheet.H5.v, 300_000);
+  assert.equal(sheet.I5.v, 50_000);
+  assert.equal(sheet.J5.v, 'Phụ thu mỗi thùng');
   const dailyExport = await call('GET', `/api/reports/export?${range}&type=daily`);
   assert.equal(dailyExport.status, 200);
   const dailyWorkbook = XLSX.read(Buffer.from(dailyExport.data.contentBase64, 'base64'), {
@@ -343,6 +344,11 @@ test('cước theo số lượng khớp giữa phiếu, chênh lệch, Tổng qu
     body: { backup: backup.data },
   });
   assert.equal(restored.status, 200);
+  const restoredList = await call('GET', `/api/entries?${range}&search=cuoc%20theo%20so`);
+  assert.deepEqual(
+    restoredList.data.items.map((row) => row.id),
+    [id],
+  );
   assert.equal(
     app.db.prepare('SELECT transport_unit_fee FROM entries WHERE id = ?').get(id)
       .transport_unit_fee,
@@ -516,6 +522,15 @@ test('kỳ xăng vắt qua hai tháng được tính ở tháng kết thúc, kh�
   );
   assert.equal(report.status, 200);
   assert.ok(sheetCells(report.data.sheets[0]).includes('20.000'));
+  assert.ok(sheetCells(report.data.sheets[0]).includes('03/10/2026'));
+  assert.ok(!sheetCells(report.data.sheets[0]).includes('28/09/2026'));
+  const file = await call(
+    'GET',
+    `/api/reports/export?from=2026-10-01&to=2026-10-31&employeeId=${employee.id}`,
+  );
+  assert.equal(file.status, 200);
+  const wb = XLSX.read(Buffer.from(file.data.contentBase64, 'base64'), { type: 'buffer' });
+  assert.equal(wb.Sheets['Bảng kê cước'].B12.v, '03/10/2026');
 
   // Nhân viên nghỉ việc: Admin vẫn sửa được kỳ xăng cũ, giữ nguyên người phụ trách.
   await deactivate(employee);
@@ -690,7 +705,16 @@ test('giao trực tiếp khớp đúng điểm đến trong ngày có cả nhà 
   assert.equal(converted.data.totalFee, 0);
 });
 
-test('chênh lệch cước có ngày mới nhất ở đầu mọi trang trên màn hình và cuối Excel, kể cả qua tháng/năm', async () => {
+async function exportVarianceSheet(query) {
+  const exported = await call('GET', `/api/reports/carrier-variance/export?${query}`);
+  assert.equal(exported.status, 200);
+  const workbook = XLSX.read(Buffer.from(exported.data.contentBase64, 'base64'), {
+    type: 'buffer',
+  });
+  return workbook.Sheets['Chênh lệch cước'];
+}
+
+test('chênh lệch cước xếp ngày mới nhất đầu màn hình, cuối Excel và gộp ô theo ngày, nhân viên, nhà xe', async () => {
   const employee = await createEmployee('Nhân viên thứ tự ngày');
   const customer = (
     await call('POST', '/api/customers', { body: { customerName: 'Khách thứ tự ngày' } })
@@ -712,6 +736,18 @@ test('chênh lệch cước có ngày mới nhất ở đầu mọi trang trên 
     );
     assert.equal(rate.status, 200);
   }
+  const addVariance = (entryDate, carrierIndex, owner = employee) =>
+    createEntry({
+      entryDate,
+      employeeId: owner.id,
+      customerId: customer.id,
+      customer: customer.customerName,
+      carrierId: carriers[carrierIndex].id,
+      carrier: carriers[carrierIndex].name,
+      spec: 'Tất cả',
+      transportFee: 60000,
+      rateVarianceNote: 'Phụ phí',
+    });
   const entries = [];
   for (const [entryDate, carrierIndex] of [
     ['2027-01-01', 0],
@@ -721,19 +757,7 @@ test('chênh lệch cước có ngày mới nhất ở đầu mọi trang trên 
     ['2026-11-02', 0],
     ['2026-11-02', 0],
   ]) {
-    entries.push(
-      await createEntry({
-        entryDate,
-        employeeId: employee.id,
-        customerId: customer.id,
-        customer: customer.customerName,
-        carrierId: carriers[carrierIndex].id,
-        carrier: carriers[carrierIndex].name,
-        spec: 'Tất cả',
-        transportFee: 60000,
-        rateVarianceNote: 'Phụ phí',
-      }),
-    );
+    entries.push(await addVariance(entryDate, carrierIndex));
   }
   const expectedIds = [0, 1, 2, 4, 5, 3].map((index) => entries[index].id);
   const range = `from=2026-11-01&to=2027-01-31&employeeId=${employee.id}`;
@@ -765,30 +789,52 @@ test('chênh lệch cước có ngày mới nhất ở đầu mọi trang trên 
     expectedDates,
   );
   const all = await call('GET', `/api/reports/carrier-variance?all=1&employeeId=${employee.id}`);
+  assert.equal(Object.hasOwn(all.data.items[0], 'provinceCity'), false);
   assert.deepEqual(
     all.data.items.map((item) => item.id),
     expectedIds,
   );
   for (const query of [range, `all=1&employeeId=${employee.id}`]) {
-    const exported = await call('GET', `/api/reports/carrier-variance/export?${query}`);
-    assert.equal(exported.status, 200);
-    const workbook = XLSX.read(Buffer.from(exported.data.contentBase64, 'base64'), {
-      type: 'buffer',
-    });
-    const sheet = workbook.Sheets['Chênh lệch cước'];
+    const sheet = await exportVarianceSheet(query);
+    const column = (key) => expectedDates.map((_, index) => sheet[`${key}${index + 5}`]?.v ?? '');
+    const [a, z] = carriers.map((carrier) => carrier.name);
+    assert.equal(sheet['!ref'], 'A1:J11');
+    assert.equal(sheet.F4.v, 'Quy cách');
+    assert.equal(sheet.I4.v, 'Chênh lệch');
+    assert.equal(sheet.J4.v, 'Ghi chú');
+    assert.deepEqual(column('A'), [1, '', '', 2, 3, 4]);
+    assert.deepEqual(column('B'), ['02/11/2026', '', '', '03/11/2026', '31/12/2026', '01/01/2027']);
+    assert.deepEqual(column('D'), [a, '', z, a, z, a]);
+    assert.deepEqual(column('E'), Array(6).fill(customer.customerName));
+    assert.deepEqual(column('F'), Array(6).fill('Tất cả'));
+    assert.deepEqual(column('I'), Array(6).fill(10000));
+    assert.deepEqual(column('J'), Array(6).fill('Phụ phí'));
+    assert.equal(sheet.I11.v, 60000);
     assert.deepEqual(
-      expectedDates.map((_, index) => sheet[`B${index + 5}`].v),
-      ['02/11/2026', '02/11/2026', '02/11/2026', '03/11/2026', '31/12/2026', '01/01/2027'],
-    );
-    assert.deepEqual(
-      expectedDates.map((_, index) => sheet[`A${index + 5}`].v),
-      [1, 2, 3, 4, 5, 6],
-    );
-    assert.deepEqual(
-      expectedDates.map((_, index) => sheet[`D${index + 5}`].v),
-      [0, 0, 1, 0, 1, 0].map((index) => carriers[index].name),
+      sheet['!merges'].map((group) => XLSX.utils.encode_range(group)).sort(),
+      ['A1:J1', 'A11:H11', 'A2:J2', 'A5:A7', 'B5:B7', 'C5:C7', 'D5:D6'].sort(),
     );
   }
+
+  // Hai nhân viên trùng tên cùng gửi qua nhà xe Z. Nhà xe A của người thứ ba
+  // phải nằm sau nhóm Z của hai người trước, dù tên nhà xe xếp trước theo chữ cái.
+  const namesake = await createEmployee(employee.fullName);
+  const last = await createEmployee('Z Nhân viên cuối');
+  await addVariance('2026-11-02', 1, namesake);
+  await addVariance('2026-11-02', 1, namesake);
+  await addVariance('2026-11-02', 0, last);
+  const sheet = await exportVarianceSheet('from=2026-11-02&to=2026-11-02');
+  assert.deepEqual(
+    sheet['!merges'].map((group) => XLSX.utils.encode_range(group)).sort(),
+    ['A1:J1', 'A2:J2', 'A11:H11', 'A5:A10', 'B5:B10', 'C5:C7', 'C8:C9', 'D5:D6', 'D8:D9'].sort(),
+  );
+  assert.equal(sheet.A5.v, 1);
+  assert.equal(sheet.C5.v, employee.fullName);
+  assert.equal(sheet.C8.v, namesake.fullName);
+  assert.equal(sheet.C10.v, last.fullName);
+  assert.equal(sheet.D7.v, carriers[1].name);
+  assert.equal(sheet.D8.v, carriers[1].name);
+  assert.equal(sheet.D10.v, carriers[0].name);
 });
 
 test('Tổng quan chỉ lấy chi phí khác từ kỳ tính xăng', async () => {
@@ -798,6 +844,7 @@ test('Tổng quan chỉ lấy chi phí khác từ kỳ tính xăng', async () =>
     customer: 'Khách chi phí khác',
     employeeId: employee.id,
     transportFee: 10_000,
+    ticketFee: 2_000,
     otherFeeName: 'Khoản cũ theo phiếu',
     otherFee: 9_000,
   });
@@ -821,6 +868,10 @@ test('Tổng quan chỉ lấy chi phí khác từ kỳ tính xăng', async () =>
   assert.equal(dashboard.data.summary.fuel, 20_000);
   assert.equal(dashboard.data.summary.other, 5_000);
   assert.equal(dashboard.data.summary.total, 35_000);
+  const list = await call('GET', `/api/entries?employeeId=${employee.id}`);
+  assert.equal(list.data.total, 21_000);
+  assert.equal(list.data.shippingTotal, 10_000);
+  assert.equal(list.data.shippingTotal + fuel.data.totalFee, dashboard.data.summary.total);
   assert.deepEqual(dashboard.data.daily[0], {
     day: '2026-10-10',
     transport: 10_000,
@@ -829,4 +880,98 @@ test('Tổng quan chỉ lấy chi phí khác từ kỳ tính xăng', async () =>
     fuel: 20_000,
     total: 35_000,
   });
+});
+
+test('Tổng quan và Excel bỏ kỳ xăng đã hủy, không tính lại tiền xăng đã chốt', async () => {
+  const employee = await createEmployee('Đối soát tiền xăng');
+  const body = fuelBody({
+    employeeId: employee.id,
+    periodFrom: '2026-11-28',
+    periodTo: '2026-12-02',
+    extraCosts: [{ name: 'Gửi xe', amount: 3000, legIndex: 0 }],
+  });
+  const active = await call('POST', '/api/fuel/records', { body });
+  const cancelled = await call('POST', '/api/fuel/records', { body });
+  assert.equal(active.status, 200);
+  assert.equal(cancelled.status, 200);
+  // Mô phỏng dữ liệu khôi phục từ bản cũ có số tiền đã làm tròn và kỳ hủy.
+  app.db.prepare("UPDATE fuel_records SET status='voided' WHERE id=?").run(cancelled.data.id);
+  app.db.prepare('UPDATE fuel_records SET total_fee=22999 WHERE id=?').run(active.data.id);
+  const query = `from=2026-12-01&to=2026-12-31&employeeId=${employee.id}`;
+  const [dashboard, file, print] = await Promise.all([
+    call('GET', '/api/dashboard?' + query),
+    call('GET', '/api/reports/export?' + query),
+    call('GET', '/api/reports/print?' + query),
+  ]);
+  assert.deepEqual(dashboard.data.daily, [
+    { day: '2026-12-02', transport: 0, gate: 0, fuel: 19999, other: 3000, total: 22999 },
+  ]);
+  const wb = XLSX.read(Buffer.from(file.data.contentBase64, 'base64'), { type: 'buffer' });
+  assert.equal(wb.Sheets['Bảng kê cước'].Q12.v, 19999);
+  assert.ok(sheetCells(print.data.sheets[0]).includes('22.999'));
+});
+
+test('chênh lệch tăng và giảm trên nhiều tháng cùng cho một số ròng', async () => {
+  const employee = await createEmployee('Chênh lệch ròng');
+  for (const [entryDate, transportFee] of [
+    ['2026-10-01', 60000],
+    ['2026-10-02', 45000],
+    ['2026-11-01', 40000],
+  ]) {
+    const entry = await createEntry({ employeeId: employee.id, entryDate, transportFee });
+    app.db.prepare('UPDATE entries SET standard_transport_fee=50000 WHERE id=?').run(entry.id);
+  }
+  const query = `from=2026-10-01&to=2026-11-30&employeeId=${employee.id}`;
+  const dashboard = await call('GET', '/api/dashboard?' + query);
+  const variance = await call('GET', '/api/reports/carrier-variance?' + query);
+  assert.deepEqual(
+    dashboard.data.monthlyVariance.map((m) => m.difference),
+    [5000, -10000],
+  );
+  assert.equal(dashboard.data.summary.varianceEntries, 3);
+  assert.equal(dashboard.data.summary.varianceAmount, -5000);
+  assert.equal(dashboard.data.summary.varianceAmount, variance.data.summary.difference);
+});
+
+test('tìm phiếu bỏ dấu, khớp giữa từ và cập nhật sau khi sửa, xóa', async () => {
+  const employee = await createEmployee('Kiểm tra chỉ mục phiếu');
+  const payload = entryBody({
+    employeeId: employee.id,
+    customer: 'Đại học Bắc Hà',
+    carrier: 'Bình An',
+    recipient: 'Chị Hồng',
+  });
+  const entry = await createEntry(payload);
+  const find = async (search) => {
+    const res = await call(
+      'GET',
+      `/api/entries?employeeId=${employee.id}&search=${encodeURIComponent(search)}`,
+    );
+    assert.equal(res.status, 200);
+    return res.data.count;
+  };
+  for (const search of ['dAI--HỌC', 'ọc bạ', 'Bình', 'HA', 'ị', 'chi hong']) {
+    assert.equal(await find(search), 1, search);
+  }
+  assert.equal(await find('Hà Bình'), 0);
+  const updated = await call('PATCH', '/api/entries/' + entry.id, {
+    body: {
+      ...payload,
+      recipient: 'Anh Tuấn',
+      updatedAt: entry.updatedAt,
+    },
+  });
+  assert.equal(updated.status, 200);
+  assert.equal(await find('chi hong'), 0);
+  assert.equal(await find('anh tuan'), 1);
+  const deleted = await call(
+    'DELETE',
+    `/api/entries/${entry.id}?updatedAt=${updated.data.updatedAt}`,
+  );
+  assert.equal(deleted.status, 200);
+  assert.equal(await find('anh tuan'), 0);
+  assert.equal(
+    app.db.prepare('SELECT count(*) n FROM entry_search WHERE rowid=?').get(entry.id).n,
+    0,
+  );
 });

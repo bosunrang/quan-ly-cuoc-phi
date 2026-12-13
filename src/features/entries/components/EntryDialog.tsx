@@ -236,13 +236,7 @@ export function EntryDialog(props: EntryDialogProps) {
 				</p>
 			)}
 			<EntryCustomerFields {...fields} customer={catalog.customer} />
-			{isDirect ? (
-				<div className="entry-direct-spec-field">
-					<Field label="Quy cách">
-						{(id) => <input id={id} value="Tất cả" disabled />}
-					</Field>
-				</div>
-			) : (
+			{!isDirect && (
 				<>
 					<EntryShippingFields {...fields} shipping={catalog.shipping} />
 					<EntryFeeFields {...fields} rate={rate} pricing={pricing} />

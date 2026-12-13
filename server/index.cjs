@@ -77,7 +77,7 @@ function createApp({ dbFile, staticRoot, allowDevLogin = false, automaticBackupD
   require('./routes/settings.cjs').register(router);
   require('./routes/misa.cjs').register(router);
   require('./routes/fuel.cjs').register(router);
-  require('./routes/reports.cjs').register(router);
+  const reports = require('./routes/reports.cjs').register(router);
 
   // Chỉ dành cho lúc xây dựng giao diện. Bản Electron không bật tùy chọn này.
   if (allowDevLogin) {
@@ -149,7 +149,7 @@ function createApp({ dbFile, staticRoot, allowDevLogin = false, automaticBackupD
       pages,
       params: matched.params,
       // Nơi lưu bản sao lưu tự động (null khi server không bật sao lưu tự động).
-      backups: { dbFile, dir: automaticBackupDir },
+      backups: { dbFile, dir: automaticBackupDir, verification: backupScheduler?.verification },
       query: Object.fromEntries(url.searchParams),
       body,
       /** Chặn nếu người dùng không được cấp thẻ này. */
@@ -208,11 +208,12 @@ function createApp({ dbFile, staticRoot, allowDevLogin = false, automaticBackupD
         forceClose.unref();
         server.close(() => {
           clearTimeout(forceClose);
-          db.close();
           resolve();
         });
         server.closeIdleConnections();
       });
+      await reports.close();
+      db.close();
     },
   };
 }

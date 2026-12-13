@@ -74,6 +74,9 @@ body {
   letter-spacing: var(--tracking-heading);
   color: var(--ink);
 }
+.carrier-panel-head h2 {
+  font-size: var(--type-subhead);
+}
 :is(
     .dashboard-intro,
     .entry-intro,
@@ -94,8 +97,7 @@ body {
     .misa-import-copy
   )
   p,
-.panel-header p,
-.fuel-section-head .fuel-section-title > div > span {
+.panel-header p {
   font-size: var(--type-note);
   line-height: var(--line-body);
   margin: var(--space-1) 0 0;

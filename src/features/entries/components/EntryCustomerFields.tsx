@@ -3,6 +3,7 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { formatDate } from "../../../shared/lib/format";
 import { normalizeText } from "../../../shared/lib/text";
 import { Field } from "../../../shared/ui/Field";
+import { useInputMenuPosition } from "../../../shared/ui/useInputMenuPosition";
 import type { EntryFields } from "./entryForm";
 import type { useEntryCatalog } from "./useEntryCatalog";
 
@@ -25,6 +26,8 @@ export function EntryCustomerFields({
 		context,
 	} = customer;
 	const [customerPickerOpen, setCustomerPickerOpen] = useState(false);
+	const { inputRef, menuRef, position } =
+		useInputMenuPosition(customerPickerOpen);
 	const productTextareaRef = useRef<HTMLTextAreaElement>(null);
 	const deferredCustomerSearch = useDeferredValue(customerSearch);
 	useEffect(() => {
@@ -44,12 +47,19 @@ export function EntryCustomerFields({
 		[options?.customers],
 	);
 	const matchingCustomers = useMemo(() => {
+		// Nhãn đã chọn là “Tên · Tỉnh/TP”, còn chỉ mục tìm kiếm có cả mã ở giữa.
+		if (customerId) {
+			const selected = customerSearchIndex.find(
+				(item) => item.customer.id === customerId,
+			);
+			return selected ? [selected.customer] : [];
+		}
 		const query = normalizeText(deferredCustomerSearch.trim());
 		return customerSearchIndex
 			.filter((item) => !query || item.searchKey.includes(query))
 			.slice(0, 20)
 			.map((item) => item.customer);
-	}, [customerSearchIndex, deferredCustomerSearch]);
+	}, [customerId, customerSearchIndex, deferredCustomerSearch]);
 	return (
 		<>
 			<Field
@@ -57,16 +67,35 @@ export function EntryCustomerFields({
 				error={fieldError(!form.customer.trim(), "Vui lòng chọn khách hàng.")}
 			>
 				{(id) => (
-					<div className="entry-customer-picker" data-focus-frame>
+					<fieldset
+						className="entry-customer-picker"
+						aria-label="Tìm và chọn khách hàng"
+						onKeyDown={(event) => {
+							if (event.key !== "Escape" || !customerPickerOpen) return;
+							event.preventDefault();
+							inputRef.current?.focus({ preventScroll: true });
+							setCustomerPickerOpen(false);
+						}}
+						onBlur={(event) => {
+							if (!event.currentTarget.contains(event.relatedTarget))
+								setCustomerPickerOpen(false);
+						}}
+					>
 						<input
 							id={id}
+							ref={inputRef}
 							value={customerSearch}
 							placeholder="Gõ tên hoặc mã khách hàng…"
 							autoComplete="off"
-							onFocus={() => setCustomerPickerOpen(true)}
-							onBlur={() =>
-								window.setTimeout(() => setCustomerPickerOpen(false), 150)
-							}
+							onFocus={(event) => {
+								event.currentTarget.select();
+								setCustomerPickerOpen(true);
+							}}
+							onClick={(event) => {
+								if (!customerPickerOpen || !matchingCustomers.length)
+									event.currentTarget.select();
+								setCustomerPickerOpen(true);
+							}}
 							onChange={(event) => {
 								const name = event.target.value;
 								setCustomerSearch(name);
@@ -75,7 +104,12 @@ export function EntryCustomerFields({
 							}}
 						/>
 						{customerPickerOpen && (
-							<div role="listbox" className="entry-customer-options">
+							<div
+								ref={menuRef}
+								role="listbox"
+								className="entry-customer-options"
+								style={position}
+							>
 								{matchingCustomers.length ? (
 									matchingCustomers.map((customer) => (
 										<button
@@ -107,7 +141,7 @@ export function EntryCustomerFields({
 								)}
 							</div>
 						)}
-					</div>
+					</fieldset>
 				)}
 			</Field>
 			{customerId && !form.misaDocumentDate && (

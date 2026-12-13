@@ -52,12 +52,17 @@ function registerEntryQueries(router) {
     // Tìm không phân biệt dấu, hoa/thường và Đ/đ như trang Khách hàng. Chuẩn
     // hóa cũng bỏ ký tự đặc biệt nên "%" hay "_" không còn khớp mọi phiếu.
     const search = normalizeSearchText(String(c.query.search ?? '').slice(0, 100));
-    if (search) {
+    if (search.length >= 3) {
+      // Cụm từ nguyên văn giữ cách tìm một phần tên, cả khi có dấu cách.
+      where.push('e.id IN (SELECT rowid FROM entry_search WHERE entry_search MATCH ?)');
+      params.push(`"${search}"`);
+    } else if (search) {
+      // Trigram cần ít nhất ba ký tự. Tên ngắn vẫn tìm được trên dữ liệu đã chuẩn hóa.
       where.push(
-        '(vn_normalize(e.customer) LIKE ? OR vn_normalize(e.carrier) LIKE ? OR vn_normalize(e.recipient) LIKE ?)',
+        `e.id IN (SELECT rowid FROM entry_search
+          WHERE instr(customer, ?) OR instr(carrier, ?) OR instr(recipient, ?))`,
       );
-      const like = `%${search}%`;
-      params.push(like, like, like);
+      params.push(search, search, search);
     }
 
     const clause = where.join(' AND ');
@@ -85,7 +90,8 @@ function registerEntryQueries(router) {
 
     const summary = c.db
       .prepare(
-        `SELECT COUNT(*) AS count, COALESCE(SUM(e.total_fee + e.other_fee), 0) AS total
+        `SELECT COUNT(*) AS count, COALESCE(SUM(e.total_fee + e.other_fee), 0) AS total,
+                COALESCE(SUM(e.transport_fee + e.gate_fee), 0) AS shipping_total
            FROM entries e WHERE ${clause}`,
       )
       .get(...params);
@@ -94,6 +100,7 @@ function registerEntryQueries(router) {
       items: rows.map((row) => toApi(row, c.user)),
       count: Number(summary.count),
       total: Number(summary.total),
+      shippingTotal: Number(summary.shipping_total),
       scope: canSeeEveryone(c.user) ? 'all' : 'own',
     };
   });

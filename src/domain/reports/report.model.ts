@@ -44,7 +44,6 @@ export interface CarrierVarianceReport {
 		employeeName: string;
 		carrier: string;
 		customer: string;
-		provinceCity: string;
 		spec: string;
 		actualFee: number;
 		standardFee: number;

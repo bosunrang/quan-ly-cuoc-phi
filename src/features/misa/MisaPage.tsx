@@ -12,11 +12,7 @@ import type {
 	MisaListResult,
 } from "../../domain/misa/misa.model";
 import { misaRepository } from "../../domain/misa/misa.repository";
-import {
-	formatDate,
-	formatDateTime,
-	formatMoney,
-} from "../../shared/lib/format";
+import { formatDate, formatDateTime } from "../../shared/lib/format";
 import { Alert } from "../../shared/ui/Alert";
 import { Pagination } from "../../shared/ui/Pagination";
 import { EmptyState, LoadingState } from "../../shared/ui/Panel";
@@ -179,10 +175,6 @@ export function MisaPage() {
 								))}
 							</select>
 						</label>
-						<div className="catalog-count">
-							<span>Kết quả</span>
-							<strong>{formatMoney(data.count)} dòng</strong>
-						</div>
 					</div>
 
 					{data.items.length === 0 ? (

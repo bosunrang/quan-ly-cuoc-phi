@@ -9,7 +9,7 @@
     url("/naviva-login-background.png") center / cover no-repeat fixed;
 }
 .login-card {
-  width: min(392px, 100%);
+  width: min(var(--layout-login-width), 100%);
   background: var(--panel);
   border: var(--border-width) solid var(--login-border);
   border-radius: var(--radius);
@@ -25,7 +25,7 @@
 .login-brand .brand-mark {
   width: var(--intro-icon-box);
   height: var(--intro-icon-box);
-  flex: 0 0 42px;
+  flex: 0 0 var(--intro-icon-box);
 }
 .login-brand .brand-mark img {
   width: 100%;

@@ -10,7 +10,7 @@
 }
 .settings-profile-grid {
   display: grid;
-  grid-template-columns: minmax(320px, 0.8fr) minmax(0, 1.2fr);
+  grid-template-columns: minmax(var(--layout-settings-profile-min), 0.8fr) minmax(0, 1.2fr);
   gap: var(--space-4);
   align-items: stretch;
 }
@@ -21,7 +21,7 @@
 }
 .settings-form-head,
 .settings-data-head {
-  min-height: 49px;
+  min-height: var(--layout-settings-head-min);
   padding: var(--space-dense) var(--space-4);
   background: var(--surface-section);
   border-bottom: var(--border-width) solid var(--line);
@@ -107,15 +107,15 @@
   display: flex;
   align-items: center;
   gap: var(--space-control);
-  min-height: 66px;
+  min-height: var(--layout-settings-preview-min);
   padding: var(--space-2);
   border: var(--border-width) solid var(--line);
   border-radius: var(--radius);
   background: var(--surface-control);
 }
 .settings-logo-mark {
-  width: 46px;
-  height: 46px;
+  width: var(--layout-settings-logo-size);
+  height: var(--layout-settings-logo-size);
   flex: none;
   border-radius: var(--radius);
   background: linear-gradient(145deg, var(--sidebar-brand-start), var(--teal));
@@ -164,12 +164,12 @@
 }
 .settings-data-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(var(--layout-settings-card-width), 1fr));
   gap: var(--space-3);
   padding: var(--space-dense) var(--space-4) var(--space-4);
 }
 .settings-data-card {
-  min-height: 188px;
+  min-height: var(--layout-settings-card-height);
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -204,7 +204,7 @@
   right: var(--space-5);
   bottom: var(--space-5);
   z-index: var(--z-toast);
-  max-width: min(420px, 100% - 2 * var(--space-5));
+  max-width: min(var(--layout-toast-max), 100% - 2 * var(--space-5));
 }
 .settings-toast .form-alert {
   box-shadow: var(--shadow-soft);
@@ -224,7 +224,7 @@
   word-break: break-all;
 }
 .settings-delete-dialog {
-  width: min(700px, calc(100vw - 28px));
+  width: min(var(--layout-dialog-width), calc(100vw - 2 * var(--space-dense)));
 }
 .settings-delete-options {
   display: grid;
@@ -233,7 +233,7 @@
 }
 .settings-delete-option {
   position: relative;
-  min-height: 92px;
+  min-height: var(--layout-settings-option-min);
   padding: var(--space-3) var(--space-dense);
   border: var(--border-width) solid var(--line-strong);
   border-radius: var(--radius);
@@ -272,7 +272,7 @@
 }
 .settings-delete-all {
   grid-column: 1 / -1;
-  min-height: 68px;
+  min-height: var(--layout-settings-option-compact);
   border-color: var(--danger-border-soft);
 }
 .settings-delete-all.is-selected {
@@ -282,8 +282,8 @@
 }
 .settings-delete-check {
   position: absolute;
-  top: 11px;
-  right: 11px;
+  top: var(--layout-settings-check-offset);
+  right: var(--layout-settings-check-offset);
   width: var(--checkbox-size-touch);
   height: var(--checkbox-size-touch);
   border: var(--border-width) solid var(--teal);
@@ -333,7 +333,7 @@
   .settings-toast {
     right: var(--space-dense);
     bottom: var(--space-dense);
-    max-width: min(420px, 100% - 2 * var(--space-dense));
+    max-width: min(var(--layout-toast-max), 100% - 2 * var(--space-dense));
   }
 }
 @media (max-width: 640px) {
@@ -345,10 +345,10 @@
   }
 }
 .settings-backup-options {
-  max-height: min(52vh, 420px);
+  max-height: min(52vh, var(--layout-settings-backups-max));
   overflow: auto;
   padding: var(--space-half);
 }
 .settings-backup-options .settings-delete-option {
-  min-height: 68px;
+  min-height: var(--layout-settings-option-compact);
 }

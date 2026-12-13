@@ -1,6 +1,7 @@
 'use strict';
 
 const { normalizeSearchText } = require('../db.cjs');
+const { fuelCosts } = require('./costs.cjs');
 const { number, formatDate } = require('./format.cjs');
 
 // Ghi chú chỉ giải thích phiếu trùng hoặc chênh lệch cước; trạng thái bill có cột riêng.
@@ -19,43 +20,16 @@ const carrierExportNote = (entries) => {
     .join(' / ');
 };
 
-function fuelExtraCosts(value) {
-  try {
-    const parsed = JSON.parse(value || '[]');
-    if (!Array.isArray(parsed)) return [];
-    return parsed
-      .map((item) => ({
-        name: String(item?.name ?? '').trim(),
-        amount: number(item?.amount),
-        legIndex: Number.isInteger(Number(item?.legIndex)) ? Number(item.legIndex) : 0,
-      }))
-      .filter((item) => item.name && item.amount > 0 && item.legIndex >= 0);
-  } catch {
-    return [];
-  }
-}
-
-function fuelBaseFee(record) {
-  const baseKm = number(record.consumption_base_km);
-  return baseKm
-    ? Math.round(
-        (number(record.distance_km) *
-          number(record.consumption_liters) *
-          number(record.fuel_price)) /
-          baseKm,
-      )
-    : number(record.total_fee);
-}
-
 function employeeCosts(data, employeeId) {
   const rows = data.entries.filter((row) => row.employee_id === employeeId);
   const fuelRecords = data.fuels.filter((row) => row.employee_id === employeeId);
-  const fuel = fuelRecords.reduce((sum, row) => sum + fuelBaseFee(row), 0);
-  const fuelOther = fuelRecords.reduce(
-    (sum, row) =>
-      sum + fuelExtraCosts(row.extra_costs).reduce((costSum, item) => costSum + item.amount, 0),
-    0,
-  );
+  let fuel = 0;
+  let fuelOther = 0;
+  for (const record of fuelRecords) {
+    const costs = fuelCosts(record);
+    fuel += costs.fuel;
+    fuelOther += costs.other;
+  }
   const transport = rows.reduce((sum, row) => sum + number(row.transport_fee), 0);
   const gate = rows.reduce((sum, row) => sum + number(row.gate_fee), 0);
   return {
@@ -158,7 +132,7 @@ function fuelSummaryRows(data, employeeId) {
   return data.fuels
     .filter((record) => record.employee_id === employeeId)
     .map((record) => {
-      const extraCosts = fuelExtraCosts(record.extra_costs);
+      const { extraCosts, fuel } = fuelCosts(record);
       const legs = data.fuelLegsByRecordId.get(record.id) || [];
       return {
         periodFrom: record.period_from,
@@ -166,7 +140,7 @@ function fuelSummaryRows(data, employeeId) {
         distanceKm: number(record.distance_km),
         vehicleType: record.vehicle_type || '',
         fuelPrice: number(record.fuel_price),
-        totalFee: fuelBaseFee(record),
+        totalFee: fuel,
         extraCosts,
         legs: legs.map((leg, index) => ({
           ...leg,
@@ -202,24 +176,6 @@ function fuelLegs(fuelRow) {
           extraCosts: fuelRow.extraCosts || [],
         },
       ];
-}
-
-function takeFuelsForDate(remainingFuels, date) {
-  const sameDay = [];
-  for (let index = 0; index < remainingFuels.length; ) {
-    const fuelRow = remainingFuels[index];
-    if (fuelRow.periodFrom === date && fuelRow.periodTo === date) {
-      sameDay.push(remainingFuels.splice(index, 1)[0]);
-    } else {
-      index += 1;
-    }
-  }
-  if (sameDay.length) return sameDay;
-
-  const rangeIndex = remainingFuels.findIndex(
-    (fuelRow) => fuelRow.periodFrom <= date && fuelRow.periodTo >= date,
-  );
-  return rangeIndex < 0 ? [] : [remainingFuels.splice(rangeIndex, 1)[0]];
 }
 
 function detailRowsForFuels(fuelRows, deliveries = []) {
@@ -301,68 +257,28 @@ function addDailyFuelMerges(rows) {
   rows[0].dayFuelSpan = rows.length;
 }
 
+// Lập nhóm một lần theo ngày hạch toán. Kỳ nhiều ngày chỉ xuất hiện ở ngày cuối,
+// kể cả khi có phiếu giao hàng ở ngày đầu hoặc không có phiếu nào trong kỳ.
 function dailyDetailRows(deliveries, fuels) {
-  const remainingFuels = [...fuels];
-  const dayBlocks = [];
-  for (let offset = 0; offset < deliveries.length; ) {
-    const firstDelivery = deliveries[offset];
-    const groupSize = firstDelivery.isGroupStart ? firstDelivery.groupSize : 1;
-    const group = deliveries.slice(offset, offset + groupSize);
-    offset += group.length;
-    const date = firstDelivery.entryDateIso;
-    const fuelRows = takeFuelsForDate(remainingFuels, date);
-    const dayRows = detailRowsForFuels(fuelRows, group);
-    if (!dayRows.length) {
-      dayRows.push({ delivery: null, fuelLeg: null, fuelLegSpan: 1, fuelRow: null, fuelSpan: 1 });
-    }
-    dayRows.forEach((row, index) => {
-      dayRows[index] = {
-        ...row,
-        dayNumber: null,
-        entryDate: index === 0 ? firstDelivery.entryDate : null,
-        daySpan: index === 0 ? dayRows.length : null,
-      };
-    });
-    dayBlocks.push({ date, rows: dayRows });
+  const days = new Map();
+  function day(date) {
+    if (!days.has(date)) days.set(date, { deliveries: [], fuels: [] });
+    return days.get(date);
   }
-  while (remainingFuels.length) {
-    const firstFuel = remainingFuels.shift();
-    const sameDayFuels = [firstFuel];
-    if (firstFuel.periodFrom === firstFuel.periodTo) {
-      for (let index = 0; index < remainingFuels.length; ) {
-        const fuelRow = remainingFuels[index];
-        if (
-          fuelRow.periodFrom === firstFuel.periodFrom &&
-          fuelRow.periodTo === firstFuel.periodTo
-        ) {
-          sameDayFuels.push(remainingFuels.splice(index, 1)[0]);
-        } else {
-          index += 1;
-        }
-      }
-    }
-    const fuelDate = formatDate(firstFuel.periodFrom);
-    const dayRows = detailRowsForFuels(sameDayFuels);
-    dayRows.forEach((row, index) => {
-      dayRows[index] = {
-        ...row,
-        dayNumber: null,
-        entryDate: index === 0 ? fuelDate : null,
-        daySpan: index === 0 ? dayRows.length : null,
-      };
-    });
-    dayBlocks.push({ date: firstFuel.periodFrom, rows: dayRows });
-  }
-  dayBlocks.sort((left, right) => left.date.localeCompare(right.date));
-  dayBlocks.forEach((block) => {
-    addDailyFuelMerges(block.rows);
-  });
-  const rows = dayBlocks.flatMap((block, index) =>
-    block.rows.map((row, rowIndex) => ({
+  for (const delivery of deliveries) day(delivery.entryDateIso).deliveries.push(delivery);
+  for (const fuel of fuels) day(fuel.periodTo).fuels.push(fuel);
+
+  const rows = [...days.keys()].sort().flatMap((date, index) => {
+    const group = days.get(date);
+    const details = detailRowsForFuels(group.fuels, group.deliveries);
+    addDailyFuelMerges(details);
+    return details.map((row, rowIndex) => ({
       ...row,
       dayNumber: rowIndex === 0 ? index + 1 : null,
-    })),
-  );
+      entryDate: rowIndex === 0 ? formatDate(date) : null,
+      daySpan: rowIndex === 0 ? details.length : null,
+    }));
+  });
   return rows.length ? rows : [{ delivery: null, fuelRow: null, fuelSpan: 1 }];
 }
 

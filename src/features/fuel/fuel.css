@@ -2,16 +2,16 @@
 .fuel-history-panel {
   padding: 0;
   overflow: hidden;
-  container-type: inline-size;
 }
 .fuel-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.65fr) minmax(360px, 0.85fr);
+  grid-template-columns: minmax(0, 1.65fr) minmax(var(--layout-fuel-history-min), 0.85fr);
   gap: var(--space-4);
   align-items: start;
 }
 .fuel-section-head {
   display: flex;
+  flex-wrap: wrap;
   box-sizing: border-box;
   min-height: var(--panel-heading-height);
   align-items: center;
@@ -20,10 +20,6 @@
   padding: var(--space-3) var(--space-4);
   border-bottom: var(--border-width) solid var(--line-soft);
   background: linear-gradient(110deg, var(--panel), var(--surface-subtle));
-}
-.fuel-section-head .fuel-section-title strong,
-.fuel-section-head .fuel-section-title > div > span {
-  display: block;
 }
 .fuel-calculator-tools {
   display: flex;
@@ -56,12 +52,12 @@
 }
 .fuel-vehicle-option:first-child .fuel-consumption-action > svg {
   position: relative;
-  top: 1px;
+  top: var(--layout-fuel-icon-offset);
   flex: 0 0 auto;
 }
 .fuel-consumption-edit {
   width: var(--control-addon-width);
-  flex: 0 0 34px;
+  flex: 0 0 var(--control-addon-width);
   border: var(--border-width) solid var(--line);
   border-left: 0;
   border-radius: 0 var(--radius-control) var(--radius-control) 0;
@@ -94,16 +90,9 @@
   padding: var(--space-4) var(--space-panel);
   border-bottom: var(--border-width) solid var(--line-soft);
 }
-.fuel-settings-group-title {
-  margin-bottom: var(--space-3);
-}
-.fuel-settings-group-title strong {
-  color: var(--ink);
-  font-size: var(--type-meta);
-}
 .fuel-period-fields {
   display: grid;
-  grid-template-columns: minmax(190px, 1.6fr) repeat(3, minmax(116px, 1fr));
+  grid-template-columns: var(--layout-fuel-period-columns);
   gap: var(--space-3);
 }
 .fuel-period-fields > label,
@@ -166,11 +155,6 @@
   min-width: 0;
   align-items: center;
   gap: var(--space-control);
-}
-.fuel-section-title > div {
-  position: relative;
-  top: 2px;
-  min-width: 0;
 }
 .fuel-section-icon svg {
   display: block;

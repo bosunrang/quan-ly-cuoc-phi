@@ -594,6 +594,15 @@ test('báo cáo chênh lệch nhà xe phân trang, số liệu tổng hợp tín
   assert.equal(first.status, 200);
   assert.equal(first.data.items.length, 50);
   assert.equal(first.data.pageCount, 2);
+  const fractional = await call(
+    'GET',
+    `/api/reports/carrier-variance?${range}&page=2.5&pageSize=10.5`,
+    { token },
+  );
+  assert.equal(fractional.status, 200);
+  assert.equal(fractional.data.page, 2);
+  assert.equal(fractional.data.pageSize, 10);
+  assert.deepEqual(fractional.data.items, first.data.items.slice(10, 20));
   assert.deepEqual(first.data.summary, {
     entries: 60,
     difference: 55_000 - 10_000,

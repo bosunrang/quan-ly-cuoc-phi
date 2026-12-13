@@ -169,8 +169,10 @@ export function EntriesPage() {
 					<div className="stat-icon success">
 						<WalletCards size={18} />
 					</div>
-					<span>Tổng chi phí</span>
-					<strong>{formatMoney(data.total)} đ</strong>
+					<span>
+						{data.shippingTotal == null ? "Tổng chi phí" : "Cước và phí cổng"}
+					</span>
+					<strong>{formatMoney(data.shippingTotal ?? data.total)}</strong>
 				</article>
 				<article>
 					<div className="stat-icon info">
@@ -239,24 +241,27 @@ export function EntriesPage() {
 						Chưa có phiếu cước phù hợp với điều kiện đang chọn.
 					</EmptyState>
 				) : (
-					<>
-						<EntryResults
-							items={data.items}
-							isAdmin={isAdmin}
-							canEditEntry={canEditEntry}
-							canDeleteEntry={canDeleteEntry}
-							onEdit={openEditor}
-							onDelete={setRemoving}
-							onViewVariance={setVariance}
-						/>
-						<Pagination
-							label="Phân trang phiếu cước"
-							page={page}
-							pageCount={pageCount}
-							onPageChange={setPage}
-						/>
-					</>
+					<EntryResults
+						items={data.items}
+						isAdmin={isAdmin}
+						canEditEntry={canEditEntry}
+						canDeleteEntry={canDeleteEntry}
+						onEdit={openEditor}
+						onDelete={setRemoving}
+						onViewVariance={setVariance}
+					/>
 				)}
+				<Pagination
+					label="Phân trang phiếu cước"
+					page={Math.min(page, pageCount)}
+					pageCount={pageCount}
+					range={{
+						total: data.count,
+						size: ENTRY_PAGE_SIZE,
+						itemLabel: "phiếu",
+					}}
+					onPageChange={setPage}
+				/>
 			</section>
 			{variance && (
 				<RateVarianceDrawer

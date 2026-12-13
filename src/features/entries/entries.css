@@ -1,5 +1,5 @@
 .entry-dialog {
-  width: min(900px, 100%);
+  width: min(var(--layout-dialog-entry), 100%);
 }
 
 .entry-dialog .entry-shipping-fields {
@@ -14,10 +14,6 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.entry-direct-spec-field {
-  width: min(280px, 100%);
-}
-
 .entry-dialog .field textarea.entry-product-textarea {
   min-height: var(--control-height);
   overflow-y: hidden;
@@ -26,20 +22,14 @@
 
 .entry-customer-picker {
   position: relative;
-  display: flex;
-  align-items: center;
-  border: var(--border-width) solid var(--line-strong);
-  border-radius: var(--radius-control);
-  background: var(--panel);
-  transition: border-color var(--motion-fast) ease;
-  height: var(--control-height);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
 .entry-customer-picker > input {
-  border: 0;
-  border-radius: inherit;
-  box-shadow: none;
-  height: 100%;
+  display: block;
 }
 
 .entry-misa-orders {
@@ -85,7 +75,7 @@
 
 .entry-misa-orders button {
   display: grid;
-  grid-template-columns: 85px minmax(0, 1fr);
+  grid-template-columns: var(--layout-entry-order-date) minmax(0, 1fr);
   gap: var(--space-2);
   align-items: start;
   padding: var(--space-2);
@@ -202,12 +192,10 @@
   }
 
   .entry-dialog .field input,
-  .entry-dialog .entry-customer-picker,
   .entry-dialog .field .datebox {
     height: var(--control-height-touch);
   }
 
-  .entry-dialog .entry-customer-picker > input,
   .entry-dialog .field .datebox input.date-text {
     height: 100%;
   }

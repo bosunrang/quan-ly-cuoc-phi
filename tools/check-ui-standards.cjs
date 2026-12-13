@@ -5,8 +5,18 @@ const { dirname, relative, resolve } = require('node:path');
 const { parse } = require('@babel/parser');
 const postcss = require('postcss');
 
+const {
+  TOKEN_FILE,
+  LAYOUT_FILE,
+  RAW_COLOR,
+  tokenNames,
+  withoutTokenNames,
+  hasRawColor,
+  tokenViolation,
+  rawLayoutSize,
+} = require('./ui-token-rules.cjs');
+
 const ROOT = resolve(__dirname, '..');
-const TOKEN_FILE = 'src/styles/foundation/tokens.css';
 const STAT_CARDS = 'src/styles/shared/stat-cards.css';
 const IMPORT_SUMMARY = 'src/styles/shared/import-summary.css';
 const REDUCED_MOTION = new Map([
@@ -20,16 +30,9 @@ const STAT_CARD_SELECTOR =
 const TABLE_CELL = /(?:^|[\s>+~])(?:th|td)(?:\[[^\]]+\]|[.#:][\w-]+(?:\([^)]*\))?)*$/;
 const SUGGESTION_BUTTON =
   /(?:\.entry-customer-option\b|\.(?:entry-delivery-options|fuel-location-menu)\s+button)(?:[:.[][^ >]*)?$/;
-const RAW_COLOR =
-  /#[\da-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|device-cmyk)\s*\(/i;
 const COLOR_PROPERTY =
   /(?:color$|^(?:--|background|border|outline|fill$|stroke$|stop-color$|box-shadow$|text-shadow$|text-decoration$|filter$))/;
 const SPACE_PROPERTY = /^(?:(?:scroll-)?(?:margin|padding)(?:-|$)|(?:row-|column-)?gap$)/;
-const NAMED_COLORS = new Set(
-  'aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen'.split(
-    ' ',
-  ),
-);
 const HIDDEN = {
   position: 'absolute',
   width: '1px',
@@ -56,8 +59,10 @@ const CONTRACT = {
   '--topbar-padding-start': '28px',
   '--topbar-title-gap': '3px',
   '--select-padding-end': '28px',
-  '--focus-border-soft': '#97c8c6',
-  '--line-hover': '#68aeab',
+  '--color-teal-275': '#97c8c6',
+  '--color-teal-350': '#68aeab',
+  '--focus-border-soft': 'var(--color-teal-275)',
+  '--line-hover': 'var(--color-teal-350)',
   '--focus-color': 'var(--teal)',
   '--table-row-hover': 'var(--surface-hover-subtle)',
   '--table-head-padding-y': '8px',
@@ -116,27 +121,32 @@ function breakpointViolation(params) {
   return `@media chỉ dùng mốc chung: max-width ${max}px hoặc min-width ${min}px`;
 }
 
+// CSS không hỗ trợ var() trong điều kiện @container. Giới hạn theo từng
+// thành phần để không biến các mốc này thành mốc toàn màn hình.
+const CONTAINER_WIDTHS = new Map([
+  ['src/styles/shared/stat-cards.css', ['stat-overview', 1400]],
+  ['src/features/dashboard/dashboard.css', ['dash-cost', 480]],
+  ['src/features/carriers/carrier.css', ['', 360]],
+  ['src/features/entries/entries-overview.css', ['', 930, 1120]],
+  ['src/features/reports/reports.css', ['', 620]],
+  ['src/features/fuel/fuel-responsive.css', ['', 420, 510, 620, 700, 820]],
+]);
+const CONTAINER_HEIGHTS = new Map([
+  ['src/features/fuel/fuel-responsive.css', ['fuel-workspace', 600]],
+]);
+function validContainer(file, params) {
+  const match = /^(?:([\w-]+)\s+)?\(\s*max-(width|height)\s*:\s*(\d+)px\s*\)$/.exec(params.trim());
+  if (!match) return false;
+  const limits = match[2] === 'height' ? CONTAINER_HEIGHTS : CONTAINER_WIDTHS;
+  const [name, ...sizes] = limits.get(file) ?? [];
+  return name === (match[1] ?? '') && sizes.includes(Number(match[3]));
+}
+
 function sourceFiles(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const path = resolve(directory, entry.name);
     return entry.isDirectory() ? sourceFiles(path) : [path];
   });
-}
-
-function tokenNames(value) {
-  return [...value.matchAll(/\bvar\(\s*(--[\w-]+)/gi)].map((match) => match[1]);
-}
-
-function withoutTokenNames(value) {
-  return value.replace(/\bvar\(\s*--[\w-]+/gi, 'var(');
-}
-
-function hasRawColor(value) {
-  const paint = withoutTokenNames(value).replace(/\burl\(\s*(?:"[^"]*"|'[^']*'|[^)]*)\)/gi, '');
-  return (
-    RAW_COLOR.test(paint) ||
-    (paint.toLowerCase().match(/[-\w]+/g) ?? []).some((word) => NAMED_COLORS.has(word))
-  );
 }
 
 function nonzeroNumber(value) {
@@ -152,7 +162,7 @@ function rawControlHeight(property, value) {
 }
 
 const FOUNDATION_NAME =
-  /^--(?:type-|weight-|space-|radius(?:-|$)|motion-|status-|color-|tracking-|border-|z-|opacity-|shadow-|control-|table-|line(?:-|$)|surface-|text-|teal(?:-|$)|focus-|scrollbar-)/;
+  /^--(?:layout-|type-|weight-|space-|radius(?:-|$)|motion-|status-|color-|tracking-|border-|z-|opacity-|shadow-|control-|table-|line(?:-|$)|surface-|text-|teal(?:-|$)|focus-|scrollbar-)/;
 function isScopedOverride(file, name) {
   return (
     (file === 'src/styles/foundation/base.css' &&
@@ -165,6 +175,7 @@ function isScopedOverride(file, name) {
 
 function designValue(property, value) {
   const refs = tokenNames(value);
+  if (rawLayoutSize(property, value)) return 'kích thước bố cục phải dùng token';
   if (
     SPACE_PROPERTY.test(property) &&
     refs.some(
@@ -213,16 +224,16 @@ function designValue(property, value) {
       /\b(?:thin|medium|thick)\b/.test(withoutTokenNames(value))
     )
       return 'độ dày viền và bóng đổ phải dùng token';
-    if (refs.some((name) => /^--(?:space-|type-|radius|weight-|motion-)/.test(name)))
+    if (refs.some((name) => /^--(?:layout-|space-|type-|radius|weight-|motion-)/.test(name)))
       return 'viền phải dùng token đúng vai trò';
   }
-  if (property.startsWith('--') && /(?:\d|\.)\d*(?:px|r?em|ms|s)\b/i.test(withoutTokenNames(value)))
+  if (property.startsWith('--') && /(?:\d|\.)\d*m?s\b/i.test(withoutTokenNames(value)))
     return 'biến cục bộ phải tham chiếu token thay vì khai báo kích thước thô';
 
   if (
     /(?:color$|^(?:background|fill|stroke)$)/.test(property) &&
     refs.some((name) =>
-      /^--(?:space-|type-|radius|weight-|motion-|tracking-|z-|border-width|line-(?:compact|normal|body|heading)$)/.test(
+      /^--(?:layout-|space-|type-|radius|weight-|motion-|tracking-|z-|border-width|line-(?:compact|normal|body|heading)$)/.test(
         name,
       ),
     )
@@ -268,11 +279,12 @@ function auditStyles(files, { checkContract = false } = {}) {
   const definitions = new Set();
   const references = [];
   const tokens = new Map();
+  const palette = new Map();
   const reducedMotion = new Set();
   const localDefinitions = [];
   for (const { path, css } of files) {
     const file = path.replaceAll('\\', '/');
-    const isTokens = file === TOKEN_FILE;
+    const isTokens = file === TOKEN_FILE || file === LAYOUT_FILE;
     const report = (node, message) =>
       errors.push(`${file}:${node.source?.start.line ?? 1}: ${message}`);
     let root;
@@ -285,6 +297,10 @@ function auditStyles(files, { checkContract = false } = {}) {
     root.walkAtRules('media', (node) => {
       const violation = breakpointViolation(node.params);
       if (violation) report(node, violation);
+    });
+    root.walkAtRules('container', (node) => {
+      if (!validContainer(file, node.params))
+        report(node, `@container chưa có mốc cho thành phần này: ${node.params}`);
     });
     root.walkRules((rule) => {
       const declared = new Set();
@@ -307,9 +323,10 @@ function auditStyles(files, { checkContract = false } = {}) {
       if (isTokens) {
         const scope = node.parent.parent;
         if (selector !== ':root' || !node.prop.startsWith('--')) {
-          report(node, 'tokens.css chỉ chứa biến trên :root');
+          report(node, 'tệp token chỉ chứa biến trên :root');
         } else if (scope.type !== 'root') {
           if (
+            file !== TOKEN_FILE ||
             scope.name !== 'media' ||
             scope.params !== '(prefers-reduced-motion: reduce)' ||
             REDUCED_MOTION.get(node.prop) !== node.value.trim()
@@ -324,6 +341,8 @@ function auditStyles(files, { checkContract = false } = {}) {
         definitions.add(node.prop);
         if (isTokens && selector === ':root' && node.parent.parent.type === 'root') {
           if (tokens.has(node.prop)) report(node, `token khai báo trùng: ${node.prop}`);
+          const violation = tokenViolation(file, node.prop, node.value, palette);
+          if (violation) report(node, violation);
           tokens.set(node.prop, node.value);
         } else if (!isTokens && !isScopedOverride(file, node.prop)) {
           localDefinitions.push({ node, report });
@@ -413,7 +432,7 @@ function auditStyles(files, { checkContract = false } = {}) {
   }
   for (const { node, report } of localDefinitions)
     if (tokens.has(node.prop) || FOUNDATION_NAME.test(node.prop))
-      report(node, `token nền tảng chỉ khai báo trong tokens.css: ${node.prop}`);
+      report(node, `token chỉ khai báo trong tệp nền tảng: ${node.prop}`);
   for (const { name, node, report } of references)
     if (!definitions.has(name)) report(node, `token chưa khai báo: ${name}`);
   function visit(name, stack = []) {
@@ -504,11 +523,17 @@ function auditUi(path, source, definitions = new Set(), used = new Set()) {
       node.argument.type === 'NumericLiteral'
     )
       return [String(node.argument.value)];
-    if (node.type === 'TemplateLiteral')
+    if (node.type === 'TemplateLiteral') {
+      // Giữ đơn vị đi kèm số để phân biệt phần trăm với px do React tự thêm.
+      const text = node.quasis.map((part) => part.value.cooked ?? part.value.raw);
+      const parts = node.expressions.map((part) => values(part, seen));
+      if (parts.every((choices) => choices.length === 1))
+        return [parts.reduce((result, [part], i) => result + part + text[i + 1], text[0])];
       return [
-        node.quasis.map((part) => part.value.raw).join(''),
-        ...node.expressions.flatMap((part) => values(part, seen)),
+        text.join(''),
+        ...parts.flatMap((choices, i) => choices.map((part) => text[i] + part + text[i + 1])),
       ];
+    }
     if (node.type === 'Identifier' && bindings.has(node.name) && !seen.has(node.name))
       return values(bindings.get(node.name), new Set([...seen, node.name]));
     if (node.type === 'BinaryExpression' && node.operator === '+') {

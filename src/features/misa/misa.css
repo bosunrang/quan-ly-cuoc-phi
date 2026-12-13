@@ -13,7 +13,7 @@
   flex-wrap: wrap;
 }
 .misa-import-copy p strong {
-  max-width: 420px;
+  max-width: var(--layout-import-filename-max);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -23,21 +23,21 @@
   cursor: wait;
 }
 .misa-table {
-  min-width: 1040px;
+  min-width: var(--layout-misa-table-min);
   table-layout: fixed;
 }
 /* Tên khách, địa chỉ và mặt hàng chia đều phần còn lại. */
 .misa-table th.misa-col-date {
-  width: 104px;
+  width: var(--layout-col-date);
 }
 .misa-table th.misa-col-customer-code {
-  width: 152px;
+  width: var(--layout-col-customer-code);
 }
 .misa-table th.misa-col-quantity {
-  width: 100px;
+  width: var(--layout-col-quantity);
 }
 .misa-table th.misa-col-province {
-  width: 124px;
+  width: var(--layout-col-province);
 }
 .misa-address-cell,
 .misa-product-cell {
@@ -45,6 +45,7 @@
   line-height: var(--line-body);
 }
 .table-scroll .misa-table .misa-col-date,
+.table-scroll .misa-table .misa-col-quantity,
 .table-scroll .misa-table .misa-col-province {
   text-align: center;
 }
@@ -56,9 +57,9 @@
 }
 
 .misa-import-preview-dialog {
-  width: min(1440px, calc(100vw - 32px));
-  height: calc(100dvh - 40px);
-  max-height: 820px;
+  width: min(var(--layout-dialog-import-misa), calc(100vw - 2 * var(--dialog-edge)));
+  height: calc(100dvh - 2 * var(--space-panel));
+  max-height: var(--layout-misa-preview-height);
   overflow: hidden;
 }
 .misa-import-preview-dialog form {
@@ -77,41 +78,41 @@
   overflow: auto;
 }
 .misa-preview-table-wrap {
-  max-height: max(160px, min(500px, calc(100dvh - 300px)));
+  max-height: var(--layout-misa-preview-scroll);
 }
 .misa-preview-table {
-  min-width: 1630px;
+  min-width: var(--layout-misa-preview-min);
   table-layout: fixed;
 }
 .misa-preview-table th:nth-child(1) {
-  width: 60px;
+  width: var(--layout-misa-row);
 }
 .misa-preview-table th:nth-child(2) {
-  width: 115px;
+  width: var(--layout-misa-date);
 }
 .misa-preview-table th:nth-child(3) {
-  width: 125px;
+  width: var(--layout-misa-document);
 }
 .misa-preview-table th:nth-child(4) {
-  width: 150px;
+  width: var(--layout-misa-code);
 }
 .misa-preview-table th:nth-child(5) {
-  width: 250px;
+  width: var(--layout-misa-text);
 }
 .misa-preview-table th:nth-child(6) {
-  width: 250px;
+  width: var(--layout-misa-text);
 }
 .misa-preview-table th:nth-child(7) {
-  width: 190px;
+  width: var(--layout-misa-product);
 }
 .misa-preview-table th:nth-child(8) {
-  width: 100px;
+  width: var(--layout-col-quantity);
 }
 .misa-preview-table th:nth-child(9) {
-  width: 130px;
+  width: var(--layout-misa-province);
 }
 .misa-preview-table th:nth-child(10) {
-  width: 140px;
+  width: var(--layout-misa-status);
   white-space: nowrap;
 }
 
@@ -144,7 +145,7 @@
     flex-wrap: wrap;
   }
   .misa-import-copy {
-    width: calc(100% - 58px);
+    width: calc(100% - var(--intro-icon-box) - var(--space-4));
     flex: none;
   }
   .misa-import-card .button {

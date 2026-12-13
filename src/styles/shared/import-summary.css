@@ -30,7 +30,7 @@
   font-size: var(--type-caption);
 }
 .import-table-wrap {
-  max-height: 410px;
+  max-height: var(--layout-import-table-max);
   border: var(--border-width) solid var(--line);
   border-radius: var(--radius);
 }

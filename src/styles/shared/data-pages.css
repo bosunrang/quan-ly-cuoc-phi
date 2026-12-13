@@ -63,7 +63,7 @@
   display: block;
   color: var(--ink);
 }
-.table-scroll .data-table tfoot th {
+.table-scroll .data-table tfoot :is(th, td) {
   background: var(--table-footer-bg);
 }
 .table-scroll .data-table tbody tr:hover td {
@@ -83,6 +83,11 @@
 .table-scroll .data-table td.table-sticky-end {
   z-index: var(--z-raised);
   background: var(--table-row-bg);
+}
+.table-scroll .data-table .table-order {
+  width: var(--layout-col-order);
+  min-width: var(--layout-col-order);
+  text-align: center;
 }
 .table-scroll .data-table .table-number {
   text-align: right;
@@ -128,14 +133,14 @@
 
 .empty-state {
   display: grid;
-  min-height: 160px;
+  min-height: var(--layout-empty-min);
   padding: var(--space-5) var(--space-panel);
   place-items: center;
   color: var(--muted);
   text-align: center;
 }
 
-/* Khung bảng dùng chung cho Khách hàng, MISA, Nhập chi phí và Cước chênh lệch. */
+/* Khung bảng dùng chung cho các trang danh mục, Nhập chi phí và Cước chênh lệch. */
 .catalog-panel {
   overflow: hidden;
 }
@@ -149,7 +154,8 @@
   gap: var(--space-control);
 }
 .catalog-toolbar:has(select) {
-  grid-template-columns: minmax(0, 1fr) 240px auto;
+  grid-template-columns: minmax(0, var(--layout-filter-search)) var(--layout-filter-province);
+  justify-content: start;
 }
 .catalog-field {
   min-width: 0;
@@ -187,29 +193,11 @@
 .catalog-search:focus-within svg {
   color: var(--teal);
 }
-.catalog-count {
+.catalog-result-count {
   justify-self: end;
-  min-width: 120px;
-  display: grid;
-  gap: var(--space-1);
   color: var(--muted);
-  white-space: nowrap;
-}
-.catalog-count > span {
-  padding-left: var(--space-half);
-  font-size: var(--type-caption);
+  font-size: var(--type-note);
   font-weight: var(--weight-semibold);
-}
-.catalog-count strong {
-  height: var(--control-height);
-  padding: 0 var(--space-3);
-  border: var(--border-width) solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--panel);
-  color: var(--ink);
-  display: grid;
-  place-items: center;
-  font-size: var(--type-body-sm);
   font-variant-numeric: tabular-nums;
 }
 @media (min-width: 901px) {
@@ -222,7 +210,7 @@
   .catalog-panel {
     display: flex;
     flex-direction: column;
-    min-height: 300px;
+    min-height: var(--layout-catalog-min);
   }
   .catalog-panel > :not(.table-scroll) {
     flex-shrink: 0;
@@ -230,13 +218,10 @@
 }
 @media (max-width: 900px) {
   .catalog-panel > .table-scroll {
-    max-height: max(300px, 65dvh);
+    max-height: max(var(--layout-catalog-min), 65dvh);
   }
   .catalog-toolbar,
   .catalog-toolbar:has(select) {
     grid-template-columns: 1fr;
-  }
-  .catalog-count {
-    justify-self: start;
   }
 }

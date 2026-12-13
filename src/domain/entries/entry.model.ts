@@ -207,6 +207,8 @@ export interface EntryListResult {
 	items: Entry[];
 	count: number;
 	total: number;
+	/** Cước và phí cổng như báo cáo. Máy chủ cũ chỉ trả tổng gốc của phiếu. */
+	shippingTotal?: number;
 	/** "own" = phiếu được giao cho mình, "all" = mọi phiếu (chỉ Admin). */
 	scope: "own" | "all";
 }

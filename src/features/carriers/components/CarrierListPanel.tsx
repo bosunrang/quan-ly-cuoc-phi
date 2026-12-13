@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import type { Carrier } from "../../../domain/carriers/carrier.model";
 import { normalizeText } from "../../../shared/lib/text";
 import { Pagination } from "../../../shared/ui/Pagination";
+import { StatusPill } from "../../../shared/ui/StatusPill";
 
 const CARRIERS_PER_PAGE = 8;
 
@@ -46,7 +47,6 @@ export function CarrierListPanel({
 				<div>
 					<span>BƯỚC 1</span>
 					<h2>Chọn nhà xe</h2>
-					<p>Chọn nhà xe để gán khách hàng</p>
 				</div>
 				<button
 					className="button primary carrier-header-add"
@@ -91,11 +91,12 @@ export function CarrierListPanel({
 										.filter(Boolean)
 										.join(" · ") || "Chưa có liên hệ"}
 								</small>
-								<small>
-									{!carrier.isActive && "Tạm dừng · "}
-									{carrier.assignedCustomerIds.length} khách hàng
-								</small>
+								{!carrier.isActive && <small>Tạm dừng</small>}
 							</span>
+							<StatusPill tone={carrier.isActive ? "success" : "neutral"}>
+								{carrier.assignedCustomerIds.length.toLocaleString("vi-VN")}{" "}
+								khách hàng
+							</StatusPill>
 						</button>
 						<button
 							type="button"

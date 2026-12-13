@@ -97,6 +97,11 @@ export function DashboardPage() {
 	if (!data && !error) return <LoadingState />;
 	if (!data) return <Alert tone="error">{error}</Alert>;
 	const maxDaily = Math.max(...data.daily.map((item) => item.total), 1);
+	// Dữ liệu tháng luôn giữ dấu, kể cả khi máy chủ cũ còn trả tổng trị tuyệt đối.
+	const netVariance = data.monthlyVariance.reduce(
+		(sum, item) => sum + item.difference,
+		0,
+	);
 	const maxMonthlyVariance = Math.max(
 		...data.monthlyVariance.flatMap((item) => [
 			item.standardFee,
@@ -180,7 +185,7 @@ export function DashboardPage() {
 				<Stat
 					icon={<Truck size={18} />}
 					label="Tổng thanh toán"
-					value={`${formatMoney(data.summary.total)} đ`}
+					value={formatMoney(data.summary.total)}
 				/>
 				<Stat
 					icon={<ReceiptText size={18} />}
@@ -190,12 +195,12 @@ export function DashboardPage() {
 				<Stat
 					icon={<Fuel size={18} />}
 					label="Tiền xăng"
-					value={`${formatMoney(data.summary.fuel)} đ`}
+					value={formatMoney(data.summary.fuel)}
 				/>
 				<Stat
 					icon={<WalletCards size={18} />}
-					label="Chênh lệch cước"
-					value={`${formatMoney(data.summary.varianceAmount)} đ`}
+					label="Chênh lệch ròng"
+					value={formatMoney(netVariance)}
 				/>
 			</section>
 			<section className="dashboard-grid">
@@ -210,7 +215,7 @@ export function DashboardPage() {
 								<div key={item.day}>
 									<span
 										className="dash-day-track"
-										title={`${formatMoney(item.total)} đ`}
+										title={formatMoney(item.total)}
 									>
 										<span
 											style={{
@@ -237,7 +242,7 @@ export function DashboardPage() {
 						<div className="dash-donut" style={{ background: costGradient }}>
 							<div>
 								<small>Tổng chi phí</small>
-								<strong>{formatMoney(data.summary.total)} đ</strong>
+								<strong>{formatMoney(data.summary.total)}</strong>
 							</div>
 						</div>
 						<div className="dash-costs">
@@ -248,7 +253,7 @@ export function DashboardPage() {
 										{item.label}
 									</span>
 									<small>{formatPercent(item.share)}</small>
-									<b>{formatMoney(item.amount)} đ</b>
+									<b>{formatMoney(item.amount)}</b>
 								</div>
 							))}
 						</div>
@@ -291,7 +296,7 @@ export function DashboardPage() {
 										className={item.difference > 0 ? "is-over" : "is-under"}
 									>
 										{item.difference > 0 ? "+" : ""}
-										{formatMoney(item.difference)} đ
+										{formatMoney(item.difference)}
 									</strong>
 									<small>{item.month.split("-").reverse().join("/")}</small>
 								</div>

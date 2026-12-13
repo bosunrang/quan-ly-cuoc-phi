@@ -1,9 +1,9 @@
 @media (max-width: 1320px) {
   .app-shell {
-    grid-template-columns: 78px minmax(0, 1fr);
+    grid-template-columns: var(--layout-sidebar-compact) minmax(0, 1fr);
   }
   .sidebar {
-    width: 78px;
+    width: var(--layout-sidebar-compact);
   }
   .sidebar .brand-copy,
   .sidebar .nav-group-label,
@@ -63,8 +63,8 @@
     gap: var(--space-1);
   }
   .profile-menu {
-    width: 86px;
-    min-width: 86px;
+    width: var(--layout-profile-compact);
+    min-width: var(--layout-profile-compact);
     height: var(--control-height-touch);
     gap: var(--space-1);
     padding: var(--space-1);
@@ -84,7 +84,7 @@
     position: fixed;
     inset: 0 auto 0 0;
     display: flex;
-    width: min(316px, calc(100vw - var(--control-height-touch)));
+    width: min(var(--layout-sidebar-mobile), calc(100vw - var(--control-height-touch)));
     min-height: 100dvh;
     padding: 0 var(--space-3) var(--space-3);
     box-shadow: var(--shadow-sidebar);

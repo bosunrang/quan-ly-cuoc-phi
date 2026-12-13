@@ -173,7 +173,7 @@ export function CustomersPage() {
 								onChange={(event) => setSearchInput(event.target.value)}
 							/>
 						</div>
-						<span className="customer-result-count" aria-live="polite">
+						<span className="catalog-result-count" aria-live="polite">
 							{data.resultCount} khách hàng
 						</span>
 					</div>
@@ -194,7 +194,7 @@ export function CustomersPage() {
 							<table className="data-table customer-table">
 								<thead>
 									<tr>
-										<th scope="col" className="customer-order">
+										<th scope="col" className="table-order">
 											STT
 										</th>
 										<th scope="col" className="customer-code">
@@ -213,7 +213,7 @@ export function CustomersPage() {
 								<tbody>
 									{data.items.map((customer, index) => (
 										<tr key={customer.id}>
-											<td className="customer-order">
+											<td className="table-order">
 												{(data.page - 1) * data.pageSize + index + 1}
 											</td>
 											<td className="customer-code">

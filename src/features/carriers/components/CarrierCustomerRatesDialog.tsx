@@ -177,13 +177,13 @@ export function CarrierCustomerRatesDialog({
 												<strong>{rate.spec}</strong>
 											</td>
 											<td className="table-number">
-												{formatMoney(rate.transportFee)} đ
+												{formatMoney(rate.transportFee)}
 											</td>
 											<td className="table-number">
-												{formatMoney(rate.gateFee)} đ
+												{formatMoney(rate.gateFee)}
 											</td>
 											<td className="table-number strong-number">
-												{formatMoney(rate.transportFee + rate.gateFee)} đ
+												{formatMoney(rate.transportFee + rate.gateFee)}
 											</td>
 											<td>
 												<div className="inline-actions">
@@ -293,7 +293,7 @@ export function CarrierCustomerRatesDialog({
 						</label>
 						<label>
 							Tổng chuẩn
-							<input value={`${formatMoney(total)} đ`} disabled />
+							<input value={formatMoney(total)} disabled />
 						</label>
 					</div>
 				</section>

@@ -26,7 +26,7 @@
 
 @media (max-width: 640px) {
   .entry-delivery-options {
-    max-height: min(42dvh, 320px);
+    max-height: min(42dvh, var(--layout-option-list-max));
   }
 
   .entry-delivery-option-label {

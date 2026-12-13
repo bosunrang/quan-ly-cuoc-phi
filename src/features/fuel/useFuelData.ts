@@ -114,6 +114,7 @@ export function useFuelData(
 			historyPage,
 			setHistoryPage,
 			historyPageCount,
+			historyPageSize: HISTORY_PAGE_SIZE,
 			historyRecords,
 		},
 	};

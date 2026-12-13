@@ -68,6 +68,32 @@ describe("chi tiết chênh lệch cước", () => {
 		updatedAt: "",
 		generalNote: "Ghi chú khác",
 	};
+	it("đối chiếu cước và phí cổng, giữ phí cũ trong chi tiết phiếu", async () => {
+		vi.mocked(entryRepository.list).mockResolvedValue({
+			items: [
+				{ ...base, id: 1, gateFee: 5000, otherFee: 9000, totalFee: 114000 },
+			],
+			count: 1,
+			total: 114000,
+			shippingTotal: 105000,
+			scope: "all",
+		});
+		await act(async () => root.render(createElement(EntriesPage)));
+		expect(
+			container.querySelector(".entry-overview article:nth-child(2) strong")
+				?.textContent,
+		).toBe("105.000");
+		expect(
+			container.querySelector(".entry-mobile-card summary > strong")
+				?.textContent,
+		).toMatch(/105\.000$/);
+		expect(
+			Array.from(
+				container.querySelectorAll(".entry-mobile-detail .entry-money"),
+				(cell) => cell.textContent,
+			),
+		).toEqual(["100.000", "5.000", "9.000"]);
+	});
 	it("xóa phiếu duy nhất trên trang 2 thì trở lại trang 1 và giữ bộ lọc nhân viên", async () => {
 		const first = { ...base, id: 1, customer: "Khách trang đầu" };
 		const last = { ...base, id: 26, customer: "Khách trang cuối" };
@@ -195,15 +221,24 @@ describe("chi tiết chênh lệch cước", () => {
 			container.querySelector('.dialog-drawer [role="dialog"]');
 		await act(async () => links[0].click());
 		expect(drawer()?.textContent).toContain("Thùng cồng kềnh");
-		expect(drawer()?.textContent).toContain("100.000 đ");
-		expect(drawer()?.textContent).toContain("+20.000 đ");
+		expect(
+			Array.from(
+				drawer()?.querySelectorAll(".entry-rate-details dd") ?? [],
+				(cell) => cell.textContent,
+			).slice(-3),
+		).toEqual(["50.000 × 2", "100.000", "120.000"]);
+		expect(
+			drawer()?.querySelector(".entry-rate-summary strong")?.textContent,
+		).toBe("+20.000");
 		expect(drawer()?.textContent).not.toContain("Ghi chú khác");
 		await act(async () =>
 			document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })),
 		);
 		expect(drawer()).toBeNull();
 		await act(async () => links[1].click());
-		expect(drawer()?.textContent).toContain("−5.000 đ");
+		expect(
+			drawer()?.querySelector(".entry-rate-summary strong")?.textContent,
+		).toBe("−5.000");
 		expect(drawer()?.textContent).toContain("Chưa ghi lý do.");
 		await act(async () => button("Đóng").click());
 		expect(drawer()).toBeNull();
@@ -211,6 +246,90 @@ describe("chi tiết chênh lệch cước", () => {
 });
 
 describe("hai hình thức giao hàng", () => {
+	it("giới hạn gợi ý khách theo thân phiếu giao trực tiếp và chỉ đóng gợi ý khi bấm Esc", async () => {
+		await act(async () => root.render(createElement(EntriesPage)));
+		await act(async () => button("Giao trực tiếp").click());
+		const input = container.querySelector<HTMLInputElement>(
+			".entry-customer-picker input",
+		);
+		const body = container.querySelector(".entry-dialog .dialog-body");
+		if (!input || !body) throw new Error("Thiếu ô khách hàng trên phiếu");
+		vi.spyOn(body, "getBoundingClientRect").mockReturnValue(
+			new DOMRect(0, 100, 900, 320),
+		);
+		const anchor = vi
+			.spyOn(input, "getBoundingClientRect")
+			.mockReturnValue(new DOMRect(24, 216, 840, 36));
+		await act(async () => input.focus());
+		const menu = container.querySelector<HTMLElement>(
+			".entry-customer-options",
+		);
+		if (!menu) throw new Error("Thiếu danh sách gợi ý");
+		expect(menu.style.width).toBe("840px");
+		expect(menu.style.top).toBe("252px");
+		expect(menu.style.maxHeight).toContain("168px");
+		Object.defineProperty(menu, "offsetHeight", { value: 168 });
+		anchor.mockReturnValue(new DOMRect(24, 330, 840, 36));
+		await act(async () => {
+			body.dispatchEvent(new Event("scroll"));
+		});
+		expect(menu.style.top).toBe("auto");
+		expect(menu.style.bottom).toBe(`${window.innerHeight - 330}px`);
+		await act(async () => {
+			input.dispatchEvent(
+				new KeyboardEvent("keydown", {
+					key: "Escape",
+					bubbles: true,
+					cancelable: true,
+				}),
+			);
+		});
+		expect(menu.isConnected).toBe(false);
+		expect(document.activeElement).toBe(input);
+	});
+
+	it("chọn hết tên khi tìm lại khách hàng, giữ khách đã chọn cho đến khi gõ đè", async () => {
+		vi.spyOn(entryRepository, "misaOrders").mockResolvedValue({ items: [] });
+		vi.spyOn(entryRepository, "customerContext").mockResolvedValue({
+			customer: { id: 1, name: "Trạm y tế A", recipient: "", address: "" },
+			carriers: [],
+			recipients: [],
+			defaultCarrierId: null,
+		});
+		await act(async () => root.render(createElement(EntriesPage)));
+		await act(async () => button("Gửi nhà xe").click());
+		const input = container.querySelector<HTMLInputElement>(
+			".entry-customer-picker input",
+		);
+		if (!input) throw new Error("Thiếu ô tìm khách hàng");
+		const selected = () =>
+			input.value.slice(input.selectionStart ?? 0, input.selectionEnd ?? 0);
+		await act(async () => input.focus());
+		const option = container.querySelector<HTMLButtonElement>(
+			".entry-customer-option",
+		);
+		if (!option) throw new Error("Thiếu gợi ý khách hàng");
+		await act(async () => option.click());
+		await act(async () => input.click());
+		expect(selected()).toBe("Trạm y tế A · Hà Nội");
+		expect(container.querySelector(".entry-customer-option")).not.toBeNull();
+		expect(container.querySelector(".entry-misa-orders")).not.toBeNull();
+		await act(async () => {
+			Object.getOwnPropertyDescriptor(
+				HTMLInputElement.prototype,
+				"value",
+			)?.set?.call(input, "sai tên");
+			input.dispatchEvent(new Event("input", { bubbles: true }));
+		});
+		expect(container.querySelector(".entry-misa-orders")).toBeNull();
+		expect(container.querySelector(".entry-customer-empty")).not.toBeNull();
+		await act(async () => input.click());
+		expect(selected()).toBe("sai tên");
+		await act(async () => input.blur());
+		input.setSelectionRange(0, 0);
+		await act(async () => input.focus());
+		expect(selected()).toBe("sai tên");
+	});
 	it("phiếu đã đổi thì tải lại danh sách, giữ ô đang nhập và không báo trùng", async () => {
 		const entry = {
 			...emptyEntryInput("2026-11-18", "direct"),
@@ -519,6 +638,15 @@ describe("hai hình thức giao hàng", () => {
 					}),
 				),
 			);
+			expect(container.querySelector(".entry-rate-standard")?.textContent).toBe(
+				"Cước chuẩn: 100.000 · Phí cổng chuẩn: 0",
+			);
+			const total = container.querySelector(
+				".entry-fee-fields + .entry-rate-standard",
+			);
+			expect(total?.textContent).toBe(
+				`Thành tiền cước: ${(unitFee * 2).toLocaleString("vi-VN")}`,
+			);
 			const submit = async () =>
 				act(async () =>
 					container
@@ -535,7 +663,10 @@ describe("hai hình thức giao hàng", () => {
 			}
 			expect(labels()).toContain("Lý do chênh lệch cước");
 			expect(container.textContent).toContain(direction);
-			if (unitFee !== 0) expect(container.textContent).toContain("20.000");
+			if (unitFee !== 0)
+				expect(container.textContent).toContain(
+					"20.000. Vui lòng ghi rõ lý do.",
+				);
 			await submit();
 			expect(save).not.toHaveBeenCalled();
 			expect(container.textContent).toContain(
@@ -614,6 +745,7 @@ describe("hai hình thức giao hàng", () => {
 		});
 		expect(container.textContent).toContain("Sửa phiếu giao trực tiếp");
 		expect(labels()).not.toContain("Nhà xe *");
+		expect(labels()).not.toContainEqual(expect.stringMatching(/^Quy cách/));
 		await act(async () =>
 			container
 				.querySelector("form")
@@ -634,11 +766,12 @@ describe("hai hình thức giao hàng", () => {
 			}),
 		);
 	});
-	it("hai nút mở đúng form; giao trực tiếp khóa quy cách Tất cả và không có nhà xe, Bill hoặc cước", async () => {
+	it("chỉ phiếu gửi nhà xe hiển thị quy cách, nhà xe, Bill và cước", async () => {
 		await act(async () => root.render(createElement(EntriesPage)));
 		expect(container.textContent).not.toContain("Thêm chi phí");
 		await act(async () => button("Gửi nhà xe").click());
 		expect(labels()).toContain("Nhà xe *");
+		expect(labels()).toContain("Quy cách *");
 		expect(labels()).toContain("Bill *");
 		expect(labels()).toContain("Số lượng");
 		await act(async () =>
@@ -648,7 +781,7 @@ describe("hai hình thức giao hàng", () => {
 		);
 		await act(async () => button("Giao trực tiếp").click());
 		expect(container.textContent).toContain("Thêm phiếu giao trực tiếp");
-		expect(labels()).toContain("Quy cách");
+		expect(labels()).not.toContainEqual(expect.stringMatching(/^Quy cách/));
 		expect(labels()).not.toContain("Số lượng");
 		expect(container.textContent).not.toContain(
 			"Giao trực tiếp không tính cước.",
@@ -656,14 +789,7 @@ describe("hai hình thức giao hàng", () => {
 		expect(labels()).not.toContain("Nhà xe *");
 		expect(labels()).not.toContain("Bill *");
 		expect(labels()).not.toContain("Đơn giá vận chuyển *");
-		const specLabel = [...container.querySelectorAll("label")].find(
-			(item) => item.textContent === "Quy cách",
-		);
-		const specInput = container.querySelector<HTMLInputElement>(
-			`input[id="${specLabel?.htmlFor}"]`,
-		);
-		expect(specInput?.disabled).toBe(true);
-		expect(specInput?.value).toBe("Tất cả");
+		expect(container.querySelector('form input[value="Tất cả"]')).toBeNull();
 		expect(container.querySelector('input[type="number"]')).toBeNull();
 		expect(
 			container.querySelector('.entry-delivery-options[role="listbox"]'),

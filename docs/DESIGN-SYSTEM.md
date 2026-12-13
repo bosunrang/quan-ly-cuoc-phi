@@ -1,6 +1,8 @@
 # Quy tắc CSS toàn ứng dụng
 
-Nguồn giá trị duy nhất của giao diện là `src/styles/foundation/tokens.css`.
+Hai tệp trong `src/styles/foundation/` quản lý giá trị giao diện.
+`tokens.css` chứa màu, kiểu chữ và kích thước thành phần dùng chung.
+`layout-tokens.css` chứa các kích thước bố cục của ứng dụng.
 Các vai trò chữ, màu tương tác, thanh tiêu đề, bảng và dropdown theo app Hợp đồng.
 Bố cục di động giữ các điều chỉnh dành cho thao tác chạm của app Cước phí.
 
@@ -11,6 +13,16 @@ Bố cục di động giữ các điều chỉnh dành cho thao tác chạm củ
   `--status-*`, `--chart-*`, `--sidebar-*`… Không khai màu hex, hàm màu thô
   hoặc tên màu trong CSS/JSX. `transparent`, `currentColor`, màu hệ thống
   trong chế độ forced colors và `color-mix()` từ token được phép.
+  Chỉ nhóm `--color-*` chứa mã `#RGB` hoặc `#RRGGBB`. Bộ kiểm chuẩn hóa
+  mã ngắn và chặn hai màu gốc có khoảng cách Euclid trong RGB từ 0 đến 5
+  trên thang 0–255. Đây là quy ước giảm màu gần trùng. Độ tương phản chữ
+  và nền được kiểm tra riêng. Dùng `color-mix()` với `transparent` để
+  tạo màu lớp phủ và bóng từ bảng màu.
+- Kích thước cố định của cột, bộ lọc, bảng, hộp thoại và ngăn trượt lấy
+  từ token theo vai trò. Dùng lại token thành phần khi phù hợp. Khai báo
+  `--layout-*` mới trên `:root` trong `layout-tokens.css` khi có nhu cầu
+  riêng, đặt tên theo mục đích sử dụng, tránh đặt tên theo số pixel.
+  Ví dụ ô tìm kiếm dùng `width: min(var(--layout-filter-search), 100%)`.
 - Cỡ chữ dùng đúng một `--type-*`; không cộng/trừ px trong `calc()`.
   Độ đậm chỉ có `--weight-normal/medium/semibold/bold` (400/500/600/700).
   Dãn dòng dùng `--line-*`, bo góc dùng `--radius*`.
@@ -50,6 +62,12 @@ Màn hình 1366 trở lên dùng bố cục đầy đủ. Biến CSS không dùn
 Khi thêm quy tắc co giãn, chọn mốc nhỏ nhất không bé hơn độ rộng cần đổi bố
 cục. Chỉ thêm mốc mới khi cả app cần, và sửa bộ kiểm cùng bảng này.
 
+Truy vấn `@container` đo kích thước của thành phần. Điều kiện truy vấn
+không nhận `var()`. Bộ kiểm giới hạn tên và mốc theo từng tệp trong
+`CONTAINER_WIDTHS` và `CONTAINER_HEIGHTS`. Quy tắc bên trong vẫn dùng token.
+Ở bố cục hai cột, khi vùng tính xăng `fuel-workspace` cao tối đa 600px,
+phần thiết lập cuộn cùng lộ trình để giữ kết quả và nút lưu trong tầm nhìn.
+
 Cửa sổ kết nối máy trạm chạy trước khi máy chủ sẵn sàng. Electron nạp
 `tokens.css` cùng `electron/setup.css` từ gói cài đặt. Màn hình này chỉ có
 thể tham chiếu các biến trong hai tệp đó.
@@ -66,8 +84,10 @@ thể tham chiếu các biến trong hai tệp đó.
 | Field | Nhãn cách ô nhập 6px, giữa các field 16px theo cả hai chiều |
 | Bảng | Mọi bảng có `.data-table` trong `.table-scroll`; header/hàng thường tối thiểu 40/44px, đệm 8×12/12×12px, đầu cột đậm 700 |
 | Bảng gọn | Thêm `.is-compact` cho xem trước Excel: 30/36px, đệm dọc 4px, giữ cùng typography |
+| Phân trang | `Pagination` dùng nền trắng `--pagination-footer-bg` cùng màu với hàng dữ liệu và viền trên 1px. Dòng tổng trong `tfoot` dùng nền nhạt `--table-footer-bg`. |
 | Bảng có ô nhập | Thêm `.is-editable`: hàng tối thiểu 52px |
-| Số và tiền | `.table-number` trên cả tiêu đề và ô dữ liệu: căn phải, tabular nums, không xuống dòng |
+| Số và tiền | Dùng `.table-number` cho tiêu đề và ô dữ liệu để căn phải, dùng chữ số có độ rộng bằng nhau và giữ số trên một dòng. |
+| Hiển thị tiền | Dùng `formatMoney` để phân cách hàng nghìn, không thêm `đ` sau số tiền. Đặt đơn vị tính trong nhãn như `Giá xăng (đ/lít)`. |
 | Trạng thái | `shared/ui/StatusPill`, chỉ success/warning/info/neutral/danger; feature không ghi đè màu/viền/nền |
 | Nút đóng × | Hộp thoại và ngăn trượt dùng `.dialog-close`. Khi rê chuột hoặc nhấn, nền, viền và biểu tượng lần lượt dùng `--status-danger-bg`, `--status-danger-border` và `--status-danger-text`. |
 | Focus | Một vòng 2px, điều khiển ghép gắn `data-focus-frame`; không xoá outline trong feature |
@@ -77,11 +97,12 @@ Chiều cao hàng bảng là mức tối thiểu để chữ lớn hoặc nội 
 hàng giãn tự nhiên. Header khai `scope`, vùng cuộn có nhãn và nhận focus để
 cuộn bằng bàn phím. Trạng thái chọn/hover dùng token bảng chung.
 
-CSS feature giữ bố cục nghiệp vụ: chiều rộng cột, grid, giới hạn vùng cuộn,
-vị trí biểu đồ. Các kích thước theo dữ liệu (tỷ lệ cột biểu đồ, vị trí popup
-lịch) được tính trong TSX; khoảng cách/màu/chữ vẫn đi qua token. Không đưa
-CSS in báo cáo hoặc định dạng Excel vào cascade UI: `public/report-print.css`
-và các bộ xuất tài liệu có đơn vị và bố cục riêng.
+CSS từng màn hình quyết định cách xếp cột và phân chia không gian. Có thể
+dùng `0`, `auto`, `%`, `fr`, đơn vị theo màn hình hoặc vùng chứa. Độ dài
+cố định trong `calc()`, `minmax()`, `repeat()` và giá trị dự phòng của
+`var()` vẫn phải lấy từ token. TSX có thể tính tỷ lệ cột biểu đồ và tọa độ
+popup theo dữ liệu. CSS in báo cáo trong `public/report-print.css` và các
+bộ xuất Excel có đơn vị và bố cục riêng, nằm ngoài hệ CSS giao diện.
 
 ### Viền trái ô thống kê
 
@@ -98,9 +119,9 @@ Với thẻ một dòng ở Nhập chi phí và Cước chênh lệch, thêm
 
 ### Danh mục và nhập Excel
 
-Khách hàng, MISA và Cước chênh lệch dùng chung `.catalog-panel` và
+Khách hàng, Nhân viên, MISA và Cước chênh lệch dùng chung `.catalog-panel` và
 `Pagination` có `range`. Đặt bộ lọc và phân trang ngoài `.table-scroll`
-để giữ chúng cố định khi cuộn. Khách hàng và MISA dùng `.catalog-toolbar`
+để giữ chúng cố định khi cuộn. Khách hàng, Nhân viên và MISA dùng `.catalog-toolbar`
 và `.catalog-search`. Đặt chiều rộng các cột theo
 nội dung và để các cột văn bản dài tự chia khoảng trống.
 
@@ -117,8 +138,11 @@ Nút xác nhận luôn dùng tổng số dòng có thể ghi của cả tệp.
 - Quét đệ quy toàn bộ CSS/TS/TSX, gồm feature, shared và foundation.
 - Phân tích CSS bằng PostCSS; phân tích JSX bằng AST, kiểm giá trị trong
   biến, nhánh điều kiện, object spread, CSS inline và màu SVG.
-- Chặn màu/khoảng cách/chữ/bo góc/chuyển động thô, primitive màu dùng trực
-  tiếp, xoá focus và feature ghi đè nhịp bảng/màu trạng thái.
+- Chặn màu, khoảng cách, chữ, bo góc, chuyển động và kích thước bố cục
+  viết trực tiếp, kể cả số React quy đổi thành px trong style JSX.
+  Chặn việc dùng màu gốc trong component, xoá focus và ghi đè nhịp bảng
+  hoặc màu trạng thái. Các quy tắc màu và kích thước nằm trong
+  `tools/ui-token-rules.cjs`.
 - Phát hiện token thiếu trong CSS và chuỗi tĩnh TS/TSX. Lần theo chuỗi
   tham chiếu từ giao diện và Electron để nhận diện cả nhóm token không dùng.
 - Báo thuộc tính trùng trong cùng quy tắc, vòng lặp token, ghi đè sai phạm vi,

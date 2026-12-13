@@ -92,12 +92,12 @@ select:hover:not(:disabled, :focus) {
 }
 
 /* Danh sách gợi ý trong ô tìm khách hàng, địa điểm và nơi giao. */
-.entry-customer-options,
 .entry-delivery-options {
   position: absolute;
   inset-inline: 0;
   top: calc(100% + var(--space-1));
 }
+.entry-customer-options,
 .fuel-location-menu {
   position: fixed;
   margin-block: var(--space-1);

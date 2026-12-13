@@ -50,7 +50,9 @@ chuẩn cũng là 50.000 đồng. Lưu bảng cước từ phiếu chỉ lưu đ
 Khi cước thực tế cao hơn hoặc thấp hơn cước chuẩn theo số lượng, phiếu cần có
 lý do chênh lệch, trừ khi lưu đơn giá mới vào bảng cước nhà xe. Cước bằng giá
 chuẩn không cần lý do. Báo cáo chênh lệch trên màn hình hiển thị ngày mới nhất
-ở trên; Excel sắp ngày tăng dần để ngày mới nhất nằm cuối báo cáo.
+ở trên. File Excel sắp ngày tăng dần và đánh số thứ tự theo ngày. Các phiếu
+cùng ngày được nhóm theo nhân viên, sau đó theo nhà xe. Mỗi phiếu giữ một
+dòng riêng cho khách hàng, quy cách, tiền cước và ghi chú.
 
 Hai nút **Gửi nhà xe** và **Giao trực tiếp** mở biểu mẫu tương ứng. Giao trực
 tiếp không cần nhà xe hoặc bảng giá: nhập đơn vị nhận hàng và sản phẩm;
@@ -142,24 +144,21 @@ bản mới, ứng dụng tải nền và hỏi người dùng có muốn cài �
 Mã nguồn và các bộ cài được phát hành tại
 [`bosunrang/quan-ly-cuoc-phi`](https://github.com/bosunrang/quan-ly-cuoc-phi).
 
-Để phát hành phiên bản mới, sau khi mọi thay đổi đã được commit và đẩy lên
-GitHub, tạo một tag trùng với phiên bản trong `package.json`, ví dụ:
+Trước khi phát hành, kiểm tra phiên bản trong `package.json` và
+`package-lock.json`, chạy `npm run check` và commit các thay đổi. Đẩy
+nhánh `main` trước, sau đó chỉ đẩy tag của phiên bản cần phát hành.
+Với phiên bản 4.0.9, chạy lần lượt các lệnh sau.
 
 ```bash
-git tag v1.0.6
-git push origin main --tags
+git push origin main
+git tag -a v4.0.9 -m "v4.0.9"
+git push origin refs/tags/v4.0.9
 ```
 
-GitHub Actions sẽ tự đóng gói Windows, tạo GitHub Release và đính kèm bộ cài
-cùng tệp `latest.yml`. Không sửa tay hoặc trộn `latest.yml` của phiên bản khác
-với bộ cài; tệp này chứa mã kiểm tra toàn vẹn của chính bộ cài đó.
-
-Từ các bản sau có thể tăng bản vá, tạo tag và đẩy lên bằng một lệnh:
-
-```bash
-npm version patch
-git push origin main --follow-tags
-```
+GitHub Actions sẽ kiểm tra lại mã nguồn, đóng gói Windows và tạo GitHub
+Release. Kiểm tra bản phát hành mới nhất có đủ bộ cài `.exe`, tệp
+`.exe.blockmap` và `latest.yml`. Giữ ba tệp từ cùng một lần đóng gói vì
+`latest.yml` chứa mã kiểm tra toàn vẹn của bộ cài.
 
 ## Cách dùng trong văn phòng
 
@@ -188,7 +187,10 @@ Lưu ý vận hành:
 - Lần đầu chạy, Windows Firewall sẽ hỏi. Chọn cho phép ở **mạng Private**.
 - Nên đặt IP tĩnh cho máy chính để địa chỉ không đổi.
 - **Sao lưu tự động**: máy chủ tạo một snapshot SQLite mỗi ngày trong thư mục
-  `data/backups` cạnh cơ sở dữ liệu và giữ 14 bản gần nhất. Khôi phục ngay trong
+  `data/backups` cạnh cơ sở dữ liệu và giữ 14 bản gần nhất. Máy chủ thử khôi phục
+  bản trong ngày trên một bản sao tạm, kiểm tra tính toàn vẹn, liên kết, số dòng
+  và chỉ mục tìm kiếm. Nếu kiểm tra thất bại, máy chủ giữ các bản cũ và thử lại
+  trong lượt kiểm tra tiếp theo sau 6 giờ. Xem kết quả và khôi phục ngay trong
   **Cài đặt → Bản sao lưu tự động** (app tự chụp dữ liệu hiện tại trước khi
   khôi phục). Có thể tiếp tục dùng nút **Xuất backup** để lưu thêm một bản ở
   nơi khác.

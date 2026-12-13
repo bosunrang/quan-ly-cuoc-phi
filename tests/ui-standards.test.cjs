@@ -153,7 +153,7 @@ test('bảng JSX yêu cầu data-table và scope của đầu cột', () => {
   assert.ok(auditUi('src/Example.tsx', '<table className="old-data-table" />').length);
   assert.ok(cssErrors('.report th.table-number { padding: 0 }').length);
   assert.ok(cssErrors('.report td[data-row="1"] { font-weight: inherit }').length);
-  assert.deepEqual(cssErrors('.report th.table-number { width: 100px }'), []);
+  assert.deepEqual(cssErrors('.report th.table-number { width: 12% }'), []);
   assert.equal(
     auditUi('src/Example.tsx', '<table><thead><tr><th>A</th></tr></thead></table>;').length,
     2,
@@ -189,7 +189,7 @@ test('độ dày viền, bóng, độ mờ, giãn chữ và lớp hiển thị d
 test('không ghi đè token, khai báo trùng hoặc dùng sai vai trò', () => {
   const theme = {
     path: 'src/styles/foundation/tokens.css',
-    css: ':root { --ink: #111; --line-strong:#ccc; --space-1:4px; --radius:8px; --border-width:1px; }',
+    css: ':root { --color-ink: #111; --color-line: #ccc; --ink: var(--color-ink); --line-strong: var(--color-line); --space-1:4px; --radius:8px; --border-width:1px; }',
   };
   const check = (css) => auditStyles([{ path: 'src/features/test.css', css }, theme]).errors;
   for (const rule of [
@@ -265,7 +265,140 @@ test('kiểm chiều cao control cả trong style JSX và thuộc tính logic CS
   assert.ok(cssErrors('.row button { min-block-size: 38px }').length);
   assert.ok(auditUi('src/test.tsx', '<button style={{height: 38}} />').length);
   assert.deepEqual(auditUi('src/test.tsx', '<input style={{height: "100%"}} />'), []);
-  assert.deepEqual(auditUi('src/test.tsx', '<div style={{height: 38}} />'), []);
+  assert.ok(auditUi('src/test.tsx', '<div style={{height: 38}} />').length);
+});
+
+test('màu gốc là mã hex riêng biệt, màu vai trò và bóng phải tham chiếu bảng màu', () => {
+  const theme = 'src/styles/foundation/tokens.css';
+  const errors = (css) => cssErrors(`:root { --color-white: #fff; ${css} }`, theme);
+  for (const rule of [
+    '--panel: #123456',
+    '--panel: red',
+    '--panel: var(--color-white, hsl(0 0% 100%))',
+    '--shadow-card: 0 1px 2px rgb(20 36 46 / 3%)',
+    '--color-gray: #ffffff80',
+    '--color-gray: rgba(0,0,0,.3)',
+    '--color-gray: #FFFFFF',
+    '--color-gray: #fcfbff',
+  ])
+    assert.ok(errors(rule).length, rule);
+  assert.deepEqual(
+    errors(`
+    --color-gray: #f9fbfc;
+    --panel: var(--color-white);
+    --shadow-card: 0 1px 2px color-mix(in srgb, var(--color-gray) 20%, transparent);
+  `),
+    [],
+  );
+});
+
+test('token bố cục chỉ định nghĩa trong layout-tokens và dùng được trong phép tính', () => {
+  const layout = 'src/styles/foundation/layout-tokens.css';
+  const theme = 'src/styles/foundation/tokens.css';
+  const tokens = {
+    path: layout,
+    css: ':root { --layout-column: 120px; --layout-grid: minmax(var(--layout-column), 1fr) auto; }',
+  };
+  assert.ok(cssErrors(tokens.css, theme).length);
+  assert.ok(cssErrors(':root { --layout-panel: #ffaabb }', layout).length);
+  assert.ok(cssErrors(':root { --ink: 40px }', layout).length);
+  assert.ok(cssErrors('.test { --layout-new: inherit }').length);
+  assert.ok(
+    auditStyles([tokens, { path: theme, css: ':root { --space-3: var(--layout-column) }' }]).errors
+      .length,
+  );
+  assert.deepEqual(
+    auditStyles([
+      tokens,
+      {
+        path: 'src/example.css',
+        css: `
+    .test { width: calc(100% - var(--layout-column)); height: 100dvh; inset: 0;
+      min-inline-size: 0px; flex: 1 0 auto; grid-template-columns: var(--layout-grid); }
+    .test > div { grid-template-columns: repeat(3, minmax(0, 1fr)); flex: 1; }
+  `,
+      },
+    ]).errors,
+    [],
+  );
+});
+
+test('bắt độ dài cố định trong lưới, flex, vị trí, hàm lồng và biến cục bộ', () => {
+  for (const rule of [
+    'WIDTH: 100px',
+    'min-block-size: 7rem',
+    'max-inline-size: 3ch',
+    'left: -2.5px',
+    'inset-block-end: 1em',
+    'inset: 0 .5rem',
+    'flex: 1 0 400px',
+    'flex-basis: 4cm',
+    'column-width: 15em',
+    'grid-template-columns: repeat(2, minmax(12rem, 1fr))',
+    'grid-auto-rows: 2lh',
+    'height: clamp(10px, 30vh, 100%)',
+    'width: var(--local, 120px)',
+    'max-height: calc(100dvh - 1e2px)',
+    '--size: 24ch',
+  ])
+    assert.ok(
+      cssErrors(`.x { --local: 50%; ${rule} }`).some((err) => err.includes('bố cục')),
+      rule,
+    );
+});
+
+test('kiểm kích thước cố định trong JSX, cho phép tỉ lệ và tọa độ theo dữ liệu', () => {
+  const source = `
+    const box = {minWidth: 320, insetInlineStart: -3, gridTemplateColumns: '1fr 140px'};
+    <div style={{...box, height: active ? "100%" : "20rem", width: '10' + 'px'}} />;
+  `;
+  const errors = auditUi('src/example.tsx', source);
+  for (const name of [
+    'min-width',
+    'inset-inline-start',
+    'grid-template-columns',
+    'height',
+    'width',
+  ])
+    assert.ok(
+      errors.some((err) => err.includes(name + ':')),
+      name,
+    );
+  assert.deepEqual(
+    auditUi('src/example.tsx', '<div style={{flex: 1, width: "50%", height: 0, left: point.x}}/>'),
+    [],
+  );
+});
+
+test('JSX giữ đơn vị khi kiểm tra số trong chuỗi nội suy', () => {
+  const sample = (unit) =>
+    auditUi(
+      'src/example.tsx',
+      `const n = 25;
+      <div style={{width: \`\${n}${unit}\`, height: \`\${active ? 75 : 50}${unit}\`}} />`,
+    );
+  assert.deepEqual(sample('%'), []);
+  assert.deepEqual(sample('dvh'), []);
+  for (const name of ['width', 'height'])
+    assert.ok(
+      sample('px').some((err) => err.includes(name + ':')),
+      name,
+    );
+});
+
+test('mốc container theo đúng thành phần, độc lập với mốc màn hình', () => {
+  const sheet = 'src/features/dashboard/dashboard.css';
+  const rule = '@container dash-cost (max-width: 480px) { .x { display:grid } }';
+  assert.deepEqual(cssErrors(rule, sheet), []);
+  assert.ok(cssErrors(rule).length);
+  assert.ok(cssErrors(rule.replace('480px', '481px'), sheet).length);
+  assert.ok(cssErrors(rule.replace('dash-cost', 'other'), sheet).length);
+  const fuel = 'src/features/fuel/fuel-responsive.css';
+  const compact = '@container fuel-workspace (max-height: 600px) { .x { display:block } }';
+  assert.deepEqual(cssErrors(compact, fuel), []);
+  assert.ok(cssErrors(compact, sheet).length);
+  assert.ok(cssErrors(compact.replace('600px', '601px'), fuel).length);
+  assert.ok(cssErrors(compact.replace('max-height', 'max-width'), fuel).length);
 });
 
 test('toàn bộ CSS/TS/TSX và đồ thị import của app tuân thủ quy tắc', () => {

@@ -23,10 +23,7 @@ export function FuelVehicleHeader({
 				<span className="fuel-section-icon">
 					<Route size={17} />
 				</span>
-				<div>
-					<strong>Lập tuyến tính xăng</strong>
-					<span>Nhập theo thứ tự A → B → C.</span>
-				</div>
+				<strong>Lập tuyến tính xăng</strong>
 			</div>
 			<div className="fuel-calculator-tools">
 				<div className="fuel-vehicle-actions">

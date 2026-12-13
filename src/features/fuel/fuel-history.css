@@ -1,9 +1,11 @@
-.fuel-history-panel {
+.fuel-history-content {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
   min-height: 0;
 }
 .fuel-history-filter {
-  width: 230px;
-  min-width: 230px;
+  width: var(--layout-filter-employee-compact);
+  min-width: 0;
   margin-left: auto;
 }
 .fuel-history-filter select {
@@ -11,12 +13,14 @@
 }
 .fuel-history-list {
   display: grid;
+  align-content: start;
+  overflow: auto;
   gap: var(--space-2);
   padding: var(--space-3);
 }
 .fuel-history-list article {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(330px, auto) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   gap: var(--space-3);
   align-items: center;
   padding: var(--space-3);
@@ -59,7 +63,7 @@
 }
 .fuel-history-metrics {
   display: grid;
-  grid-template-columns: repeat(3, minmax(100px, 1fr));
+  grid-template-columns: var(--layout-fuel-metric-columns);
   gap: var(--space-2);
   min-width: 0;
 }
@@ -83,7 +87,7 @@
 }
 .fuel-history-empty {
   display: grid;
-  min-height: 180px;
+  overflow: auto;
   place-items: center;
   align-content: center;
   gap: var(--space-label);

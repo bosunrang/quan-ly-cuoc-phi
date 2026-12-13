@@ -5,7 +5,7 @@
   transition: grid-template-columns var(--motion-layout) ease;
 }
 .app-shell.sidebar-collapsed {
-  grid-template-columns: 78px minmax(0, 1fr);
+  grid-template-columns: var(--layout-sidebar-compact) minmax(0, 1fr);
 }
 .app-main {
   min-width: 0;
@@ -37,7 +37,7 @@
 .brand-mark {
   width: var(--icon-box-lg);
   height: var(--icon-box-lg);
-  flex: 0 0 40px;
+  flex: 0 0 var(--icon-box-lg);
   border-radius: var(--radius);
   background: linear-gradient(145deg, var(--sidebar-brand-start), var(--teal));
   display: grid;
@@ -90,7 +90,7 @@
 }
 .is-collapsed .sidebar-toggle {
   position: absolute;
-  right: -25px;
+  right: var(--layout-sidebar-toggle-offset);
   background: var(--panel);
   color: var(--ink);
   border: var(--border-width) solid var(--line);
@@ -259,13 +259,13 @@
   transition: var(--transition-control);
 }
 .profile-menu {
-  height: 50px;
+  height: var(--layout-profile-height);
   min-width: 0;
   display: flex;
   align-items: center;
   gap: var(--space-2);
   padding: 0;
-  max-width: min(18rem, 26vw);
+  max-width: min(var(--layout-profile-max), 26vw);
 }
 .avatar {
   width: var(--control-height);

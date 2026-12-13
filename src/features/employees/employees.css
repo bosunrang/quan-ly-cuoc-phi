@@ -7,62 +7,19 @@
   flex: 1;
 }
 
-.employee-data-panel {
-  overflow: hidden;
+@media (min-width: 901px) {
+  .employee-data-panel,
+  .employee-data-panel > :is(.table-scroll, .empty-state) {
+    flex-grow: 1;
+  }
 }
 .employee-toolbar {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border-bottom: var(--border-width) solid var(--line);
+  row-gap: var(--space-label);
 }
-.employee-toolbar label {
-  min-width: 0;
-  flex: 1;
-  display: grid;
-  gap: var(--space-label);
-  color: var(--text-subtle);
-  font-size: var(--type-field-label);
-  font-weight: var(--weight-semibold);
-  line-height: var(--line-compact);
-}
-.employee-toolbar label > span {
-  padding-left: var(--space-half);
-}
-.employee-toolbar label > div {
-  display: flex;
-  align-items: center;
-  gap: 0;
-  height: var(--control-height);
-}
-.employee-toolbar label > div svg {
-  margin-right: var(--space-2);
-  flex: none;
-}
-.employee-toolbar input {
-  min-width: 0;
-  flex: 1;
-  height: var(--control-height);
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--type-input-value);
-}
-.employee-toolbar > strong {
-  padding: var(--space-control) var(--space-3);
-  border: var(--border-width) solid var(--line);
-  border-radius: var(--radius-control);
-  font-size: var(--type-meta);
-  white-space: nowrap;
+.employee-toolbar .catalog-field {
+  width: min(var(--layout-filter-search), 100%);
 }
 
-.employee-table th:nth-child(1),
-.employee-table td:nth-child(1),
-.employee-table th:nth-child(3),
-.employee-table td:nth-child(3),
 .employee-table th:nth-child(4),
 .employee-table td:nth-child(4),
 .employee-table th:nth-child(5),
@@ -83,23 +40,4 @@
 }
 .employee-table .inline-actions {
   justify-content: center;
-}
-
-@media (max-width: 900px) {
-  .employee-overview {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 640px) {
-  .employee-overview {
-    grid-template-columns: 1fr;
-  }
-  .employee-toolbar {
-    align-items: stretch;
-    flex-direction: column;
-  }
-  .employee-toolbar > strong {
-    text-align: center;
-  }
 }

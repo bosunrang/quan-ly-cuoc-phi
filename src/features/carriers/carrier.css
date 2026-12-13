@@ -17,8 +17,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  min-height: var(--intro-height);
-  padding: var(--space-3);
+  min-height: var(--panel-heading-height);
+  padding: var(--space-control) var(--space-3);
   background: var(--table-head-bg);
   border-bottom: var(--border-width) solid var(--line);
 }
@@ -37,15 +37,9 @@
   color: var(--muted);
   white-space: nowrap;
 }
-.carrier-panel-head h2,
-.carrier-panel-head p {
+.carrier-panel-head h2 {
   margin: 0;
   overflow-wrap: anywhere;
-}
-.carrier-panel-head p {
-  color: var(--muted);
-  font-size: var(--type-caption);
-  line-height: var(--line-compact);
 }
 .carrier-toolbar {
   padding: var(--space-3);
@@ -83,7 +77,7 @@
   align-items: center;
   gap: var(--space-2);
   flex: none;
-  min-height: 60px;
+  min-height: var(--layout-carrier-item-min);
   padding: var(--space-2);
   border: var(--border-width) solid var(--line);
   border-radius: var(--radius-icon);
@@ -108,8 +102,12 @@
   border-inline-start: var(--border-list-selected-width) solid var(--teal);
 }
 .carrier-choice-select {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
   min-width: 0;
-  padding: var(--space-1);
+  padding: var(--space-1) 0 var(--space-1) var(--space-1);
   border: 0;
   border-radius: var(--radius-icon);
   background: transparent;
@@ -162,14 +160,14 @@
   justify-content: space-between;
   padding: var(--space-2) var(--space-3);
   border-top: var(--border-width) solid var(--line);
-  background: var(--table-footer-bg);
 }
 .carrier-selection-bar svg,
 .carrier-location svg {
   flex: none;
 }
 .carrier-selection-bar > span svg,
-.carrier-row-copy .carrier-location,
+.carrier-location svg,
+.carrier-choice > .row-action,
 .carrier-assigned-list .carrier-rate-button {
   color: var(--teal);
 }
@@ -229,11 +227,6 @@
     font-size: var(--type-caption);
   }
 }
-@container (max-width: 310px) {
-  .carrier-board .carrier-list-panel .carrier-panel-head p {
-    display: none;
-  }
-}
 @media (min-width: 901px) {
   .page-stack:has(> .carrier-board) {
     height: 100%;
@@ -242,15 +235,22 @@
     flex-shrink: 0;
   }
   .carrier-board {
-    flex: 1 0 400px;
-    min-height: 400px;
+    flex: 1 0 var(--layout-carrier-board-min);
+    min-height: var(--layout-carrier-board-min);
   }
 }
 @media (min-width: 901px) and (max-width: 1320px) {
   .carrier-board {
-    grid-template-columns: 260px minmax(0, 1fr);
-    grid-template-rows: minmax(400px, 3fr) minmax(220px, 2fr);
-    min-height: calc(620px + var(--space-3));
+    grid-template-columns: var(--layout-carrier-list-min) minmax(0, 1fr);
+    grid-template-rows: minmax(var(--layout-carrier-board-min), 3fr) minmax(
+        var(--layout-carrier-assigned-min),
+        2fr
+      );
+    min-height: calc(
+      var(--layout-carrier-board-min) +
+      var(--layout-carrier-assigned-min) +
+      var(--space-3)
+    );
   }
   .carrier-assigned-panel {
     grid-column: 1 / -1;
@@ -261,7 +261,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .carrier-board > .panel {
-    max-height: max(460px, 75dvh);
+    max-height: max(var(--layout-carrier-panel-min), 75dvh);
   }
   .carrier-list,
   .carrier-customer-pool,
@@ -273,7 +273,7 @@
 
 .carrier-detail-dialog,
 .carrier-edit-dialog {
-  width: min(720px, 100%);
+  width: min(var(--layout-drawer-carrier), 100%);
 }
 .carrier-detail-dialog .dialog-footer {
   justify-content: space-between;
@@ -287,7 +287,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-control);
-  min-height: 72px;
+  min-height: var(--layout-carrier-hero-min);
   padding: var(--space-3);
   border: var(--border-width) solid var(--line);
   border-radius: var(--radius);
@@ -326,10 +326,10 @@
 }
 .carrier-detail-grid > div {
   display: grid;
-  grid-template-columns: 22px 1fr;
+  grid-template-columns: var(--layout-carrier-detail-icon) 1fr;
   grid-template-rows: auto auto;
   gap: var(--space-half) var(--space-label);
-  min-height: 78px;
+  min-height: var(--layout-carrier-detail-min);
   padding: var(--space-control);
   border: var(--border-width) solid var(--line);
   border-radius: var(--radius);
@@ -370,7 +370,7 @@
 
 /* Bảng cước được mở từ từng khách hàng đã gán cho nhà xe. */
 .carrier-rates-dialog {
-  width: min(800px, 100%);
+  width: min(var(--layout-drawer-rates), 100%);
 }
 .carrier-rate-context {
   display: flex;
@@ -437,11 +437,11 @@
   color: var(--teal);
 }
 .carrier-rate-list .table-scroll {
-  max-height: max(200px, 45dvh);
+  max-height: max(var(--layout-rates-list-min), 45dvh);
   scroll-padding-top: var(--table-header-height);
 }
 .carrier-rate-list table {
-  min-width: 650px;
+  min-width: var(--layout-rates-table-min);
 }
 .carrier-rate-list .inline-actions {
   justify-content: flex-end;
@@ -480,7 +480,10 @@
 }
 .carrier-rate-inputs {
   display: grid;
-  grid-template-columns: minmax(180px, 1.5fr) repeat(3, minmax(130px, 1fr));
+  grid-template-columns: minmax(var(--layout-field-min), 1.5fr) repeat(
+      3,
+      minmax(var(--layout-field-compact-min), 1fr)
+    );
   gap: var(--space-2);
   padding: var(--space-control);
 }
