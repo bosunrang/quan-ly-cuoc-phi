@@ -41,7 +41,7 @@
   }
 }
 
-@media (min-width: 641px) and (max-width: 860px) {
+@media (min-width: 641px) and (max-width: 900px) {
   .entry-overview {
     grid-template-columns: 1fr 1.5fr 1.5fr;
   }

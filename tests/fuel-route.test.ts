@@ -1,4 +1,9 @@
 import { describe, expect, it } from "vitest";
+import {
+	reusableDistance,
+	withRecalculatedLeg,
+} from "../src/domain/fuel/fuel.distance";
+import { fuelCost, newLeg, routeSummary } from "../src/domain/fuel/fuel.draft";
 import { fuelRouteStops, pointLabel } from "../src/features/fuel/fuelRoute";
 
 describe("Ký hiệu và lộ trình tính xăng", () => {
@@ -36,5 +41,50 @@ describe("Ký hiệu và lộ trình tính xăng", () => {
 			{ address: "C", nextLeg: 1 },
 			{ address: "D", nextLeg: null },
 		]);
+	});
+});
+
+describe("Tính tiền và dùng lại quãng đường", () => {
+	it("làm tròn một lần trên tổng km và tách riêng chi phí khác", () => {
+		const { routeLegs, totalKm, extraCostTotal } = routeSummary(
+			[
+				{ ...newLeg(), destination: "Trạm", km: "38", toCustomerId: 8 },
+				{
+					...newLeg(),
+					destination: "Kho",
+					km: "38",
+					extraCosts: [{ id: "1", name: "Gửi xe", amount: 5000 }],
+				},
+			],
+			"Kho",
+		);
+		expect(routeLegs).toEqual([
+			{ from: "Kho", to: "Trạm", km: 38, toCustomerId: 8 },
+			{ from: "Trạm", to: "Kho", km: 38 },
+		]);
+		expect(extraCostTotal).toBe(5000);
+		expect(fuelCost(totalKm, "1", "40", 24910)).toBe(47329);
+		expect(fuelCost(totalKm, "7,5", "100", 0)).toBe(0);
+	});
+
+	it("đổi điểm A chỉ bỏ km của chặng đầu và tra lại cả chiều ngược", () => {
+		const legs = [
+			{ ...newLeg(), destination: "B", km: "15" },
+			{ ...newLeg(), destination: "C", km: "6,5" },
+		];
+		const changed = withRecalculatedLeg([], legs, 0, "D");
+		expect(changed[0].km).toBe("");
+		expect(changed[1]).toBe(legs[1]);
+		expect(routeSummary(changed, "D").incompleteRouteLeg?.from).toBe("D");
+		const distances = [{ id: 1, from: "B", to: "D", km: 9 }];
+		const restored = withRecalculatedLeg(distances, legs, 0, "D");
+		expect(routeSummary(restored, "D").totalKm).toBe(15.5);
+		expect(legs[0].km).toBe("15");
+	});
+
+	it("ưu tiên quãng đường vừa nhập cho lượt về trước dữ liệu đã lưu", () => {
+		const distances = [{ id: 1, from: "B", to: "A", km: 10 }];
+		const legs = [{ ...newLeg(), destination: "B", km: "12" }];
+		expect(reusableDistance(distances, legs, "A", "B", "A")?.km).toBe("12");
 	});
 });

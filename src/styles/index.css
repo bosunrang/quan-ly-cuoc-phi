@@ -27,6 +27,11 @@
 @import "../features/carriers/carrier.css";
 @import "../features/carriers/carrier-excel.css";
 @import "../features/fuel/fuel.css";
+@import "../features/fuel/fuel-route.css";
+@import "../features/fuel/fuel-history.css";
+@import "../features/fuel/fuel-dialogs.css";
+@import "../features/fuel/fuel-record.css";
+@import "../features/fuel/fuel-responsive.css";
 @import "../features/dashboard/dashboard.css";
 @import "../features/reports/reports.css";
 @import "../features/users/users.css";

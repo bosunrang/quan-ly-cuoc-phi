@@ -1,0 +1,225 @@
+.fuel-route {
+  position: relative;
+  margin: 0;
+  padding: var(--space-panel);
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(135deg, var(--surface-subtle), var(--panel));
+}
+.fuel-route-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+  padding-bottom: var(--space-control);
+  border-bottom: var(--border-width) solid var(--line);
+}
+.fuel-route-head strong {
+  display: block;
+  font-size: var(--type-body-sm);
+  color: var(--ink);
+}
+.fuel-route-head span {
+  display: block;
+  margin-top: var(--space-half);
+  color: var(--muted);
+  font-size: var(--type-caption);
+}
+.fuel-leg {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--route-marker-size) minmax(180px, 1.25fr) minmax(190px, 1.3fr) 76px 94px;
+  gap: var(--space-control);
+  align-items: end;
+  padding: var(--space-4) 0;
+  border-top: var(--border-width) solid var(--line-soft);
+}
+.fuel-leg-removable {
+  grid-template-columns: var(--route-marker-size) minmax(180px, 1.25fr) minmax(190px, 1.3fr) 76px 94px var(
+      --control-height
+    );
+}
+.fuel-leg input[readonly] {
+  background: var(--surface-subtle);
+  color: var(--muted);
+}
+.fuel-location-picker {
+  position: relative;
+}
+.fuel-leg-fee-field {
+  display: grid;
+  gap: var(--space-label);
+  color: var(--text-subtle);
+  font-size: var(--type-field-label);
+  font-weight: var(--weight-semibold);
+  line-height: var(--line-compact);
+}
+.fuel-route-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-dense);
+  margin-inline-start: var(--space-route-indent);
+}
+.fuel-route-actions .button {
+  display: inline-flex;
+  min-height: var(--control-height);
+  margin-top: 0;
+  border-style: solid;
+}
+.fuel-leg-extra-costs {
+  display: grid;
+  grid-column: 2 / -1;
+  justify-self: start;
+  width: fit-content;
+  max-width: 100%;
+  gap: var(--space-2);
+  margin-top: var(--space-half);
+  padding: var(--space-control);
+  border: var(--border-width) dashed var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-subtle);
+}
+.fuel-extra-cost {
+  display: grid;
+  grid-template-columns: minmax(160px, 220px) minmax(130px, 160px) var(--control-height);
+  gap: var(--space-control);
+  align-items: end;
+}
+.fuel-extra-cost > label,
+.fuel-extra-cost-field {
+  display: grid;
+  gap: var(--space-label);
+  color: var(--text-subtle);
+  font-size: var(--type-field-label);
+  font-weight: var(--weight-semibold);
+  line-height: var(--line-compact);
+}
+.fuel-extra-cost input {
+  width: 100%;
+  height: var(--control-height);
+  padding: 0 var(--space-control);
+  border: var(--border-width) solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--panel);
+  color: var(--ink);
+}
+.fuel-extra-cost .row-action {
+  width: var(--control-height);
+  height: var(--control-height);
+}
+.fuel-update-distance:disabled {
+  cursor: wait;
+}
+.fuel-update-distance.is-loading svg {
+  animation: fuel-estimate-spin var(--motion-spin) linear infinite;
+}
+@keyframes fuel-estimate-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.fuel-leg-fee {
+  display: grid;
+  box-sizing: border-box;
+  height: var(--control-height);
+  min-height: var(--control-height);
+  align-items: center;
+  padding: 0 var(--space-control);
+  border: var(--border-width) solid var(--status-success-border);
+  border-radius: var(--radius-control);
+  background: var(--status-success-bg);
+  color: var(--status-success-text);
+  box-shadow: none;
+}
+.fuel-leg-fee strong {
+  font-size: var(--type-body-sm);
+  font-variant-numeric: tabular-nums;
+}
+.fuel-delete-leg {
+  align-self: end;
+  width: var(--control-height);
+  height: var(--control-height);
+}
+.fuel-delete-leg:focus-visible {
+  border-color: var(--focus-border);
+  box-shadow: none;
+  color: var(--status-danger-text);
+}
+.fuel-calculator-footer {
+  display: flex;
+  min-height: 76px;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-dense) var(--space-panel);
+  border-top: var(--border-width) solid var(--line-soft);
+  background: linear-gradient(100deg, var(--surface-subtle), var(--teal-soft));
+}
+.fuel-footer-caption,
+.fuel-footer-metric {
+  display: grid;
+  align-content: center;
+  gap: var(--space-half);
+  color: var(--muted);
+  font-size: var(--type-caption);
+}
+.fuel-footer-caption {
+  min-width: 142px;
+  margin-right: auto;
+}
+.fuel-footer-caption strong {
+  color: var(--ink);
+  font-size: var(--type-meta);
+}
+.fuel-footer-metric {
+  min-width: 132px;
+  padding-left: var(--space-4);
+  border-left: var(--border-width) solid var(--line);
+  text-align: center;
+}
+.fuel-footer-metric strong {
+  color: var(--ink);
+  font-size: var(--type-heading-sm);
+  font-variant-numeric: tabular-nums;
+}
+.fuel-footer-metric.is-total strong {
+  color: var(--teal);
+}
+.fuel-calculator-footer .button {
+  min-width: 142px;
+  min-height: var(--control-height-touch);
+}
+.fuel-calculator-footer .button.secondary {
+  min-width: 96px;
+}
+.fuel-route-head + .fuel-leg {
+  border-top: 0;
+}
+.fuel-leg-step {
+  position: relative;
+  display: grid;
+  align-self: stretch;
+  justify-items: center;
+}
+.fuel-leg-step span {
+  z-index: var(--z-raised);
+  display: grid;
+  width: var(--route-step-size);
+  height: var(--route-step-size);
+  place-items: center;
+  border: var(--border-width-strong) solid var(--panel);
+  border-radius: var(--radius-circle);
+  background: var(--teal);
+  color: var(--on-accent);
+  font-size: var(--type-overline);
+  font-weight: var(--weight-bold);
+  box-shadow: 0 0 0 var(--border-width) var(--teal-border);
+}
+.fuel-leg-step i {
+  position: absolute;
+  top: 26px;
+  bottom: -17px;
+  width: var(--border-width-strong);
+  background: linear-gradient(var(--teal-border), transparent);
+}

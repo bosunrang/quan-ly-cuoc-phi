@@ -200,7 +200,7 @@
   font-size: var(--type-body-sm);
   font-variant-numeric: tabular-nums;
 }
-@media (min-width: 761px) {
+@media (min-width: 901px) {
   .page-stack:has(> .catalog-panel) {
     height: 100%;
   }
@@ -216,7 +216,7 @@
     flex-shrink: 0;
   }
 }
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .catalog-panel > .table-scroll {
     max-height: max(300px, 65dvh);
   }

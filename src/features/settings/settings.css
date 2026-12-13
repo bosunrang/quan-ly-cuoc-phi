@@ -312,7 +312,7 @@
   line-height: var(--line-body);
 }
 
-@media (max-width: 1150px) {
+@media (max-width: 1320px) {
   .settings-profile-grid {
     grid-template-columns: 1fr;
   }
@@ -331,7 +331,7 @@
     margin-top: var(--space-5);
   }
 }
-@media (max-width: 720px) {
+@media (max-width: 900px) {
   .settings-brand-body {
     grid-template-columns: 1fr;
   }
@@ -341,7 +341,7 @@
     bottom: 14px;
   }
 }
-@media (max-width: 540px) {
+@media (max-width: 640px) {
   .settings-delete-options {
     grid-template-columns: 1fr;
   }

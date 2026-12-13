@@ -69,7 +69,7 @@
   text-align: center;
 }
 
-@media (max-width: 700px) {
+@media (max-width: 900px) {
   .carrier-import-card .carrier-excel-actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -82,7 +82,7 @@
   }
 }
 
-@media (max-width: 385px) {
+@media (max-width: 640px) {
   .carrier-import-card .carrier-excel-actions {
     grid-template-columns: minmax(0, 1fr);
   }

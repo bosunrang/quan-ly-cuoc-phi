@@ -27,7 +27,8 @@ src/
   app/                  Điều phối ứng dụng, cấu hình trang và điều hướng
     layout/             Header và Sidebar
   domain/               Model và quy tắc nghiệp vụ, không phụ thuộc React
-    entries/            Phiếu cước: model, kiểm tra hợp lệ, repository
+    entries/            Model phiếu cước, kiểm tra hợp lệ, đối chiếu giá và repository
+    fuel/               Tính chi phí, tra quãng đường, tìm địa điểm và repository
     users/              Tài khoản và thẻ được cấp
     auth/               Đăng nhập, phiên
     misa/               Dữ liệu bán hàng MISA và quy ước nhập Excel
@@ -35,7 +36,8 @@ src/
   features/             Module màn hình độc lập
     auth/               Màn hình đăng nhập và CSS riêng của nó
     entries/            Trang nhập cước
-      components/       Hộp thoại thêm/sửa phiếu
+      components/       Hộp thoại nhập phiếu, danh mục, đơn MISA, nhà xe và phí
+    fuel/               Lập tuyến, định mức, lịch sử và chi tiết lần tính xăng
     users/              Trang người dùng
       components/       Hộp thoại tài khoản và đặt lại mật khẩu
     misa/               Chọn file, kiểm tra trùng và xem trước dữ liệu MISA
@@ -50,6 +52,9 @@ src/
     layout/             App shell và responsive
     shared/             Style component dùng chung
 server/                 HTTP + SQLite + phân quyền (chạy độc lập được)
+  routes/               Đăng ký API, kiểm tra quyền và điều phối giao dịch
+  entries/              Truy vấn phiếu, kiểm tra dữ liệu, bảng cước và đơn MISA
+  reports/              Dữ liệu báo cáo, chênh lệch, bảng Excel và bản in
 electron/               Vỏ desktop: cửa sổ, khay hệ thống, khởi động server
 ```
 

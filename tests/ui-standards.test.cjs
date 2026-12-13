@@ -31,7 +31,7 @@ test('bắt giá trị thô trong CSS lồng, chữ hoa và fallback; không đ�
   ];
   for (const declaration of invalid)
     assert.ok(
-      cssErrors(`@media (width > 600px) { .example { ${declaration} } }`).length,
+      cssErrors(`@media (max-width: 640px) { .example { ${declaration} } }`).length,
       declaration,
     );
   assert.deepEqual(
@@ -270,4 +270,31 @@ test('kiểm chiều cao control cả trong style JSX và thuộc tính logic CS
 
 test('toàn bộ CSS/TS/TSX và đồ thị import của app tuân thủ quy tắc', () => {
   assert.deepEqual(auditProject().errors, []);
+});
+
+test('@media chỉ dùng ba mốc chung; truy vấn không theo độ rộng vẫn được phép', () => {
+  const breakpointErrors = (query) =>
+    cssErrors(`@media ${query} { .example { display: none; } }`).filter((error) =>
+      error.includes('mốc chung'),
+    );
+  for (const query of [
+    '(max-width: 640px)',
+    '(max-width: 900px)',
+    '(max-width: 1320px)',
+    '(min-width: 901px)',
+    '(min-width: 641px) and (max-width: 900px)',
+    '(forced-colors: active)',
+    '(prefers-reduced-motion: reduce)',
+    'print',
+  ])
+    assert.deepEqual(breakpointErrors(query), [], query);
+  for (const query of [
+    '(max-width: 760px)',
+    '(min-width: 761px)',
+    '(max-width: 40rem)',
+    '(width > 600px)',
+    'screen and (max-width: 640px)',
+    '(max-width: 640px), print',
+  ])
+    assert.equal(breakpointErrors(query).length, 1, query);
 });

@@ -34,6 +34,22 @@ Bố cục di động giữ các điều chỉnh dành cho thao tác chạm củ
   shared → feature → responsive → typography. `main.tsx` nhập file này;
   các feature không tự import CSS. CSS mới phải được thêm vào đồ thị import.
 
+### Điểm ngắt màn hình
+
+Toàn app dùng ba mốc. `@media` chỉ được viết `(max-width: Mpx)` hoặc
+`(min-width: M+1px)`, có thể ghép bằng `and`:
+
+| Mốc | Áp dụng khi | Khung ứng dụng |
+|---|---|---|
+| 1320px | Laptop 1280 trở xuống | Thanh bên chỉ còn biểu tượng |
+| 900px | Máy tính bảng, cửa sổ hẹp | Thanh bên thành nút menu, bảng chuyển dạng điện thoại |
+| 640px | Điện thoại | Nội dung dồn một cột |
+
+Màn hình 1366 trở lên dùng bố cục đầy đủ. Biến CSS không dùng được trong
+`@media`, nên ba mốc nằm trong `tools/check-ui-standards.cjs` và bảng này.
+Khi thêm quy tắc co giãn, chọn mốc nhỏ nhất không bé hơn độ rộng cần đổi bố
+cục. Chỉ thêm mốc mới khi cả app cần, và sửa bộ kiểm cùng bảng này.
+
 Cửa sổ kết nối máy trạm chạy trước khi máy chủ sẵn sàng. Electron nạp
 `tokens.css` cùng `electron/setup.css` từ gói cài đặt. Màn hình này chỉ có
 thể tham chiếu các biến trong hai tệp đó.
@@ -107,6 +123,8 @@ Nút xác nhận luôn dùng tổng số dòng có thể ghi của cả tệp.
   tham chiếu từ giao diện và Electron để nhận diện cả nhóm token không dùng.
 - Báo thuộc tính trùng trong cùng quy tắc, vòng lặp token, ghi đè sai phạm vi,
   CSS thiếu import hoặc nạp lặp và bảng thiếu lớp chuẩn hoặc scope.
+- Chỉ cho phép `@media` theo ba mốc chung 640/900/1320px; truy vấn không
+  theo độ rộng (in, giảm chuyển động, màu cưỡng bức) vẫn được dùng.
 - Kiểm tra cả ô bảng có lớp riêng và chiều cao control trong JSX.
   Giá trị tạo hoàn toàn lúc chạy vẫn cần kiểm tra trực tiếp trên giao diện.
 - Khóa các kích thước control/bảng/focus/spacing và thang độ đậm. Test

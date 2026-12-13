@@ -4,7 +4,7 @@
   flex: 1 0 auto;
   gap: var(--space-4);
 }
-@media (min-width: 761px) {
+@media (min-width: 901px) {
   .page-stack:has(> .dashboard-page) {
     min-height: 100%;
   }
@@ -259,7 +259,7 @@
   width: 210px;
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1320px) {
   .dashboard-intro {
     flex-wrap: wrap;
   }
@@ -268,7 +268,7 @@
     width: 100%;
   }
 }
-@media (max-width: 720px) {
+@media (max-width: 900px) {
   .dashboard-filters {
     margin-left: 0;
     width: 100%;

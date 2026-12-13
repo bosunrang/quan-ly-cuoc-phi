@@ -1,0 +1,206 @@
+.fuel-record-drawer .dialog-body {
+  background: var(--surface-subtle);
+}
+.fuel-record-summary,
+.fuel-record-itinerary {
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  font-variant-numeric: tabular-nums;
+}
+.fuel-record-amounts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: var(--space-4);
+  align-items: center;
+  padding: var(--space-4);
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--teal-soft);
+}
+.fuel-record-amounts > div {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--text-subtle);
+  font-weight: var(--weight-semibold);
+}
+.fuel-record-amounts strong {
+  color: var(--teal-dark);
+  font-size: var(--type-heading-lg);
+  line-height: var(--line-heading);
+}
+.fuel-record-drawer dl {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  color: var(--text-subtle);
+  font-size: var(--type-body-sm);
+}
+.fuel-record-amounts dl {
+  padding-left: var(--space-4);
+  border-left: var(--border-width) solid var(--teal-border);
+}
+.fuel-record-drawer dl > div,
+.fuel-record-itinerary > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.fuel-record-drawer dd {
+  flex: none;
+  margin: 0;
+  font-weight: var(--weight-bold);
+  color: var(--ink);
+}
+.fuel-record-specs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  color: var(--text-body);
+  font-size: var(--type-note);
+}
+.fuel-record-specs span,
+.fuel-record-itinerary h4,
+.fuel-record-distance {
+  display: flex;
+  align-items: center;
+  gap: var(--space-label);
+}
+.fuel-record-specs svg,
+.fuel-record-itinerary svg {
+  color: var(--teal);
+  flex: none;
+}
+.fuel-record-itinerary {
+  padding: var(--space-4);
+}
+.fuel-record-itinerary > header {
+  align-items: center;
+  flex-wrap: wrap;
+  padding-bottom: var(--space-3);
+  border-bottom: var(--border-width) solid var(--line);
+}
+.fuel-record-itinerary h4 {
+  margin: 0;
+  font-size: var(--type-heading-sm);
+  line-height: var(--line-heading);
+}
+.fuel-record-itinerary h4 span,
+.fuel-record-itinerary p {
+  font-size: var(--type-note);
+  font-weight: var(--weight-normal);
+  color: var(--muted);
+}
+.fuel-record-itinerary > header strong {
+  color: var(--teal);
+  font-size: var(--type-heading-sm);
+}
+.fuel-record-itinerary p {
+  margin: var(--space-3) 0 0;
+}
+.fuel-record-route {
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.fuel-record-route li {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--route-marker-size) minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+.fuel-record-route li:not(:last-child) {
+  padding-bottom: var(--space-3);
+}
+.fuel-record-route .has-leg::before {
+  position: absolute;
+  top: 14px;
+  bottom: 0;
+  left: 13px;
+  width: var(--border-width-strong);
+  background: var(--teal-border);
+  content: "";
+}
+.fuel-record-marker {
+  position: relative;
+  display: grid;
+  height: var(--route-marker-size);
+  place-items: center;
+  border: var(--border-width) solid var(--teal-border);
+  border-radius: var(--radius-circle);
+  background: var(--teal-soft);
+  color: var(--teal-dark);
+  font-size: var(--type-note);
+  font-weight: var(--weight-bold);
+}
+.fuel-record-route li:first-child .fuel-record-marker,
+.fuel-record-route li:last-child .fuel-record-marker {
+  border-color: var(--teal);
+  background: var(--teal);
+  color: var(--on-accent);
+}
+.fuel-record-place {
+  display: grid;
+  gap: var(--space-half);
+  padding-top: var(--space-half);
+}
+.fuel-record-place span {
+  color: var(--muted);
+  font-size: var(--type-note);
+}
+.fuel-record-leg {
+  grid-column: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  gap: var(--space-3);
+  align-items: baseline;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-icon);
+  background: var(--surface-muted);
+}
+.fuel-record-distance {
+  color: var(--teal-dark);
+  font-size: var(--type-body-sm);
+  font-weight: var(--weight-bold);
+}
+@media (max-width: 640px) {
+  .fuel-record-amounts,
+  .fuel-record-leg {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+  .fuel-record-amounts dl {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .fuel-record-amounts > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  .fuel-record-amounts strong {
+    font-size: var(--type-dialog-title);
+  }
+  .fuel-record-itinerary,
+  .fuel-record-specs,
+  .fuel-record-amounts {
+    padding: var(--space-3);
+  }
+  .fuel-record-route li {
+    gap: var(--space-2);
+  }
+}
+.fuel-record-drawer .fuel-record-delete {
+  margin-right: auto;
+  color: var(--danger-action);
+  border-color: var(--danger-border-soft);
+}
+.fuel-record-drawer .fuel-record-delete:hover:not(:disabled, :active) {
+  color: var(--danger-action-hover);
+  background: var(--status-danger-bg);
+  border-color: var(--status-danger-border);
+}

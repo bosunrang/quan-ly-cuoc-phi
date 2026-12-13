@@ -132,7 +132,7 @@
   font-weight: var(--weight-semibold);
   white-space: pre-line;
 }
-@media (max-width: 700px) {
+@media (max-width: 900px) {
   .customer-import-card {
     align-items: flex-start;
     flex-wrap: wrap;

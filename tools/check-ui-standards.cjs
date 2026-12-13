@@ -95,6 +95,27 @@ const CONTRACT = {
   '--weight-bold': '700',
 };
 
+// Ba mốc màn hình chung: điện thoại, máy tính bảng/cửa sổ hẹp, laptop. Biến CSS
+// không dùng được trong @media nên mốc được giữ ở đây và trong DESIGN-SYSTEM.md.
+const BREAKPOINTS = [640, 900, 1320];
+const NON_WIDTH_MEDIA =
+  /^(?:print|\(\s*(?:forced-colors:\s*active|prefers-reduced-motion:\s*reduce|display-mode:\s*standalone)\s*\))$/;
+
+function breakpointViolation(params) {
+  const query = params.trim().toLowerCase();
+  if (NON_WIDTH_MEDIA.test(query)) return null;
+  const valid = query.split(/\s+and\s+/).every((part) => {
+    const match = /^\(\s*(min|max)-width\s*:\s*(\d+)px\s*\)$/.exec(part);
+    if (!match) return false;
+    const width = Number(match[2]);
+    return BREAKPOINTS.includes(match[1] === 'max' ? width : width - 1);
+  });
+  if (valid) return null;
+  const max = BREAKPOINTS.join('/');
+  const min = BREAKPOINTS.map((width) => width + 1).join('/');
+  return `@media chỉ dùng mốc chung: max-width ${max}px hoặc min-width ${min}px`;
+}
+
 function sourceFiles(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const path = resolve(directory, entry.name);
@@ -261,6 +282,10 @@ function auditStyles(files, { checkContract = false } = {}) {
       errors.push(error.message);
       continue;
     }
+    root.walkAtRules('media', (node) => {
+      const violation = breakpointViolation(node.params);
+      if (violation) report(node, violation);
+    });
     root.walkRules((rule) => {
       const declared = new Set();
       for (const node of rule.nodes) {
@@ -695,7 +720,7 @@ function auditProject(root = ROOT) {
   return { errors, cssCount: styles.length + desktop.length };
 }
 
-module.exports = { auditStyles, auditUi, auditProject, unusedTokens };
+module.exports = { auditStyles, auditUi, auditProject, unusedTokens, BREAKPOINTS };
 if (require.main === module) {
   const { errors, cssCount } = auditProject();
   if (errors.length) {

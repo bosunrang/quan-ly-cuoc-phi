@@ -138,7 +138,7 @@
 .misa-preview-table td:nth-child(n + 9) {
   text-align: center;
 }
-@media (max-width: 700px) {
+@media (max-width: 900px) {
   .misa-import-card {
     align-items: flex-start;
     flex-wrap: wrap;

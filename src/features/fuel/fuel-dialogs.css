@@ -1,0 +1,118 @@
+.fuel-online-choices {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.fuel-online-group {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-control);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-subtle);
+}
+.fuel-online-group strong {
+  grid-column: 1 / -1;
+  color: var(--text-body);
+  font-size: var(--type-meta);
+}
+.fuel-online-choice {
+  display: block;
+  width: 100%;
+  padding: var(--space-2) var(--space-control);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--text-body);
+  text-align: left;
+  cursor: pointer;
+}
+.fuel-online-choice:hover {
+  border-color: var(--teal-border);
+  background: var(--surface-accent-faint);
+}
+.fuel-price-dialog .fuel-price-fields {
+  display: grid;
+  grid-template-columns: 145px 120px 95px 92px minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: 0;
+}
+.fuel-price-dialog .fuel-price-fields > label,
+.fuel-price-dialog .fuel-date-field {
+  display: grid;
+  gap: var(--space-label);
+  color: var(--text-subtle);
+  font-size: var(--type-field-label);
+  font-weight: var(--weight-semibold);
+  line-height: var(--line-compact);
+}
+.fuel-price-dialog .fuel-price-fields > label > input {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--control-height);
+  min-height: var(--control-height);
+  padding: 0 var(--space-control);
+  border: var(--border-width) solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: var(--type-input-value);
+  font-weight: var(--weight-normal);
+  line-height: var(--line-compact);
+}
+.fuel-price-dialog .fuel-price-fields > label > select {
+  width: 100%;
+}
+.fuel-price-dialog > .button.secondary {
+  width: 100%;
+  margin-top: var(--space-dense);
+}
+.fuel-consumption-dialog {
+  width: min(460px, calc(100vw - 28px));
+}
+.fuel-delete-dialog {
+  width: min(440px, calc(100vw - 28px));
+}
+.fuel-delete-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--type-body-sm);
+  line-height: var(--line-body);
+}
+.fuel-consumption-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.fuel-consumption-fields label {
+  display: grid;
+  gap: var(--space-label);
+  color: var(--text-subtle);
+  font-size: var(--type-field-label);
+  font-weight: var(--weight-semibold);
+  line-height: var(--line-compact);
+}
+.fuel-consumption-fields input {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--control-height);
+  min-height: var(--control-height);
+  padding: 0 var(--space-control);
+  border: var(--border-width) solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: var(--type-input-value);
+  font-weight: var(--weight-normal);
+  line-height: var(--line-compact);
+}
+@media (max-width: 640px) {
+  .fuel-price-dialog .fuel-price-fields,
+  .fuel-online-group {
+    grid-template-columns: 1fr;
+  }
+  .fuel-consumption-action > svg {
+    display: none;
+  }
+}

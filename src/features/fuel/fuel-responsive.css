@@ -1,0 +1,232 @@
+@media (max-width: 1320px) {
+  .fuel-layout {
+    grid-template-columns: 1fr;
+  }
+}
+/* Chừa chỗ cho nút xóa khi trình tính xăng và lịch sử nằm cạnh nhau. */
+@container (max-width: 700px) {
+  .fuel-period-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fuel-leg {
+    grid-template-columns: var(--route-marker-size) minmax(150px, 1fr) minmax(160px, 1fr) 76px 82px;
+  }
+  .fuel-leg-removable {
+    grid-template-columns: var(--route-marker-size) minmax(150px, 1fr) minmax(160px, 1fr) 76px 82px var(
+        --control-height
+      );
+  }
+}
+@media (max-width: 900px) {
+  .fuel-leg {
+    grid-template-columns: var(--route-marker-size) 1fr 1fr;
+  }
+  .fuel-leg-fee {
+    grid-column: 2;
+  }
+  .fuel-extra-cost {
+    grid-template-columns: minmax(0, 1fr) minmax(130px, 0.7fr) var(--control-height);
+  }
+  .fuel-delete-leg {
+    justify-self: end;
+  }
+  .fuel-calculator-footer {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+}
+/* Khi lịch sử nằm cạnh trình tính xăng, cột này có thể hẹp ngay trên màn hình lớn. */
+@container (max-width: 510px) {
+  .fuel-history-panel .fuel-section-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .fuel-history-filter {
+    width: 100%;
+    min-width: 0;
+  }
+  .fuel-history-list article {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .fuel-history-metrics {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding-top: var(--space-2);
+    border-top: var(--border-width) solid var(--line-soft);
+  }
+  .fuel-history-actions {
+    grid-row: 1;
+    grid-column: 2;
+  }
+}
+@media (max-width: 640px) {
+  .fuel-section-head {
+    align-items: flex-start;
+    padding: var(--space-dense);
+  }
+  .fuel-route-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .fuel-leg {
+    grid-template-columns: var(--route-marker-size) 1fr;
+  }
+  .fuel-leg-step {
+    grid-row: span 4;
+  }
+  .fuel-delete-leg {
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: end;
+  }
+  .fuel-leg-extra-costs {
+    box-sizing: border-box;
+    width: 100%;
+    justify-self: stretch;
+  }
+  .fuel-extra-cost {
+    grid-template-columns: minmax(0, 1fr) minmax(90px, 0.6fr) var(--control-height);
+    gap: var(--space-2);
+  }
+  .fuel-calculator-footer {
+    gap: var(--space-3);
+    padding: var(--space-dense);
+  }
+  .fuel-calculator-footer > div + div {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .fuel-calculator-footer .button {
+    width: 100%;
+  }
+  .fuel-history-list {
+    padding: var(--space-2);
+  }
+  .fuel-history-metric {
+    overflow: hidden;
+  }
+  .fuel-history-metric strong {
+    overflow: hidden;
+    font-size: var(--type-caption);
+    text-overflow: ellipsis;
+  }
+}
+
+/* Khi màn hình rộng nhưng thẻ tính xăng hẹp do đặt cạnh lịch sử, dựa vào
+   chính chiều rộng thẻ thay vì chiều rộng toàn màn hình để tránh cắt ô tiền. */
+@container (max-width: 820px) {
+  .fuel-calculator .fuel-section-head,
+  .fuel-calculator-footer {
+    flex-wrap: wrap;
+  }
+}
+
+@container (max-width: 620px) {
+  .fuel-route-actions .fuel-update-distance {
+    white-space: normal;
+    height: auto;
+  }
+  .fuel-calculator .fuel-section-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .fuel-calculator-tools {
+    display: grid;
+    width: 100%;
+    grid-template-columns: 1fr;
+  }
+  .fuel-price-action,
+  .fuel-consumption-action {
+    width: 100%;
+  }
+  .fuel-settings-group {
+    padding: var(--space-dense);
+  }
+  .fuel-period-fields {
+    grid-template-columns: 1fr;
+  }
+  .fuel-route {
+    margin: 0;
+    padding: var(--space-4) var(--space-dense);
+  }
+  .fuel-route-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .fuel-leg:not(.fuel-leg-removable) {
+    grid-template-columns: var(--route-marker-size) 82px minmax(0, 1fr);
+    grid-template-areas:
+      "step origin origin"
+      "step destination destination"
+      "step distance fee";
+  }
+  .fuel-leg:not(.fuel-leg-removable) > .fuel-leg-step {
+    grid-area: step;
+  }
+  .fuel-leg:not(.fuel-leg-removable) > .fuel-route-field:nth-child(2) {
+    grid-area: origin;
+  }
+  .fuel-leg:not(.fuel-leg-removable) > .fuel-route-field:nth-child(3) {
+    grid-area: destination;
+  }
+  .fuel-leg:not(.fuel-leg-removable) > label {
+    grid-area: distance;
+  }
+  .fuel-leg:not(.fuel-leg-removable) .fuel-leg-fee-field {
+    grid-area: fee;
+  }
+  .fuel-leg:not(.fuel-leg-removable) .fuel-leg-fee {
+    grid-column: auto;
+  }
+  .fuel-leg-removable {
+    grid-template-columns: var(--route-marker-size) 82px minmax(0, 1fr) var(--control-height);
+    grid-template-areas:
+      "step origin origin origin"
+      "step destination destination destination"
+      "step distance fee delete";
+  }
+  .fuel-leg-removable > .fuel-leg-step {
+    grid-area: step;
+  }
+  .fuel-leg-removable > .fuel-route-field:nth-child(2) {
+    grid-area: origin;
+  }
+  .fuel-leg-removable > .fuel-route-field:nth-child(3) {
+    grid-area: destination;
+  }
+  .fuel-leg-removable > label {
+    grid-area: distance;
+  }
+  .fuel-leg-removable .fuel-leg-fee-field {
+    grid-area: fee;
+  }
+  .fuel-leg-removable .fuel-leg-fee {
+    grid-column: auto;
+  }
+  .fuel-leg-removable .fuel-delete-leg {
+    position: static;
+    grid-area: delete;
+    align-self: end;
+    justify-self: end;
+    margin-top: 0;
+  }
+  .fuel-calculator-footer {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    padding: var(--space-dense);
+  }
+  .fuel-footer-caption {
+    width: 100%;
+  }
+  .fuel-footer-metric {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .fuel-calculator-footer .button {
+    width: 100%;
+  }
+  .fuel-consumption-fields {
+    grid-template-columns: 1fr;
+  }
+}

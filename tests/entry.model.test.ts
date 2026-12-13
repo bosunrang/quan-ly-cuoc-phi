@@ -10,6 +10,7 @@ import {
 	toEntryInput,
 	validateEntry,
 } from "../src/domain/entries/entry.model";
+import { entryPricing, rateForSpec } from "../src/domain/entries/entry.pricing";
 
 const valid = {
 	...emptyEntryInput("2026-08-29"),
@@ -23,6 +24,60 @@ const valid = {
 	note: "20 thùng hàng",
 	billStatus: "Có bill" as const,
 };
+
+describe("đối chiếu giá khi sửa phiếu", () => {
+	const initial = {
+		...valid,
+		customerId: 1,
+		carrierId: 2,
+		quantity: 2,
+		transportUnitFee: 60_000,
+	};
+	const saved = { initial, editingId: 9, standardTransportFee: 50_000 };
+	const rate = {
+		id: 3,
+		spec: initial.spec,
+		isDefault: false,
+		transportFee: 70_000,
+		gateFee: 10_000,
+		note: "",
+	};
+	const selected = { customerId: 1, carrierId: 2, rate };
+
+	it("giữ giá đã chốt khi tên thay đổi nhưng mã khách, nhà xe và quy cách vẫn khớp", () => {
+		const form = {
+			...initial,
+			customer: "Khách đổi tên",
+			carrier: "Nhà xe mới",
+		};
+		expect(entryPricing(saved, form, selected)).toMatchObject({
+			standardTotal: 100_000,
+			transportTotal: 120_000,
+			difference: 20_000,
+			requiresVarianceReason: true,
+		});
+	});
+
+	it("dùng giá hiện tại nếu đổi nhà xe, giữ nguyên phiếu cũ chưa có giá chuẩn", () => {
+		const changed = entryPricing(saved, initial, { ...selected, carrierId: 4 });
+		expect(changed.difference).toBe(-20_000);
+		const legacy = entryPricing(
+			{ ...saved, standardTransportFee: null },
+			initial,
+			selected,
+		);
+		expect(legacy.standardTotal).toBeNull();
+		expect(legacy.requiresVarianceReason).toBe(false);
+	});
+
+	it("ưu tiên đúng quy cách rồi mới dùng giá mặc định, bỏ trống thì không áp giá", () => {
+		const fallback = { ...rate, id: 4, isDefault: true, spec: "Tất cả" };
+		const rates = [fallback, rate];
+		expect(rateForSpec(rates, "thung 20kg")).toBe(rate);
+		expect(rateForSpec(rates, "Thùng khác")).toBe(fallback);
+		expect(rateForSpec(rates, "")).toBeNull();
+	});
+});
 
 describe("kiểm tra phiếu cước", () => {
 	it("phiếu giao trực tiếp không cần nhà xe hoặc Bill và luôn tính cước bằng 0", () => {
