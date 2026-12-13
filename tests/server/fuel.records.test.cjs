@@ -483,106 +483,11 @@ test('lưu, sửa và xóa kỳ tính xăng vẫn giữ tổng tiền và các c
   assert.equal('locations' in page.data, false);
   assert.equal('prices' in page.data, false);
 
-  const history = await call(
-    'GET',
-    '/api/reports/fuel-history?from=2026-09-01&to=2026-09-30&fuelType=X%C4%83ng%20E10',
-  );
-  assert.equal(history.status, 200);
-  assert.equal(history.data.recordsTotal, 2);
-  assert.deepEqual(history.data.summary, { distanceKm: 70, totalFee: 168_000 });
-  assert.deepEqual(
-    history.data.items.map((item) => item.id),
-    [later.data.id, created.data.id],
-  );
-  assert.deepEqual(history.data.items[1], {
-    id: created.data.id,
-    periodFrom: '2026-09-01',
-    periodTo: '2026-09-05',
-    employeeName: 'Nhân viên tính xăng',
-    distanceKm: 50,
-    consumptionLiters: 12,
-    consumptionBaseKm: 100,
-    vehicleType: 'truck',
-    fuelType: 'Xăng E10',
-    region: 'region1',
-    fuelPrice: 20_000,
-    totalFee: 120_000,
-    status: 'active',
-    voidReason: '',
-    legs: [
-      { sequenceNo: 1, from: 'A', to: 'B', km: 40 },
-      { sequenceNo: 2, from: 'B', to: 'C', km: 10 },
-    ],
-  });
-
-  const exported = await call(
-    'GET',
-    `/api/reports/fuel-history/export?from=2026-09-01&to=2026-09-30&fuelType=X%C4%83ng%20E10&employeeId=${employee.data.id}`,
-  );
-  assert.equal(exported.status, 200);
-  assert.equal(
-    exported.data.fileName,
-    'Bảng thống kê tiền xăng - Nhân viên tính xăng - từ ngày 01-09-2026 đến 30-09-2026.xlsx',
-  );
-  const exportedBytes = Buffer.from(exported.data.contentBase64, 'base64');
-  const workbook = XLSX.read(exportedBytes, { type: 'buffer', cellStyles: true });
-  assert.deepEqual(workbook.SheetNames, ['Nhân viên tính xăng']);
-  const sheet = workbook.Sheets[workbook.SheetNames[0]];
-  assert.equal(sheet.A1.v, 'BẢNG THỐNG KÊ TIỀN XĂNG');
-  assert.equal(sheet.C8.v, 'Điểm đi');
-  assert.equal(sheet.D8.v, 'Điểm đến');
-  assert.equal(sheet.E8.v, 'Phương tiện');
-  assert.equal(sheet.F8.v, 'Km');
-  assert.deepEqual(
-    sheet['!cols'].map((column) => column.wch),
-    [8, 22, 36, 36, 15, 16, 16, 17],
-  );
-  assert.equal(sheet.A9.v, 1);
-  assert.equal(sheet.B9.v, '01/09/2026 - 05/09/2026');
-  assert.equal(sheet.C9.v, 'A');
-  assert.equal(sheet.D9.v, 'B');
-  assert.equal(sheet.E9.v, 'Ô tô');
-  assert.equal(sheet.F9.v, 40);
-  assert.equal(sheet.H9.v, 120_000);
-  assert.equal(sheet.C10.v, 'B');
-  assert.equal(sheet.D10.v, 'C');
-  assert.equal(sheet.F10.v, 10);
-  assert.equal(sheet.A11.v, 2);
-  assert.equal(sheet.B11.v, '10/09/2026 - 12/09/2026');
-  assert.equal(sheet.D13.v, 'Tổng quãng đường');
-  assert.equal(sheet.E13.v, 70);
-  assert.equal(sheet.D14.v, 'Tổng tiền xăng');
-  assert.equal(sheet.E14.v, 168_000);
-  assert.equal(sheet.C13, undefined);
-  assert.equal(
-    sheet['!merges'].some(
-      (item) => item.s.c === 2 && item.s.r === 12 && item.e.c === 3 && item.e.r === 12,
-    ),
-    false,
-  );
-  assert.equal(sheet.G16.v, 'Ngày…..tháng…..năm….');
-  const fuelArchive = unzipSync(exportedBytes);
-  const fuelStylesXml = strFromU8(fuelArchive['xl/styles.xml']);
-  const fuelSheetXml = strFromU8(fuelArchive['xl/worksheets/sheet1.xml']);
-  assert.match(fuelStylesXml, /<i\/>/);
-  assert.match(fuelSheetXml, /<c r="G16" s="\d+"/);
-  assert.match(fuelSheetXml, /<pageSetUpPr fitToPage="1"\/>/);
-  assert.match(fuelSheetXml, /<pageMargins left="0.25" right="0.25" top="0.35" bottom="0.35"/);
-  assert.match(
-    fuelSheetXml,
-    /<pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"\/>/,
-  );
-  assert.doesNotMatch(fuelSheetXml, /<ignoredErrors\b/);
-  assert.equal(sheet.A17.v, 'Giám Đốc');
-  assert.equal(sheet.D17.v, 'Kế Toán');
-  assert.equal(sheet.E17, undefined);
-  assert.equal(
-    sheet['!merges'].some(
-      (item) => item.s.c === 3 && item.s.r === 16 && item.e.c === 4 && item.e.r === 16,
-    ),
-    false,
-  );
-  assert.equal(sheet.G17.v, 'Người Lập');
+  assert.equal(page.data.records[0].totalFee, 120_000);
+  assert.deepEqual(page.data.records[0].legs, [
+    { from: 'A', to: 'B', km: 40 },
+    { from: 'B', to: 'C', km: 10 },
+  ]);
 
   const dailyExport = await call(
     'GET',
@@ -601,6 +506,9 @@ test('lưu, sửa và xóa kỳ tính xăng vẫn giữ tổng tiền và các c
   assert.equal(dailySheet.D12.v, 'B');
   assert.equal(dailySheet.N12.v, 'Ô tô');
   assert.equal(dailySheet.O12.v, 40);
+  assert.equal(dailySheet.P12.v, 20_000);
+  assert.equal(dailySheet.Q12.v, 120_000);
+  assert.equal(dailySheet.Q14.v, 48_000);
 
   const deleted = await call('DELETE', `/api/fuel/records/${created.data.id}`);
   assert.deepEqual(deleted.data, { ok: true });

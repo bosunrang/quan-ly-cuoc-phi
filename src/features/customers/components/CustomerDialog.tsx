@@ -1,23 +1,28 @@
 import { useState } from "react";
-import type { CustomerInput } from "../../../domain/customers/customer.model";
-import { validateCustomer } from "../../../domain/customers/customer.model";
+import {
+	type Customer,
+	type CustomerInput,
+	emptyCustomerInput,
+	toCustomerInput,
+	validateCustomer,
+} from "../../../domain/customers/customer.model";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { Field, FieldGrid } from "../../../shared/ui/Field";
 
 interface CustomerDialogProps {
-	initial: CustomerInput;
-	editingId: number | null;
+	customer: Customer | null;
 	onSave: (input: CustomerInput) => Promise<void>;
 	onClose: () => void;
 }
 
 export function CustomerDialog({
-	initial,
-	editingId,
+	customer,
 	onSave,
 	onClose,
 }: CustomerDialogProps) {
-	const [form, setForm] = useState<CustomerInput>(initial);
+	const [form, setForm] = useState(() =>
+		customer ? toCustomerInput(customer) : emptyCustomerInput(),
+	);
 	const setText =
 		(key: keyof CustomerInput) => (event: { target: { value: string } }) =>
 			setForm((current) => ({ ...current, [key]: event.target.value }));
@@ -28,13 +33,13 @@ export function CustomerDialog({
 	};
 	return (
 		<Dialog
-			title={editingId ? "Cập nhật khách hàng" : "Thêm khách hàng"}
+			className={customer ? "dialog-drawer" : undefined}
+			title={customer ? "Cập nhật khách hàng" : "Thêm khách hàng"}
 			subtitle={
-				editingId
-					? `Khách hàng #${editingId}`
-					: "Lưu thông tin mặc định cho lần giao hàng tiếp theo"
+				customer?.customerName ??
+				"Lưu thông tin mặc định cho lần giao hàng tiếp theo"
 			}
-			confirmLabel={editingId ? "Lưu thay đổi" : "Thêm khách hàng"}
+			confirmLabel={customer ? "Lưu thay đổi" : "Thêm khách hàng"}
 			onConfirm={confirm}
 			onClose={onClose}
 		>

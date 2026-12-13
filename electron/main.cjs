@@ -161,7 +161,37 @@ function saveMachineConfig(value) {
 }
 
 function clientSetupHtml() {
-  return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Kết nối máy chủ</title><style>body{margin:0;background:#f4f6f8;color:#172b3a;font:14px system-ui,-apple-system,"Segoe UI",sans-serif}main{padding:24px}h1{margin:0;font-size:20px}p{color:#60758a;line-height:1.5}label{display:grid;gap:7px;font-weight:700}input{height:40px;padding:0 11px;border:1px solid #bdcbd6;border-radius:7px;font:inherit}input:focus{border-color:#008d95;outline:2px solid #d9f3f3}button{margin-top:18px;width:100%;height:40px;border:0;border-radius:7px;background:#087f87;color:white;font:700 14px inherit;cursor:pointer}.error{min-height:20px;margin:8px 0 0;color:#b23a33;font-size:13px}</style></head><body><main><h1>Kết nối máy chủ</h1><p>Máy trạm không lưu SQLite. Nhập địa chỉ của máy chủ trong mạng nội bộ.</p><form id="form"><label>Địa chỉ máy chủ<input id="url" value="http://192.168.1.153:3100" autocomplete="off" autofocus></label><p class="error" id="error"></p><button>Lưu và kết nối</button></form></main><script>const form=document.querySelector('#form');const input=document.querySelector('#url');const error=document.querySelector('#error');form.addEventListener('submit',async event=>{event.preventDefault();const result=await window.clientSetup.saveServerUrl(input.value);if(!result.ok)error.textContent=result.error;});</script></body></html>`;
+  const tokens = readFileSync(path.join(__dirname, '../src/styles/foundation/tokens.css'), 'utf8');
+  const styles = readFileSync(path.join(__dirname, 'setup.css'), 'utf8');
+  return `<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <title>Kết nối máy chủ</title>
+  <style>${tokens}\n${styles}</style>
+</head>
+<body>
+  <main>
+    <h1>Kết nối máy chủ</h1>
+    <p>Máy trạm không lưu SQLite. Nhập địa chỉ của máy chủ trong mạng nội bộ.</p>
+    <form id="form">
+      <label>Địa chỉ máy chủ<input id="url" value="http://192.168.1.153:3100" autocomplete="off" autofocus></label>
+      <p class="error" id="error" role="alert"></p>
+      <button>Lưu và kết nối</button>
+    </form>
+  </main>
+  <script>
+    const form = document.querySelector('#form');
+    const input = document.querySelector('#url');
+    const error = document.querySelector('#error');
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const result = await window.clientSetup.saveServerUrl(input.value);
+      if (!result.ok) error.textContent = result.error;
+    });
+  </script>
+</body>
+</html>`;
 }
 
 // Mở "Đổi máy chủ…" lần nữa khi hộp thiết lập đang mở thì dùng lại hộp đó,

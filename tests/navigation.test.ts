@@ -41,11 +41,11 @@ describe("thanh điều hướng theo quyền", () => {
 			},
 			{
 				label: "Báo cáo",
-				items: ["Cước gửi hàng", "Cước chênh lệch", "Chi phí tiền xăng"],
+				items: ["Cước gửi hàng", "Cước chênh lệch"],
 			},
 			{
 				label: "Hệ thống",
-				items: ["Người dùng", "Nhật ký hoạt động", "Cài đặt"],
+				items: ["Người dùng", "Cài đặt"],
 			},
 		]);
 	});

@@ -1,19 +1,45 @@
 'use strict';
 
+const { PNG } = require('pngjs');
 const auth = require('../auth.cjs');
 const { clientAddress, isLocalRequest } = require('../client-address.cjs');
 const { writeAudit } = require('../audit.cjs');
 const { pagesForUser, PAGES } = require('../permissions.cjs');
-const { badRequest, unauthorized } = require('../http.cjs');
+const { badRequest, forbidden, unauthorized } = require('../http.cjs');
+
+const AVATAR_PREFIX = 'data:image/png;base64,';
+const AVATAR_SIZE = 160;
+
+function avatarPng(value) {
+  const invalid = badRequest('Ảnh đại diện không hợp lệ. Vui lòng chọn lại ảnh.');
+  if (typeof value !== 'string' || !value.startsWith(AVATAR_PREFIX)) throw invalid;
+  const bytes = Buffer.from(value.slice(AVATAR_PREFIX.length), 'base64');
+  // Giới hạn kích thước trước khi giải nén ảnh từ canvas.
+  if (
+    bytes.length < 33 ||
+    bytes.toString('ascii', 12, 16) !== 'IHDR' ||
+    bytes.readUInt32BE(16) !== AVATAR_SIZE ||
+    bytes.readUInt32BE(20) !== AVATAR_SIZE ||
+    bytes[28] !== 0
+  )
+    throw invalid;
+  try {
+    return PNG.sync.write(PNG.sync.read(bytes));
+  } catch {
+    throw invalid;
+  }
+}
 
 /** Hồ sơ gửi về giao diện. Không bao giờ kèm hash hay salt. */
 function publicProfile(db, user) {
   const pages = pagesForUser(db, user);
+  const avatar = db.prepare('SELECT png FROM user_avatars WHERE user_id = ?').get(user.id);
   return {
     user: {
       id: user.id,
       username: user.username,
       fullName: user.full_name,
+      avatarDataUrl: avatar ? AVATAR_PREFIX + Buffer.from(avatar.png).toString('base64') : null,
       isAdmin: Boolean(user.is_admin),
       mustChangePassword: Boolean(user.must_change_password),
     },
@@ -146,6 +172,25 @@ function register(router) {
     if (!c.user) throw unauthorized();
     return publicProfile(c.db, c.user);
   });
+
+  router.post(
+    '/api/me/avatar',
+    async (c) => {
+      if (!c.user) throw unauthorized();
+      if (c.user.must_change_password) throw forbidden('Vui lòng đổi mật khẩu trước khi đổi ảnh.');
+      const { avatarDataUrl } = c.body;
+      if (avatarDataUrl === null) {
+        c.db.prepare('DELETE FROM user_avatars WHERE user_id = ?').run(c.user.id);
+      } else {
+        c.db
+          .prepare(`INSERT INTO user_avatars (user_id, png) VALUES (?, ?)
+        ON CONFLICT(user_id) DO UPDATE SET png = excluded.png`)
+          .run(c.user.id, avatarPng(avatarDataUrl));
+      }
+      return { ok: true };
+    },
+    { maxBodyBytes: 192 * 1024 },
+  );
 
   router.post('/api/me/password', async (c) => {
     if (!c.user) throw unauthorized();

@@ -61,6 +61,7 @@ export function DateInput({
 	disabled = false,
 }: DateInputProps) {
 	const boxRef = useRef<HTMLSpanElement>(null);
+	const triggerRef = useRef<HTMLButtonElement>(null);
 	const popupRef = useRef<HTMLDivElement>(null);
 	const [text, setText] = useState(() => display(value));
 	const [open, setOpen] = useState(false);
@@ -72,19 +73,39 @@ export function DateInput({
 	const [position, setPosition] = useState({ left: 8, top: 8 });
 	useEffect(() => setText(display(value)), [value]);
 	useLayoutEffect(() => {
-		if (!open || !boxRef.current || !popupRef.current) return;
-		const rect = boxRef.current.getBoundingClientRect();
-		setPosition({
-			left: Math.min(Math.max(8, rect.left), window.innerWidth - 266),
-			top: Math.max(
+		const box = boxRef.current;
+		const popup = popupRef.current;
+		if (!open || !box || !popup) return;
+		const positionPopup = () => {
+			const rect = box.getBoundingClientRect();
+			const left = Math.max(
 				8,
-				Math.min(
-					rect.bottom + 6,
-					window.innerHeight - popupRef.current.offsetHeight - 8,
-				),
-			),
-		});
+				Math.min(rect.left, window.innerWidth - popup.offsetWidth - 8),
+			);
+			const top = Math.max(
+				8,
+				Math.min(rect.bottom + 6, window.innerHeight - popup.offsetHeight - 8),
+			);
+			setPosition((current) =>
+				current.left === left && current.top === top ? current : { left, top },
+			);
+		};
+		positionPopup();
+		const firstButton =
+			popup.querySelector<HTMLButtonElement>(".selected") ??
+			popup.querySelector<HTMLButtonElement>("button");
+		firstButton?.focus({ preventScroll: true });
+		window.addEventListener("scroll", positionPopup, true);
+		window.addEventListener("resize", positionPopup);
+		return () => {
+			window.removeEventListener("scroll", positionPopup, true);
+			window.removeEventListener("resize", positionPopup);
+		};
 	}, [open]);
+	const closePicker = () => {
+		setOpen(false);
+		triggerRef.current?.focus({ preventScroll: true });
+	};
 	useEffect(() => {
 		if (!open) return;
 		const close = (event: MouseEvent) => {
@@ -101,6 +122,7 @@ export function DateInput({
 			if (event.key !== "Escape") return;
 			event.stopPropagation();
 			setOpen(false);
+			triggerRef.current?.focus({ preventScroll: true });
 		};
 		document.addEventListener("mousedown", close);
 		document.addEventListener("keydown", closeOnEscape, true);
@@ -114,7 +136,7 @@ export function DateInput({
 	const choose = (next: string) => {
 		onChange(next);
 		setText(display(next));
-		setOpen(false);
+		closePicker();
 	};
 	const commit = () => {
 		if (!text.trim()) {
@@ -144,7 +166,7 @@ export function DateInput({
 	];
 	return (
 		<>
-			<span ref={boxRef} className="datebox manage-date">
+			<span ref={boxRef} className="datebox manage-date" data-focus-frame>
 				<input
 					id={id}
 					className="date-text"
@@ -158,9 +180,13 @@ export function DateInput({
 					onKeyDown={(event) => event.key === "Enter" && commit()}
 				/>
 				<button
+					ref={triggerRef}
 					className="datepick"
 					type="button"
 					title="Chọn ngày"
+					aria-label="Chọn ngày"
+					aria-expanded={open}
+					aria-haspopup="dialog"
 					disabled={disabled}
 					onClick={openPicker}
 				>
@@ -172,7 +198,7 @@ export function DateInput({
 					<div
 						ref={popupRef}
 						className="vn-date-picker"
-						style={{ ...position, zIndex: 1600 }}
+						style={position}
 						role="dialog"
 						aria-label="Chọn ngày"
 					>
@@ -294,12 +320,12 @@ export function DateInput({
 							<button type="button" onClick={() => choose(today())}>
 								Hôm nay
 							</button>
-							<button type="button" onClick={() => setOpen(false)}>
+							<button type="button" onClick={closePicker}>
 								Đóng
 							</button>
 						</div>
 					</div>,
-					document.body,
+					boxRef.current?.closest('[aria-modal="true"]') ?? document.body,
 				)}
 		</>
 	);

@@ -43,6 +43,10 @@ export const authRepository = {
 		return api<Profile>("GET", "/api/me");
 	},
 
+	updateAvatar(avatarDataUrl: string | null): Promise<{ ok: true }> {
+		return api("POST", "/api/me/avatar", { avatarDataUrl });
+	},
+
 	changePassword(
 		currentPassword: string,
 		newPassword: string,

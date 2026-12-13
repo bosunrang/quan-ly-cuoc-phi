@@ -1,0 +1,24 @@
+.dialog.avatar-dialog {
+  width: min(460px, 100%);
+}
+.avatar.avatar-preview {
+  align-self: center;
+  width: var(--avatar-preview-size);
+  height: var(--avatar-preview-size);
+  font-size: var(--type-page-title);
+  border-radius: var(--radius-dialog);
+}
+.avatar-file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.avatar-file .button {
+  flex: none;
+}
+.avatar-file span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--muted);
+}

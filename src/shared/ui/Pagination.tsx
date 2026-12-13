@@ -1,5 +1,4 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import type { ReactNode } from "react";
 
 interface PaginationProps {
 	page: number;
@@ -7,45 +6,55 @@ interface PaginationProps {
 	onPageChange: (page: number) => void;
 	/** Mô tả cho trình đọc màn hình, ví dụ "Phân trang khách hàng". */
 	label: string;
-	/** Thông tin thêm sau "Trang x/y", ví dụ tổng số dòng. */
-	summary?: ReactNode;
-	/** Khóa nút khi đang tải để không bấm dồn nhiều trang. */
-	disabled?: boolean;
-	/** footer: thanh dưới bảng; inline: gọn, nằm trong danh sách. */
-	variant?: "footer" | "inline";
+	/** Hiển thị khoảng kết quả bên trái kể cả khi chỉ có một trang. */
+	range?: { total: number; size: number; itemLabel: string };
 }
 
-/** Thanh chuyển trang dùng chung. Không hiển thị khi chỉ có một trang. */
+/** Thanh chuyển trang dùng chung. Mặc định ẩn khi chỉ có một trang. */
 export function Pagination({
 	page,
 	pageCount,
 	onPageChange,
 	label,
-	summary,
-	disabled = false,
-	variant = "footer",
+	range,
 }: PaginationProps) {
-	if (pageCount <= 1) return null;
+	if (!range && pageCount <= 1) return null;
+	const number = (n: number) => n.toLocaleString("vi-VN");
 	return (
-		<nav className={`pagination pagination-${variant}`} aria-label={label}>
+		<nav
+			className={`pagination pagination-footer${range ? " pagination-range" : ""}`}
+			aria-label={label}
+		>
+			{range && (
+				<span role="status">
+					{number(range.total ? (page - 1) * range.size + 1 : 0)}–
+					{number(Math.min(page * range.size, range.total))} /{" "}
+					{number(range.total)} {range.itemLabel}
+				</span>
+			)}
 			<button
 				type="button"
 				title="Trang trước"
 				aria-label="Trang trước"
-				disabled={disabled || page <= 1}
+				disabled={page <= 1}
 				onClick={() => onPageChange(Math.max(1, page - 1))}
 			>
 				<ChevronLeft size={16} />
 			</button>
-			<span>
-				Trang {page}/{pageCount}
-				{summary ? <> · {summary}</> : null}
-			</span>
+			{range ? (
+				<span>
+					<strong>{number(page)}</strong> / {number(pageCount)}
+				</span>
+			) : (
+				<span>
+					Trang {page}/{pageCount}
+				</span>
+			)}
 			<button
 				type="button"
 				title="Trang sau"
 				aria-label="Trang sau"
-				disabled={disabled || page >= pageCount}
+				disabled={page >= pageCount}
 				onClick={() => onPageChange(Math.min(pageCount, page + 1))}
 			>
 				<ChevronRight size={16} />

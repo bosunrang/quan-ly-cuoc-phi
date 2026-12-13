@@ -1,9 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import {
-	StatusPill,
-	type StatusTone,
-} from "../src/shared/ui/StatusPill";
+import { StatusPill, type StatusTone } from "../src/shared/ui/StatusPill";
 
 describe("StatusPill dùng chung toàn ứng dụng", () => {
 	const tones: StatusTone[] = [

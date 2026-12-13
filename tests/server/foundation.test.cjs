@@ -14,6 +14,7 @@ const { mkdtempSync, rmSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const XLSX = require('xlsx-js-style');
+const { PNG } = require('pngjs');
 
 const { createApp } = require('../../server/index.cjs');
 const { companyFromArgs, databaseFileName } = require('../../server/company-profiles.cjs');
@@ -130,7 +131,7 @@ before(async () => {
   assert.equal(app.seeded.password, 'admin');
   assert.equal(firstLogin.data.user.mustChangePassword, true);
   adminToken = firstLogin.data.token;
-  const blockedBeforePasswordChange = await call('GET', '/api/audit', { token: adminToken });
+  const blockedBeforePasswordChange = await call('GET', '/api/users', { token: adminToken });
   assert.equal(blockedBeforePasswordChange.status, 403);
   const initialPassword = await call('POST', '/api/me/initial-password', {
     token: adminToken,
@@ -189,7 +190,7 @@ describe('đăng nhập', () => {
   });
 
   test('không có token thì mọi API nghiệp vụ đều bị chặn', async () => {
-    for (const path of ['/api/entries', '/api/users', '/api/audit', '/api/me']) {
+    for (const path of ['/api/entries', '/api/users', '/api/pages', '/api/me']) {
       const result = await call('GET', path);
       assert.equal(result.status, 401, `${path} phải trả 401`);
     }
@@ -205,6 +206,39 @@ describe('đăng nhập', () => {
     assert.equal(result.status, 200);
     assert.equal(typeof result.data.displayName, 'string');
     assert.equal('companyName' in result.data, true);
+  });
+});
+
+describe('ảnh đại diện', () => {
+  const avatarDataUrl =
+    'data:image/png;base64,' +
+    PNG.sync
+      .write({
+        width: 160,
+        height: 160,
+        data: Buffer.alloc(160 * 160 * 4, 255),
+      })
+      .toString('base64');
+  const save = (token, body) => call('POST', '/api/me/avatar', { token, body });
+  const profile = async (token) => (await call('GET', '/api/me', { token })).data.user;
+
+  test('chỉ thay đổi ảnh của tài khoản đang đăng nhập và xóa được ảnh', async () => {
+    assert.equal((await save(null, { avatarDataUrl })).status, 401);
+    const other = await profile(staffBToken);
+    assert.equal((await save(staffAToken, { avatarDataUrl, userId: other.id })).status, 200);
+    assert.equal((await profile(staffAToken)).avatarDataUrl, avatarDataUrl);
+    assert.equal((await profile(staffBToken)).avatarDataUrl, null);
+    for (const invalid of [
+      undefined,
+      'https://example.org/avatar',
+      'data:image/png;base64,YWJj',
+      avatarDataUrl.slice(0, 84),
+    ]) {
+      assert.equal((await save(staffAToken, { avatarDataUrl: invalid })).status, 400);
+    }
+    assert.equal((await profile(staffAToken)).avatarDataUrl, avatarDataUrl);
+    assert.equal((await save(staffAToken, { avatarDataUrl: null })).status, 200);
+    assert.equal((await profile(staffAToken)).avatarDataUrl, null);
   });
 });
 
@@ -1572,7 +1606,7 @@ describe('phân quyền thẻ', () => {
   });
 
   test('nhân viên không vào được màn hình quản trị', async () => {
-    for (const path of ['/api/users', '/api/audit', '/api/pages']) {
+    for (const path of ['/api/users', '/api/pages']) {
       const result = await call('GET', path, { token: staffAToken });
       assert.equal(result.status, 403, `${path} phải trả 403 với nhân viên`);
     }
@@ -1598,9 +1632,7 @@ describe('phân quyền thẻ', () => {
         'fuel',
         'reports_employee',
         'reports_carrier',
-        'reports_fuel_price',
         'users',
-        'audit',
         'settings',
       ],
     );
@@ -1667,7 +1699,7 @@ describe('phân quyền thẻ', () => {
     // Admin cố cấp thẻ "users" cho nhân viên — server phải lọc bỏ.
     await call('PATCH', `/api/users/${staffA.id}`, {
       token: adminToken,
-      body: { pages: ['entries', 'users', 'audit'] },
+      body: { pages: ['entries', 'users', 'settings'] },
     });
 
     const after = await call('GET', '/api/me', { token: staffAToken });
@@ -1808,6 +1840,57 @@ test('Admin và nhân viên lưu được giao trực tiếp cước 0; báo cá
   }
 });
 
+test('chỉ người tạo phiếu và Admin được sửa riêng lý do chênh lệch cước', async () => {
+  const { customer, carrier } = await configureStaffRate('Khách chỉnh lý do cước');
+  const input = newEntry({
+    customer: customer.customerName,
+    customerId: customer.id,
+    carrier: carrier.name,
+    carrierId: carrier.id,
+    quantity: 2,
+    transportUnitFee: 210000,
+    rateVarianceNote: 'Lý do ban đầu',
+  });
+  const ids = [];
+  const create = async (token, data) => {
+    const result = await call('POST', '/api/entries', { token, body: data });
+    assert.equal(result.status, 200, JSON.stringify(result.data));
+    ids.push(result.data.id);
+    return result.data;
+  };
+  const change = (token, entry, rateVarianceNote) =>
+    call('PATCH', `/api/entries/${entry.id}/variance-note`, {
+      token,
+      body: { rateVarianceNote, updatedAt: entry.updatedAt, transportFee: 1, createdBy: 99 },
+    });
+  try {
+    const own = await create(staffAToken, input);
+    const byAdmin = await create(adminToken, { ...input, entryDate: '2026-08-02' });
+    const equal = await create(adminToken, { ...input, transportUnitFee: 200000 });
+    assert.equal((await change(staffAToken, byAdmin, 'Nhập hộ')).status, 404);
+    assert.equal((await change(staffBToken, own, 'Không được cấp thẻ')).status, 403);
+    assert.equal((await change(adminToken, equal, 'Không chênh lệch')).status, 400);
+    for (const invalid of ['  ', 'x'.repeat(1001), null]) {
+      assert.equal((await change(staffAToken, own, invalid)).status, 400);
+    }
+    const first = await change(staffAToken, own, '  Thùng lớn  ');
+    assert.equal(first.status, 200);
+    assert.equal(first.data.rateVarianceNote, 'Thùng lớn');
+    assert.equal((await change(adminToken, own, 'Nội dung cũ')).status, 409);
+    const second = await change(adminToken, { ...own, ...first.data }, 'Hàng cồng kềnh');
+    assert.equal(second.status, 200);
+    const list = await call('GET', '/api/entries', { token: staffAToken });
+    const saved = list.data.items.find((item) => item.id === own.id);
+    assert.deepEqual(saved, {
+      ...own,
+      updatedAt: second.data.updatedAt,
+      rateVarianceNote: 'Hàng cồng kềnh',
+    });
+  } finally {
+    for (const id of ids) await call('DELETE', `/api/entries/${id}`, { token: adminToken });
+  }
+});
+
 test('nhân viên lập cả hai hình thức cùng ngày; giao trực tiếp không cần bảng giá và không tạo nhà xe giả', async () => {
   const delivery = await configureStaffRate('Khách có hai hình thức giao');
   const input = newEntry({
@@ -1875,6 +1958,36 @@ test('nhân viên lập cả hai hình thức cùng ngày; giao trực tiếp kh
     );
   } finally {
     for (const id of ids) await call('DELETE', `/api/entries/${id}`, { token: adminToken });
+  }
+});
+
+test('tìm phiếu không phân biệt dấu, hoa/thường; ký tự đặc biệt không khớp mọi phiếu', async () => {
+  const created = await call('POST', '/api/entries', {
+    token: adminToken,
+    body: newEntry({ customer: 'Bệnh viện Đà Nẵng Tìm Kiếm' }),
+  });
+  assert.equal(created.status, 200, JSON.stringify(created.data));
+  const count = async (query) =>
+    (
+      await call('GET', `/api/entries?search=${encodeURIComponent(query)}`, {
+        token: adminToken,
+      })
+    ).data.items.filter((item) => item.id === created.data.id).length;
+  try {
+    for (const query of [
+      'Đà Nẵng Tìm',
+      'đà nẵng tìm',
+      'Da Nang Tim',
+      'BỆNH VIỆN ĐÀ',
+      'benh vien da',
+    ]) {
+      assert.equal(await count(query), 1, query);
+    }
+    assert.equal(await count('Hải Phòng Tìm'), 0);
+    const wildcard = await call('GET', '/api/entries?search=zz%25zz', { token: adminToken });
+    assert.equal(wildcard.data.count, 0);
+  } finally {
+    await call('DELETE', `/api/entries/${created.data.id}`, { token: adminToken });
   }
 });
 
@@ -2327,46 +2440,22 @@ describe('khóa tài khoản và đổi mật khẩu', () => {
   });
 });
 
-describe('nhật ký', () => {
-  test('ghi lại thao tác kèm người thực hiện', async () => {
-    const result = await call('GET', '/api/audit', { token: adminToken });
-    assert.equal(result.status, 200);
-
-    const actions = result.data.items.map((row) => row.action);
+describe('nhật ký nội bộ', () => {
+  test('ghi thao tác kèm người thực hiện trong cơ sở dữ liệu', () => {
+    const rows = app.db.prepare('SELECT action, username FROM audit_log').all();
     for (const expected of ['login', 'entry.create', 'user.create']) {
-      assert.ok(actions.includes(expected), `Thiếu nhật ký "${expected}"`);
+      assert.ok(
+        rows.some((row) => row.action === expected && row.username),
+        expected,
+      );
     }
-
-    const created = result.data.items.find((row) => row.action === 'entry.create');
-    assert.ok(created.username, 'Nhật ký phải ghi ai là người thao tác');
-
-    const searched = await call('GET', '/api/audit?q=tạo phiếu', {
-      token: adminToken,
-    });
-    assert.equal(searched.status, 200);
-    assert.ok(
-      searched.data.items.some((row) => row.action === 'entry.create'),
-      'Tìm bằng nhãn tiếng Việt phải trả về thao tác tương ứng',
-    );
   });
 
-  test('chỉ quản trị viên được dọn nhật ký và thao tác vẫn được ghi lại', async () => {
-    const denied = await call('POST', '/api/audit/cleanup', {
-      token: staffAToken,
-      body: { beforeDate: '9999-01-01' },
-    });
-    assert.equal(denied.status, 403);
-
-    const cleaned = await call('POST', '/api/audit/cleanup', {
-      token: adminToken,
-      body: { beforeDate: '9999-01-01' },
-    });
-    assert.equal(cleaned.status, 200);
-    assert.ok(cleaned.data.deleted > 0);
-
-    const result = await call('GET', '/api/audit', { token: adminToken });
-    assert.equal(result.status, 200);
-    assert.ok(result.data.items.some((row) => row.action === 'audit.cleanup'));
+  test('ứng dụng không còn API xem hoặc dọn nhật ký', async () => {
+    const view = await call('GET', '/api/audit', { token: adminToken });
+    assert.equal(view.status, 404);
+    const cleanup = await call('POST', '/api/audit/cleanup', { token: adminToken });
+    assert.equal(cleanup.status, 404);
   });
 });
 

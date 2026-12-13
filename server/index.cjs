@@ -73,7 +73,6 @@ function createApp({ dbFile, staticRoot, allowDevLogin = false, automaticBackupD
   require('./routes/carriers.cjs').register(router);
   require('./routes/employees.cjs').register(router);
   require('./routes/users.cjs').register(router);
-  require('./routes/audit.cjs').register(router);
   require('./routes/dashboard.cjs').register(router);
   require('./routes/settings.cjs').register(router);
   require('./routes/misa.cjs').register(router);

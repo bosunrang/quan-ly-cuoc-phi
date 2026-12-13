@@ -1,0 +1,127 @@
+.import-file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-control);
+  min-height: var(--preview-item-height);
+  padding: var(--space-control) var(--space-3);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-subtle);
+  color: var(--teal);
+}
+.import-file > svg {
+  flex: none;
+}
+.import-file > div {
+  min-width: 0;
+  color: var(--text-body);
+}
+.import-file strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--type-body-sm);
+}
+.import-file span {
+  display: block;
+  margin-top: var(--space-half);
+  color: var(--muted);
+  font-size: var(--type-caption);
+}
+.import-table-wrap {
+  max-height: 410px;
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius);
+}
+.import-limit {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--type-caption);
+  text-align: right;
+}
+
+/* Thống kê khi kiểm tra file Excel. Chỉ nút mới lọc danh sách. */
+.import-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-control);
+}
+.import-summary > * {
+  display: grid;
+  grid-template-columns: var(--preview-icon-size) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-control);
+  min-height: var(--preview-item-height);
+  padding: var(--space-control) var(--space-dense);
+  overflow: hidden;
+}
+.import-summary .is-all {
+  --stat-accent: var(--status-info-text);
+  --stat-surface: var(--status-info-bg);
+  --stat-frame: var(--status-info-border);
+}
+.import-summary .is-ready {
+  --stat-accent: var(--status-success-text);
+  --stat-surface: var(--status-success-bg);
+  --stat-frame: var(--status-success-border);
+}
+.import-summary .is-duplicate {
+  --stat-accent: var(--status-warning-text);
+  --stat-surface: var(--status-warning-bg);
+  --stat-frame: var(--status-warning-border);
+}
+.import-summary .is-skipped {
+  --stat-accent: var(--status-neutral-text);
+  --stat-surface: var(--status-neutral-bg);
+  --stat-frame: var(--status-neutral-border);
+}
+.import-summary-icon {
+  display: grid;
+  width: var(--preview-icon-size);
+  height: var(--preview-icon-size);
+  border-radius: var(--radius);
+  place-items: center;
+  background: var(--stat-surface);
+  color: var(--stat-accent);
+}
+.import-summary-icon + span {
+  color: var(--muted);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-bold);
+}
+.import-summary strong {
+  color: var(--stat-accent);
+  font-size: var(--type-dialog-title);
+  font-variant-numeric: tabular-nums;
+}
+.import-summary button {
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform var(--motion-fast) ease,
+    border-color var(--motion-fast) ease,
+    box-shadow var(--motion-fast) ease;
+}
+.import-summary button:hover {
+  transform: translateY(var(--button-hover-lift));
+  box-shadow: var(--shadow-control);
+}
+.import-summary [aria-pressed="true"] {
+  --stat-frame: var(--stat-accent);
+  box-shadow: 0 0 0 var(--border-width) var(--stat-accent);
+}
+.import-summary [aria-pressed="true"] .import-summary-icon {
+  background: var(--stat-accent);
+  color: var(--on-accent);
+}
+@media (max-width: 1320px) {
+  .import-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 520px) {
+  .import-summary {
+    grid-template-columns: 1fr;
+  }
+}

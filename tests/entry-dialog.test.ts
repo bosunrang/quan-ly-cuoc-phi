@@ -50,6 +50,129 @@ afterEach(async () => {
 	vi.restoreAllMocks();
 });
 
+describe("chi tiết chênh lệch cước", () => {
+	const base = {
+		...emptyEntryInput("2026-10-26"),
+		customer: "Trạm y tế A",
+		carrier: "Anh Dũng",
+		spec: "Thùng lớn",
+		quantity: 2,
+		standardTransportFee: 50_000,
+		transportFee: 100_000,
+		totalFee: 100_000,
+		createdBy: 1,
+		createdByName: "Admin",
+		canEdit: false,
+		canDelete: false,
+		createdAt: "",
+		updatedAt: "",
+		generalNote: "Ghi chú khác",
+	};
+	it.each([
+		["all", 2, true],
+		["own", 1, true],
+		["own", 2, false],
+	] as const)(
+		"quyền sửa lý do với phạm vi %s và người tạo %s",
+		async (scope, createdBy, allowed) => {
+			const entry = {
+				...base,
+				id: 9,
+				createdBy,
+				transportFee: 120_000,
+				rateVarianceNote: "Lý do cũ",
+			};
+			vi.mocked(entryRepository.list).mockResolvedValue({
+				items: [entry],
+				count: 1,
+				total: 120_000,
+				scope,
+			});
+			const update = vi
+				.spyOn(entryRepository, "updateVarianceNote")
+				.mockResolvedValue({
+					rateVarianceNote: "Lý do mới",
+					updatedAt: "2026-12-13T09:00:00Z",
+				});
+			await act(async () => root.render(createElement(EntriesPage)));
+			await act(async () =>
+				container
+					.querySelector<HTMLButtonElement>("table .entry-money button")
+					?.click(),
+			);
+			expect(container.textContent).toContain("Lý do cũ");
+			if (!allowed) {
+				expect(container.textContent).not.toContain("Sửa lý do");
+				return;
+			}
+			await act(async () => button("Sửa lý do").click());
+			expect(button("Lưu lý do").disabled).toBe(true);
+			const input = container.querySelector("textarea");
+			expect(input?.value).toBe("Lý do cũ");
+			const typeNote = async (text: string) =>
+				act(async () => {
+					Object.getOwnPropertyDescriptor(
+						HTMLTextAreaElement.prototype,
+						"value",
+					)?.set?.call(input, text);
+					input?.dispatchEvent(new Event("input", { bubbles: true }));
+				});
+			await typeNote("   ");
+			expect(button("Lưu lý do").disabled).toBe(true);
+			await typeNote(" Lý do mới ");
+			await act(async () => button("Lưu lý do").click());
+			expect(update).toHaveBeenCalledWith(entry, "Lý do mới");
+			expect(
+				container.querySelector(".entry-rate-reason")?.textContent,
+			).toContain("Lý do mới");
+			expect(document.activeElement).toBe(button("Sửa lý do"));
+		},
+	);
+	it("mở đúng lý do từng phiếu, tính theo số lượng và bỏ qua cước bằng giá hoặc chưa có giá", async () => {
+		vi.mocked(entryRepository.list).mockResolvedValue({
+			items: [
+				{
+					...base,
+					id: 1,
+					transportFee: 120_000,
+					totalFee: 120_000,
+					rateVarianceNote: "Thùng cồng kềnh",
+				},
+				{ ...base, id: 2, transportFee: 95_000, totalFee: 95_000 },
+				{ ...base, id: 3 },
+				{ ...base, id: 4, standardTransportFee: null },
+			],
+			count: 4,
+			total: 415_000,
+			scope: "all",
+		});
+		await act(async () => root.render(createElement(EntriesPage)));
+		const links = container.querySelectorAll<HTMLButtonElement>(
+			"table .entry-money button",
+		);
+		expect(links).toHaveLength(2);
+		expect(
+			container.querySelectorAll(".entry-mobile-detail .entry-money button"),
+		).toHaveLength(2);
+		const drawer = () =>
+			container.querySelector('.dialog-drawer [role="dialog"]');
+		await act(async () => links[0].click());
+		expect(drawer()?.textContent).toContain("Thùng cồng kềnh");
+		expect(drawer()?.textContent).toContain("100.000 đ");
+		expect(drawer()?.textContent).toContain("+20.000 đ");
+		expect(drawer()?.textContent).not.toContain("Ghi chú khác");
+		await act(async () =>
+			document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })),
+		);
+		expect(drawer()).toBeNull();
+		await act(async () => links[1].click());
+		expect(drawer()?.textContent).toContain("−5.000 đ");
+		expect(drawer()?.textContent).toContain("Chưa ghi lý do.");
+		await act(async () => button("Đóng").click());
+		expect(drawer()).toBeNull();
+	});
+});
+
 describe("hai hình thức giao hàng", () => {
 	it("khi người khác vừa dùng đơn MISA, tải lại đơn đã khóa và cho chọn đơn khác", async () => {
 		vi.spyOn(entryRepository, "misaOrders").mockResolvedValue({

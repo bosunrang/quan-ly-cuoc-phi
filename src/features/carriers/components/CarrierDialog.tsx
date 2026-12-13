@@ -30,6 +30,7 @@ export function CarrierDialog({
 	};
 	return (
 		<Dialog
+			className={editingId ? "dialog-drawer carrier-edit-dialog" : ""}
 			title={editingId ? "Cập nhật nhà xe" : "Thêm nhà xe"}
 			subtitle="Thông tin này được dùng khi gán khách hàng và lập bảng cước."
 			confirmLabel={editingId ? "Lưu thay đổi" : "Thêm nhà xe"}

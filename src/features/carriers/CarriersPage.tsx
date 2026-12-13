@@ -1,8 +1,8 @@
 import {
+	ArrowRight,
 	Building2,
-	Check,
 	Download,
-	Link2,
+	ListChecks,
 	MapPin,
 	Plus,
 	Search,
@@ -218,6 +218,7 @@ export function CarriersPage() {
 	);
 
 	const chooseCarrier = (carrierId: number) => {
+		if (carrierId === selectedCarrierId) return;
 		setSelectedCarrierId(carrierId);
 		setAssignedCustomers([]);
 		setCheckedIds([]);
@@ -387,68 +388,40 @@ export function CarriersPage() {
 					</button>
 				</div>
 			</section>
-			<section
-				className="stat-overview carrier-overview"
-				aria-label="Tổng quan nhà xe"
-			>
-				<article>
-					<div className="stat-icon neutral">
-						<Truck size={18} />
-					</div>
-					<span>Tổng nhà xe</span>
-					<strong>{carrierData.items.length}</strong>
-				</article>
-				<article>
-					<div className="stat-icon success">
-						<Truck size={18} />
-					</div>
-					<span>Nhà xe hoạt động</span>
-					<strong>{carrierData.activeCount}</strong>
-				</article>
-				<article>
-					<div className="stat-icon info">
-						<Link2 size={18} />
-					</div>
-					<span>Liên kết khách hàng</span>
-					<strong>{carrierData.linkCount}</strong>
-				</article>
-				<article>
-					<div className="stat-icon warning">
-						<MapPin size={18} />
-					</div>
-					<span>Khách chưa gán</span>
-					<strong>{carrierData.unassignedCustomerCount}</strong>
-				</article>
-			</section>
 			<section className="carrier-board" aria-label="Gán khách hàng cho nhà xe">
 				<aside className="panel carrier-list-panel">
-					<header className="carrier-panel-head carrier-list-head">
+					<header className="carrier-panel-head">
 						<div>
 							<span>BƯỚC 1</span>
 							<h2>Chọn nhà xe</h2>
-							<p>Nhà xe đang hợp tác và trạng thái hoạt động</p>
+							<p>Chọn nhà xe để gán khách hàng</p>
 						</div>
 						<button
-							className="carrier-header-add"
+							className="button primary carrier-header-add"
+							aria-label="Thêm nhà xe"
 							type="button"
 							onClick={() =>
 								setEditor({ initial: emptyCarrierInput(), editingId: null })
 							}
 						>
-							<Plus size={15} /> Thêm
+							<Plus size={16} /> <span>Thêm nhà xe</span>
+							<span className="carrier-add-short">Thêm</span>
 						</button>
 					</header>
-					<label className="carrier-search carrier-list-search">
-						<Search size={16} />
-						<input
-							value={carrierQuery}
-							onChange={(event) => {
-								setCarrierQuery(event.target.value);
-								setCarrierPage(1);
-							}}
-							placeholder="Tìm nhà xe, liên hệ..."
-						/>
-					</label>
+					<div className="carrier-toolbar">
+						<label data-focus-frame className="carrier-search">
+							<Search size={16} />
+							<input
+								value={carrierQuery}
+								onChange={(event) => {
+									setCarrierQuery(event.target.value);
+									setCarrierPage(1);
+								}}
+								aria-label="Tìm nhà xe, liên hệ..."
+								placeholder="Tìm nhà xe, liên hệ..."
+							/>
+						</label>
+					</div>
 					<div className="carrier-list">
 						{pagedCarriers.map((carrier) => (
 							<article
@@ -458,38 +431,31 @@ export function CarriersPage() {
 								<button
 									type="button"
 									className="carrier-choice-select"
+									aria-pressed={carrier.id === selectedCarrierId}
 									onClick={() => chooseCarrier(carrier.id)}
 								>
-									<span className="carrier-choice-icon">
-										<Truck size={17} />
-									</span>
-									<span className="carrier-choice-copy">
-										<span className="carrier-choice-title">
-											<strong>{carrier.name}</strong>
-										</span>
-										<span className="carrier-choice-meta">
-											<small>
-												{[carrier.contact, carrier.phone]
-													.filter(Boolean)
-													.join(" · ") || "Chưa có liên hệ"}
-											</small>
-										</span>
+									<span className="carrier-row-copy">
+										<strong>{carrier.name}</strong>
+										<small>
+											{[carrier.contact, carrier.phone]
+												.filter(Boolean)
+												.join(" · ") || "Chưa có liên hệ"}
+										</small>
+										<small>
+											{!carrier.isActive && "Tạm dừng · "}
+											{carrier.assignedCustomerIds.length} khách hàng
+										</small>
 									</span>
 								</button>
-								<div className="carrier-actions">
-									<button
-										type="button"
-										className="carrier-detail-button"
-										title="Xem chi tiết"
-										aria-label="Xem chi tiết"
-										onClick={() => setDetailCarrier(carrier)}
-									>
-										<SlidersHorizontal size={15} />
-									</button>
-								</div>
-								<span className="carrier-assigned-count">
-									{carrier.assignedCustomerIds.length} khách hàng
-								</span>
+								<button
+									type="button"
+									className="row-action"
+									title="Xem chi tiết"
+									aria-label={`Xem chi tiết ${carrier.name}`}
+									onClick={() => setDetailCarrier(carrier)}
+								>
+									<SlidersHorizontal size={16} />
+								</button>
 							</article>
 						))}
 						{visibleCarriers.length === 0 && (
@@ -498,7 +464,11 @@ export function CarriersPage() {
 					</div>
 					{visibleCarriers.length > CARRIERS_PER_PAGE && (
 						<Pagination
-							variant="inline"
+							range={{
+								total: visibleCarriers.length,
+								size: CARRIERS_PER_PAGE,
+								itemLabel: "",
+							}}
 							label="Phân trang nhà xe"
 							page={currentCarrierPage}
 							pageCount={carrierPageCount}
@@ -506,31 +476,34 @@ export function CarriersPage() {
 						/>
 					)}
 				</aside>
-				<section className="panel carrier-pool-panel">
-					<header className="carrier-panel-head carrier-pool-head">
+				<section className="panel">
+					<header className="carrier-panel-head">
 						<div>
 							<span>BƯỚC 2</span>
 							<h2>Chọn khách hàng để gán</h2>
 							<p>
 								{selectedCarrier
-									? `Đánh dấu khách hàng có thể gửi qua ${selectedCarrier.name}`
+									? `Chọn khách gửi qua ${selectedCarrier.name}`
 									: "Hãy chọn nhà xe trước"}
 							</p>
 						</div>
 						<strong>{customerData.resultCount} khách</strong>
 					</header>
-					<label className="carrier-search">
-						<Search size={16} />
-						<input
-							value={query}
-							onChange={(event) => {
-								setQuery(event.target.value);
-								setCustomerPage(1);
-							}}
-							placeholder="Tìm tên, mã khách hàng hoặc địa chỉ..."
-							disabled={!selectedCarrier}
-						/>
-					</label>
+					<div className="carrier-toolbar">
+						<label data-focus-frame className="carrier-search">
+							<Search size={16} />
+							<input
+								value={query}
+								onChange={(event) => {
+									setQuery(event.target.value);
+									setCustomerPage(1);
+								}}
+								aria-label="Tìm tên, mã khách hàng hoặc địa chỉ..."
+								placeholder="Tìm tên, mã khách hàng hoặc địa chỉ..."
+								disabled={!selectedCarrier}
+							/>
+						</label>
+					</div>
 					<div className="carrier-customer-pool">
 						{pagedCustomers.map((customer) => {
 							const assigned = assignedIds.has(customer.id);
@@ -548,21 +521,17 @@ export function CarriersPage() {
 										}
 										onChange={() => toggleCustomer(customer.id)}
 									/>
-									<span className="carrier-checkmark">
-										{checked ? (
-											<Check size={14} />
-										) : assigned ? (
-											<Link2 size={14} />
-										) : null}
-									</span>
-									<span>
+									<span className="carrier-row-copy">
 										<strong>{customer.customerName}</strong>
-										<small>
-											<MapPin size={12} />{" "}
+										<small title={customer.address}>
+											{customer.customerCode && `${customer.customerCode} · `}
 											{customer.address || "Chưa có địa chỉ"}
 										</small>
 									</span>
-									<StatusPill tone={assigned ? "success" : "neutral"}>
+									<StatusPill
+										icon={<i aria-hidden="true" />}
+										tone={assigned ? "success" : "neutral"}
+									>
 										{assigned ? "Đã gán" : "Sẵn sàng"}
 									</StatusPill>
 								</label>
@@ -576,7 +545,11 @@ export function CarriersPage() {
 					</div>
 					{customerData.pageCount > 1 && (
 						<Pagination
-							variant="inline"
+							range={{
+								total: customerData.resultCount,
+								size: customerData.pageSize,
+								itemLabel: "",
+							}}
 							label="Phân trang khách hàng để gán"
 							page={currentCustomerPage}
 							pageCount={customerPageCount}
@@ -585,6 +558,7 @@ export function CarriersPage() {
 					)}
 					<footer className="carrier-selection-bar">
 						<span>
+							<ListChecks size={16} />
 							{checkedIds.length
 								? `${checkedIds.length} khách hàng đã chọn`
 								: "Chưa chọn khách hàng nào"}
@@ -595,39 +569,57 @@ export function CarriersPage() {
 							disabled={!checkedIds.length || !selectedCarrier?.isActive}
 							onClick={() => void assignSelected()}
 						>
-							Gán cho {selectedCarrier?.name ?? "nhà xe"}
+							<span>Gán cho {selectedCarrier?.name ?? "nhà xe"}</span>
+							<ArrowRight size={16} />
 						</button>
 					</footer>
 				</section>
 				<aside className="panel carrier-assigned-panel">
 					<header className="carrier-panel-head">
-						<span>DANH SÁCH</span>
-						<h2>Khách hàng được gán</h2>
-						<p>Danh sách được dùng để lập bảng cước</p>
+						<div>
+							<span>ĐÃ GÁN</span>
+							<h2>
+								{selectedCarrier
+									? `Khách hàng của ${selectedCarrier.name}`
+									: "Khách hàng được gán"}
+							</h2>
+						</div>
+						<strong>{visibleAssignedCustomers.length} khách</strong>
 					</header>
-					<label className="carrier-search carrier-assigned-search">
-						<Search size={16} />
-						<input
-							value={assignedQuery}
-							onChange={(event) => setAssignedQuery(event.target.value)}
-							placeholder="Tìm tên hoặc mã khách hàng đã gán..."
-							disabled={!selectedCarrier || !assignedCustomers.length}
-						/>
-					</label>
+					<div className="carrier-toolbar">
+						<label data-focus-frame className="carrier-search">
+							<Search size={16} />
+							<input
+								value={assignedQuery}
+								onChange={(event) => setAssignedQuery(event.target.value)}
+								aria-label="Tìm tên hoặc mã khách hàng đã gán..."
+								placeholder="Tìm tên hoặc mã khách hàng đã gán..."
+								disabled={!selectedCarrier || !assignedCustomers.length}
+							/>
+						</label>
+					</div>
 					<div className="carrier-assigned-list">
 						{visibleAssignedCustomers.map((customer) => (
 							<article key={customer.id}>
 								<span>
 									<Building2 size={16} />
 								</span>
-								<div>
+								<div className="carrier-row-copy">
 									<strong>{customer.customerName}</strong>
-									<small>{customer.address || "Chưa có địa chỉ"}</small>
+									<small className="carrier-location">
+										{customer.customerCode && (
+											<span>{customer.customerCode}</span>
+										)}
+										<MapPin size={15} />
+										<span title={customer.address}>
+											{customer.address || "Chưa có địa chỉ"}
+										</span>
+									</small>
 								</div>
 								<div className="carrier-assigned-actions">
 									<button
 										type="button"
-										className="carrier-rate-button"
+										className="row-action carrier-rate-button"
 										title="Thiết lập bảng cước"
 										aria-label={`Thiết lập bảng cước cho ${customer.customerName}`}
 										onClick={() => setRateCustomer(customer)}
@@ -636,6 +628,7 @@ export function CarriersPage() {
 									</button>
 									<button
 										type="button"
+										className="row-action carrier-unassign"
 										title="Bỏ gán"
 										aria-label={`Bỏ gán ${customer.customerName}`}
 										onClick={() => setRemoving(customer)}

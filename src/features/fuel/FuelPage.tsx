@@ -2,14 +2,24 @@ import {
 	Bike,
 	CarFront,
 	ClipboardList,
-	Eye,
-	MapPin,
 	Pencil,
 	Plus,
 	RefreshCw,
+	Route,
+	SlidersHorizontal,
 	Trash2,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+	type CSSProperties,
+	useCallback,
+	useEffect,
+	useId,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
+import { createPortal } from "react-dom";
 import {
 	type FuelData,
 	type FuelPrice,
@@ -28,6 +38,9 @@ import { Dialog } from "../../shared/ui/Dialog";
 import { MoneyInput } from "../../shared/ui/MoneyInput";
 import { Pagination } from "../../shared/ui/Pagination";
 import { LoadingState } from "../../shared/ui/Panel";
+
+import { FuelRecordDetailDialog } from "./FuelRecordDetailDialog";
+import { pointLabel, type VehicleType, vehicleLabels } from "./fuelRoute";
 
 type ExtraCost = { id: string; name: string; amount: number };
 type Leg = {
@@ -70,15 +83,7 @@ const PERIOD_TO_DRAFT_KEY = "fuel-period-to";
 const HISTORY_PAGE_SIZE = 10;
 const MAX_ROUTE_LEGS = 50;
 const decimal = (value: string) => Number(value.replace(",", ".")) || 0;
-type VehicleType = "motorcycle" | "truck";
 type ConsumptionProfile = { consumption: string; baseKm: string };
-const vehicleLabels: Record<VehicleType, string> = {
-	motorcycle: "Xe máy",
-	truck: "Ô tô",
-};
-const savedVehicleLabel = (
-	vehicleType: FuelData["records"][number]["vehicleType"],
-) => (vehicleType ? vehicleLabels[vehicleType] : "Chưa ghi nhận");
 const savedVehicleType = (): VehicleType =>
 	localStorage.getItem(VEHICLE_TYPE_DRAFT_KEY) === "truck"
 		? "truck"
@@ -129,14 +134,14 @@ function LocationInput({
 	ariaLabel,
 	placeholder,
 	locations,
-	readOnly = false,
+	selectOnOpen = false,
 	onChange,
 }: {
 	value: string;
 	ariaLabel: string;
 	placeholder: string;
 	locations: FuelData["locations"];
-	readOnly?: boolean;
+	selectOnOpen?: boolean;
 	onChange: (
 		value: string,
 		allowLegacyRouteMatch?: boolean,
@@ -144,10 +149,58 @@ function LocationInput({
 	) => void;
 }) {
 	const [open, setOpen] = useState(false);
+	const inputRef = useRef<HTMLInputElement>(null);
+	const menuRef = useRef<HTMLDivElement>(null);
+	const menuId = useId();
+	const [position, setPosition] = useState<CSSProperties>({});
 	const matches = useMemo(() => {
-		if (!open || readOnly) return [];
+		if (!open) return [];
 		return searchFuelLocations(locations, value);
-	}, [locations, open, readOnly, value]);
+	}, [locations, open, value]);
+	// Đặt danh sách ngoài khung tính xăng để không bị cắt ở chặng cuối.
+	useLayoutEffect(() => {
+		const input = inputRef.current;
+		const menu = menuRef.current;
+		if (!open || !input || !menu) return;
+		const viewport = window.visualViewport;
+		const placeMenu = () => {
+			const rect = input.getBoundingClientRect();
+			const top = viewport?.offsetTop ?? 0;
+			const bottom = top + (viewport?.height ?? window.innerHeight);
+			const gap = Number.parseFloat(getComputedStyle(menu).marginTop) || 0;
+			const below = bottom - rect.bottom;
+			const above = rect.top - top;
+			const upwards = below < menu.offsetHeight + 2 * gap && above > below;
+			const room = Math.max(0, (upwards ? above : below) - 2 * gap);
+			setPosition({
+				visibility:
+					rect.bottom <= top || rect.top >= bottom ? "hidden" : "visible",
+				left: rect.left,
+				width: rect.width,
+				top: upwards ? "auto" : rect.bottom,
+				bottom: upwards ? window.innerHeight - rect.top : "auto",
+				maxHeight: `min(var(--location-menu-height), ${room}px)`,
+			});
+		};
+		placeMenu();
+		const observer = window.ResizeObserver && new ResizeObserver(placeMenu);
+		observer?.observe(input);
+		observer?.observe(menu);
+		const onScroll = (event: Event) => {
+			if (event.target !== menu) placeMenu();
+		};
+		window.addEventListener("scroll", onScroll, true);
+		window.addEventListener("resize", placeMenu);
+		viewport?.addEventListener("resize", placeMenu);
+		viewport?.addEventListener("scroll", placeMenu);
+		return () => {
+			observer?.disconnect();
+			window.removeEventListener("scroll", onScroll, true);
+			window.removeEventListener("resize", placeMenu);
+			viewport?.removeEventListener("resize", placeMenu);
+			viewport?.removeEventListener("scroll", placeMenu);
+		};
+	}, [open]);
 	const type = (value: string) => {
 		const exact = exactFuelLocations(locations, value);
 		onChange(
@@ -159,44 +212,64 @@ function LocationInput({
 	return (
 		<div className="fuel-location-picker">
 			<input
+				ref={inputRef}
 				value={value}
+				title={value}
 				aria-label={ariaLabel}
-				readOnly={readOnly}
+				aria-controls={open ? menuId : undefined}
 				placeholder={placeholder}
 				autoComplete="off"
-				onFocus={() => !readOnly && setOpen(true)}
-				onBlur={() => window.setTimeout(() => setOpen(false), 150)}
+				onFocus={() => {
+					if (!selectOnOpen || !value) setOpen(true);
+				}}
+				onClick={(event) => {
+					if (selectOnOpen && !open) event.currentTarget.select();
+					setOpen(true);
+				}}
+				onKeyDown={(event) => {
+					if (event.key === "Escape") setOpen(false);
+				}}
+				onBlur={() => setOpen(false)}
 				onChange={(event) => {
 					setOpen(true);
 					type(event.target.value);
 				}}
 			/>
-			{open && !readOnly && (
-				<div className="fuel-location-menu" role="listbox">
-					{matches.length ? (
-						matches.map((item) => (
-							<button
-								type="button"
-								role="option"
-								key={`${item.type}-${item.id}`}
-								onMouseDown={(event) => event.preventDefault()}
-								onClick={() => {
-									onChange(locationRouteText(item), true, item);
-									setOpen(false);
-								}}
-							>
-								<strong>{item.name}</strong>
-								<span>
-									{locationType[item.type]} ·{" "}
-									{item.deliveryPoint || item.address || "Chưa có địa chỉ"}
-								</span>
-							</button>
-						))
-					) : (
-						<p>Không tìm thấy địa điểm phù hợp.</p>
-					)}
-				</div>
-			)}
+			{open &&
+				createPortal(
+					<div
+						ref={menuRef}
+						id={menuId}
+						style={position}
+						className="fuel-location-menu"
+						role="listbox"
+						aria-label={ariaLabel}
+					>
+						{matches.length ? (
+							matches.map((item) => (
+								<button
+									type="button"
+									role="option"
+									key={`${item.type}-${item.id}`}
+									onMouseDown={(event) => event.preventDefault()}
+									onClick={() => {
+										onChange(locationRouteText(item), true, item);
+										setOpen(false);
+									}}
+								>
+									<strong>{item.name}</strong>
+									<span>
+										{locationType[item.type]} ·{" "}
+										{item.deliveryPoint || item.address || "Chưa có địa chỉ"}
+									</span>
+								</button>
+							))
+						) : (
+							<p>Không tìm thấy địa điểm phù hợp.</p>
+						)}
+					</div>,
+					document.body,
+				)}
 		</div>
 	);
 }
@@ -218,6 +291,7 @@ export function FuelPage() {
 			FuelData["records"][number] | null
 		>(null);
 	const [employeeId, setEmployeeId] = useState(""),
+		[originOverride, setOriginOverride] = useState<string | null>(null),
 		[historyEmployeeId, setHistoryEmployeeId] = useState(""),
 		[historyPage, setHistoryPage] = useState(1),
 		[periodFrom, setPeriodFrom] = useState(() =>
@@ -232,7 +306,6 @@ export function FuelPage() {
 		),
 		[consumption, setConsumption] = useState("1"),
 		[baseKm, setBaseKm] = useState("40"),
-		[origin, setOrigin] = useState(""),
 		[legs, setLegs] = useState<Leg[]>([newLeg()]),
 		[estimatingLegId, setEstimatingLegId] = useState<string | null>(null),
 		[saving, setSaving] = useState(false);
@@ -356,6 +429,25 @@ export function FuelPage() {
 	// `0` là giá hợp lệ khi dùng xe công ty; chỉ chuỗi rỗng mới là chưa nhập giá.
 	const hasFuelPrice = fuelPrice.trim() !== "";
 	const appliedPrice = Number(fuelPrice.replace(/\D/g, ""));
+	const originForEmployee = (id: string) => {
+		// Giữ điểm đi đã lưu nếu hồ sơ nhân viên thay đổi sau lần tính này.
+		if (editingRecord && String(editingRecord.employeeId ?? "") === id) {
+			const saved = editingRecord.legs?.[0]?.from;
+			if (saved?.trim()) return saved;
+		}
+		if (!id) return "";
+		return (
+			data?.locations
+				.find((item) => item.type === "employee" && item.id === Number(id))
+				?.address.trim() ?? ""
+		);
+	};
+	// Chuỗi rỗng là thao tác xóa để nhập lại. Chỉ null mới dùng địa chỉ mặc định.
+	const origin = originOverride ?? originForEmployee(employeeId);
+	const currentOrigin = useRef(origin);
+	useLayoutEffect(() => {
+		currentOrigin.current = origin;
+	}, [origin]);
 	const routeLegs = legs.map((leg, index) => ({
 		from: index ? legs[index - 1].destination : origin,
 		to: leg.destination,
@@ -520,10 +612,16 @@ export function FuelPage() {
 				: next;
 		});
 	};
-	const changeOrigin = (value: string) => {
-		const startsFirstLeg = !sameLocation(origin, value);
-		setOrigin(value);
-		if (startsFirstLeg) setLegs((rows) => withRecalculatedLeg(rows, 0, value));
+	const changeOrigin = (value: string | null, id = employeeId) => {
+		const nextOrigin = value ?? originForEmployee(id);
+		setOriginOverride(value);
+		if (!sameLocation(origin, nextOrigin)) {
+			setLegs((rows) => withRecalculatedLeg(rows, 0, nextOrigin));
+		}
+	};
+	const changeEmployee = (id: string) => {
+		setEmployeeId(id);
+		changeOrigin(null, id);
 	};
 	const removeLeg = (index: number) =>
 		setLegs((rows) =>
@@ -595,13 +693,15 @@ export function FuelPage() {
 		// Gọi VietMap có thể mất vài chục giây; người dùng vẫn sửa được lộ trình
 		// trong lúc chờ. Chỉ điền km vào chặng còn đúng điểm đi/đến và chưa có km,
 		// không ghi đè những gì người dùng vừa thay đổi.
+		const latestOrigin = currentOrigin.current;
 		setLegs((current) =>
 			current.map((leg, index) => {
 				const result = estimated.get(leg.id);
 				if (!result) return leg;
 				const unchanged =
 					leg.destination === result.destination &&
-					(index === 0 || current[index - 1].destination === result.from) &&
+					(index ? current[index - 1].destination : latestOrigin) ===
+						result.from &&
 					!(decimal(leg.km) > 0);
 				return unchanged
 					? { ...leg, km: result.km, source: result.source }
@@ -626,12 +726,13 @@ export function FuelPage() {
 		// Thoát chế độ sửa thì quay lại định mức hiện hành.
 		appliedProfileKey.current = "";
 		setEditingRecord(null);
-		setOrigin("");
+		setOriginOverride(null);
 		setLegs([newLeg()]);
 	};
 	const editRecord = (record: FuelData["records"][number]) => {
 		const recordLegs = record.legs ?? [];
 		setEditingRecord(record);
+		setOriginOverride(null);
 		setEmployeeId(String(record.employeeId ?? ""));
 		setSavedPeriodFrom(record.periodFrom);
 		setSavedPeriodTo(record.periodTo);
@@ -639,7 +740,6 @@ export function FuelPage() {
 		if (record.vehicleType) setVehicleType(record.vehicleType);
 		setConsumption(String(record.consumptionLiters));
 		setBaseKm(String(record.consumptionBaseKm));
-		setOrigin(recordLegs[0]?.from ?? "");
 		setLegs(
 			recordLegs.length
 				? recordLegs.map((leg, legIndex) => ({
@@ -679,8 +779,8 @@ export function FuelPage() {
 	const save = async () => {
 		if (!employeeId) throw new Error("Vui lòng chọn nhân viên.");
 		if (!hasFuelPrice) throw new Error("Vui lòng nhập giá xăng.");
-		if (!origin.trim() || !totalKm)
-			throw new Error("Vui lòng nhập điểm đi và quãng đường.");
+		if (!origin.trim()) throw new Error("Vui lòng nhập điểm xuất phát.");
+		if (!totalKm) throw new Error("Vui lòng nhập quãng đường.");
 		if (incompleteRouteLeg)
 			throw new Error("Mỗi chặng cần có điểm đi, điểm đến và số km lớn hơn 0.");
 		const extraCosts = legs.flatMap((leg, legIndex) =>
@@ -713,11 +813,11 @@ export function FuelPage() {
 		<>
 			{error && <Alert tone="error">{error}</Alert>}
 			<div className="fuel-layout">
-				<section className="panel fuel-calculator fuel-workspace">
+				<section className="panel fuel-calculator">
 					<div className="fuel-section-head">
 						<div className="fuel-section-title">
 							<span className="fuel-section-icon">
-								<MapPin size={18} />
+								<Route size={17} />
 							</span>
 							<div>
 								<strong>Lập tuyến tính xăng</strong>
@@ -784,7 +884,7 @@ export function FuelPage() {
 						</div>
 					</div>
 					<div className="fuel-settings">
-						<div className="fuel-settings-group fuel-period-settings">
+						<div className="fuel-settings-group">
 							<div className="fuel-settings-group-title">
 								<strong>Thông tin kỳ tính</strong>
 							</div>
@@ -794,7 +894,7 @@ export function FuelPage() {
 									<select
 										value={employeeId}
 										disabled={!data.isAdmin}
-										onChange={(event) => setEmployeeId(event.target.value)}
+										onChange={(event) => changeEmployee(event.target.value)}
 									>
 										{data.isAdmin && <option value="">Chọn nhân viên</option>}
 										{data.employees.map((employee) => (
@@ -870,25 +970,35 @@ export function FuelPage() {
 										{index < legs.length - 1 && <i />}
 									</div>
 									<div className="fuel-route-field">
-										Điểm {String.fromCharCode(65 + index)}
-										<LocationInput
-											value={from}
-											ariaLabel={`Điểm ${String.fromCharCode(65 + index)}`}
-											readOnly={index > 0}
-											placeholder={
-												index
-													? "Điểm đến của chặng trước"
-													: "Ví dụ: Kho Naviva, 123 đường A, TP.HCM"
-											}
-											locations={data.locations}
-											onChange={(value) => !index && changeOrigin(value)}
-										/>
+										Điểm {pointLabel(index)}
+										{index === 0 && employeeId ? (
+											<LocationInput
+												value={origin}
+												ariaLabel="Điểm A"
+												selectOnOpen
+												placeholder="Nhập hoặc chọn điểm xuất phát"
+												locations={data.locations}
+												onChange={(value) => changeOrigin(value)}
+											/>
+										) : (
+											<input
+												value={from}
+												aria-label={`Điểm ${pointLabel(index)}`}
+												readOnly
+												title={from}
+												placeholder={
+													index
+														? "Điểm đến của chặng trước"
+														: "Chọn nhân viên để hiện địa chỉ"
+												}
+											/>
+										)}
 									</div>
 									<div className="fuel-route-field">
-										Điểm {String.fromCharCode(66 + index)}
+										Điểm {pointLabel(index + 1)}
 										<LocationInput
 											value={leg.destination}
-											ariaLabel={`Điểm ${String.fromCharCode(66 + index)}`}
+											ariaLabel={`Điểm ${pointLabel(index + 1)}`}
 											placeholder="Ví dụ: Bệnh viện A, số nhà, đường, tỉnh/TP"
 											locations={data.locations}
 											onChange={(value, allowLegacyRouteMatch, location) =>
@@ -1033,7 +1143,7 @@ export function FuelPage() {
 							<button
 								className={`button secondary fuel-update-distance${estimatingLegId === "all" ? " is-loading" : ""}`}
 								type="button"
-								disabled={estimatingLegId !== null}
+								disabled={!origin.trim() || estimatingLegId !== null}
 								onClick={() => void estimateAllLegs()}
 							>
 								<RefreshCw size={15} />
@@ -1169,7 +1279,7 @@ export function FuelPage() {
 													aria-label="Xem chi tiết"
 													onClick={() => setDetailRecord(item)}
 												>
-													<Eye size={15} />
+													<SlidersHorizontal size={16} />
 												</button>
 											</div>
 										</article>
@@ -1361,143 +1471,6 @@ function DeleteFuelRecordDialog({
 			<p className="fuel-delete-note">
 				Thao tác này không thể hoàn tác. Lần tính xăng sẽ bị xóa khỏi hệ thống.
 			</p>
-		</Dialog>
-	);
-}
-
-function FuelRecordDetailDialog({
-	record,
-	close,
-	edit,
-	remove,
-}: {
-	record: FuelData["records"][number];
-	close: () => void;
-	edit: () => void;
-	remove: () => void;
-}) {
-	const legs = record.legs ?? [];
-	const extraCostsForLeg = (legIndex: number) =>
-		record.extraCosts.filter((item) => (item.legIndex ?? 0) === legIndex);
-	const extraCostTotal = record.extraCosts.reduce(
-		(sum, item) => sum + item.amount,
-		0,
-	);
-	const fuelTotal = record.totalFee - extraCostTotal;
-	return (
-		<Dialog
-			className="fuel-record-detail-dialog"
-			title="Chi tiết lần tính xăng"
-			subtitle={`${record.employeeName ?? "Chưa gán nhân viên"} · ${formatDate(record.periodFrom)} – ${formatDate(record.periodTo)}`}
-			onClose={close}
-			onConfirm={async () => {}}
-			footer={
-				<>
-					{record.canEdit && (
-						<button className="button secondary" type="button" onClick={edit}>
-							<Pencil size={15} /> Sửa lần tính
-						</button>
-					)}
-					{record.canDelete && (
-						<button className="button danger" type="button" onClick={remove}>
-							<Trash2 size={15} /> Xóa lần tính
-						</button>
-					)}
-					<button
-						className="button secondary fuel-record-detail-close"
-						type="button"
-						onClick={close}
-					>
-						Đóng
-					</button>
-				</>
-			}
-		>
-			<div className="fuel-record-detail-table-wrap">
-				<table className="fuel-record-detail-table">
-					<thead>
-						<tr>
-							<th>Lộ trình</th>
-							<th>Phương tiện</th>
-							<th>Giá xăng</th>
-							<th>Quãng đường</th>
-							<th>Tiền xăng</th>
-							<th>Chi phí khác</th>
-						</tr>
-					</thead>
-					<tbody>
-						{legs.length ? (
-							legs.map((leg, index) => {
-								const legFee = Math.round(
-									(leg.km * record.consumptionLiters * record.fuelPrice) /
-										(record.consumptionBaseKm || 1),
-								);
-								const extraCosts = extraCostsForLeg(index);
-								const legExtraCost = extraCosts.reduce(
-									(sum, item) => sum + item.amount,
-									0,
-								);
-								return (
-									<tr key={`${record.id}-${leg.from}-${leg.to}-${leg.km}`}>
-										<td>
-											<div className="fuel-record-route-leg">
-												<span className="fuel-record-route-step">
-													{index + 1}
-												</span>
-												<span>
-													{leg.from} → {leg.to}
-												</span>
-											</div>
-										</td>
-										<td>{savedVehicleLabel(record.vehicleType)}</td>
-										<td>{formatMoney(record.fuelPrice)} đ/lít</td>
-										<td>{leg.km.toLocaleString("vi-VN")} km</td>
-										<td>{formatMoney(legFee)} đ</td>
-										<td>
-											{legExtraCost ? (
-												<div className="fuel-record-extra-cost">
-													<span>
-														{extraCosts.map((item) => item.name).join(" / ")}
-													</span>
-													<strong>{formatMoney(legExtraCost)} đ</strong>
-												</div>
-											) : (
-												"—"
-											)}
-										</td>
-									</tr>
-								);
-							})
-						) : (
-							<tr>
-								<td>Chưa lưu chi tiết lộ trình</td>
-								<td>{savedVehicleLabel(record.vehicleType)}</td>
-								<td>{formatMoney(record.fuelPrice)} đ/lít</td>
-								<td>{record.distanceKm.toLocaleString("vi-VN")} km</td>
-								<td>{formatMoney(fuelTotal)} đ</td>
-								<td>
-									{extraCostTotal ? `${formatMoney(extraCostTotal)} đ` : "—"}
-								</td>
-							</tr>
-						)}
-					</tbody>
-					{legs.length > 1 && (
-						<tfoot>
-							<tr>
-								<th colSpan={3}>Tổng toàn bộ lộ trình</th>
-								<th>{record.distanceKm.toLocaleString("vi-VN")} km</th>
-								<th>{formatMoney(fuelTotal)} đ</th>
-								<th>
-									{extraCostTotal ? `${formatMoney(extraCostTotal)} đ` : "—"}
-								</th>
-							</tr>
-						</tfoot>
-					)}
-				</table>
-			</div>
-			{record.status === "voided" && (
-				<p className="fuel-record-void-reason">Đã hủy: {record.voidReason}</p>
-			)}
 		</Dialog>
 	);
 }

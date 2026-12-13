@@ -1,10 +1,8 @@
 import {
 	Building2,
-	MapPinned,
-	Pencil,
 	Plus,
 	Search,
-	Trash2,
+	SlidersHorizontal,
 	Upload,
 } from "lucide-react";
 import {
@@ -19,15 +17,12 @@ import type {
 	CustomerInput,
 	CustomerListResult,
 } from "../../domain/customers/customer.model";
-import {
-	emptyCustomerInput,
-	toCustomerInput,
-} from "../../domain/customers/customer.model";
 import { customerRepository } from "../../domain/customers/customer.repository";
 import { Alert } from "../../shared/ui/Alert";
 import { ConfirmDialog } from "../../shared/ui/ConfirmDialog";
 import { Pagination } from "../../shared/ui/Pagination";
 import { EmptyState, LoadingState } from "../../shared/ui/Panel";
+import { CustomerDetailDialog } from "./components/CustomerDetailDialog";
 import { CustomerDialog } from "./components/CustomerDialog";
 import { CustomerImportDialog } from "./components/CustomerImportDialog";
 import {
@@ -35,10 +30,9 @@ import {
 	parseCustomerWorkbook,
 } from "./customer.import";
 
-interface EditorState {
-	initial: CustomerInput;
-	editingId: number | null;
-}
+type CustomerAction =
+	| { mode: "create" }
+	| { mode: "detail" | "edit" | "delete"; customer: Customer };
 
 export function CustomersPage() {
 	const [data, setData] = useState<CustomerListResult | null>(null);
@@ -47,8 +41,7 @@ export function CustomersPage() {
 	const [page, setPage] = useState(1);
 	const [error, setError] = useState<string | null>(null);
 	const [notice, setNotice] = useState<string | null>(null);
-	const [editor, setEditor] = useState<EditorState | null>(null);
-	const [removing, setRemoving] = useState<Customer | null>(null);
+	const [action, setAction] = useState<CustomerAction | null>(null);
 	const [importing, setImporting] = useState<{
 		fileName: string;
 		preview: CustomerImportPreview;
@@ -92,10 +85,10 @@ export function CustomersPage() {
 	}, [searchInput]);
 
 	const save = async (input: CustomerInput) => {
-		if (editor?.editingId)
-			await customerRepository.update(editor.editingId, input);
+		if (action?.mode === "edit")
+			await customerRepository.update(action.customer.id, input);
 		else await customerRepository.create(input);
-		setEditor(null);
+		setAction(null);
 		await load();
 	};
 
@@ -153,9 +146,7 @@ export function CustomersPage() {
 					<button
 						type="button"
 						className="button primary"
-						onClick={() =>
-							setEditor({ initial: emptyCustomerInput(), editingId: null })
-						}
+						onClick={() => setAction({ mode: "create" })}
 					>
 						<Plus size={16} /> Thêm khách hàng
 					</button>
@@ -168,135 +159,127 @@ export function CustomersPage() {
 			{!data ? (
 				<LoadingState />
 			) : (
-				<>
-					<section
-						className="stat-overview customer-stat-overview"
-						aria-label="Tổng quan khách hàng"
-					>
-						<article>
-							<div className="stat-icon neutral">
-								<Building2 size={18} />
-							</div>
-							<span>Tổng khách hàng</span>
-							<strong>{data.count}</strong>
-						</article>
-						<article>
-							<div className="stat-icon success">
-								<Building2 size={18} />
-							</div>
-							<span>Nhà xe liên kết</span>
-							<strong>{data.carrierCount}</strong>
-						</article>
-						<article>
-							<div className="stat-icon warning">
-								<MapPinned size={18} />
-							</div>
-							<span>Địa chỉ giao hàng</span>
-							<strong>{data.addressCount}</strong>
-						</article>
-					</section>
-
-					<section className="panel customer-data-panel">
-						<div className="customer-toolbar">
-							<label className="customer-filter-field customer-search-field">
-								<span>Tìm khách hàng</span>
-								<div className="customer-filter-control">
-									<Search size={16} />
-									<input
-										value={searchInput}
-										placeholder="Nhập tên, mã khách hàng, nhà xe..."
-										onChange={(event) => setSearchInput(event.target.value)}
-									/>
-								</div>
-							</label>
-							<div className="customer-result-count">
-								<span>Kết quả</span>
-								<strong>{data.resultCount} khách hàng</strong>
-							</div>
+				<section className="panel catalog-panel">
+					<div className="catalog-toolbar customer-toolbar">
+						<label className="catalog-field" htmlFor="customer-search">
+							<span>Tìm khách hàng</span>
+						</label>
+						<div data-focus-frame className="catalog-search">
+							<Search size={16} />
+							<input
+								id="customer-search"
+								value={searchInput}
+								placeholder="Nhập tên, mã khách hàng, nhà xe..."
+								onChange={(event) => setSearchInput(event.target.value)}
+							/>
 						</div>
+						<span className="customer-result-count" aria-live="polite">
+							{data.resultCount} khách hàng
+						</span>
+					</div>
 
-						{data.items.length === 0 ? (
-							<EmptyState>
-								{search.trim()
-									? "Không tìm thấy khách hàng phù hợp."
-									: "Chưa có khách hàng nào. Bấm “Thêm khách hàng” để bắt đầu."}
-							</EmptyState>
-						) : (
-							<div className="table-scroll customer-table-wrap">
-								<table className="customer-table">
-									<thead>
-										<tr>
-											<th className="customer-order">STT</th>
-											<th className="customer-code">Mã khách hàng</th>
-											<th>Tên khách hàng</th>
-											<th>Nhà xe</th>
-											<th>Địa chỉ giao hàng</th>
-											<th className="customer-actions">Thao tác</th>
+					{data.items.length === 0 ? (
+						<EmptyState>
+							{search.trim()
+								? "Không tìm thấy khách hàng phù hợp."
+								: "Chưa có khách hàng nào. Bấm “Thêm khách hàng” để bắt đầu."}
+						</EmptyState>
+					) : (
+						<section
+							aria-label="Bảng khách hàng"
+							// biome-ignore lint/a11y/noNoninteractiveTabindex: đặt focus để cuộn bảng bằng phím mũi tên.
+							tabIndex={0}
+							className="table-scroll"
+						>
+							<table className="data-table customer-table">
+								<thead>
+									<tr>
+										<th scope="col" className="customer-order">
+											STT
+										</th>
+										<th scope="col" className="customer-code">
+											Mã khách hàng
+										</th>
+										<th scope="col">Tên khách hàng</th>
+										<th scope="col">Nhà xe</th>
+										<th scope="col">Địa chỉ giao hàng</th>
+										<th
+											scope="col"
+											className="customer-actions"
+											aria-label="Xem chi tiết"
+										/>
+									</tr>
+								</thead>
+								<tbody>
+									{data.items.map((customer, index) => (
+										<tr key={customer.id}>
+											<td className="customer-order">
+												{(data.page - 1) * data.pageSize + index + 1}
+											</td>
+											<td className="customer-code">
+												{customer.customerCode || "—"}
+											</td>
+											<td>
+												<strong>{customer.customerName}</strong>
+											</td>
+											<td>{customer.carrier || "—"}</td>
+											<td className="customer-address">
+												{customer.address || "—"}
+											</td>
+											<td className="customer-actions">
+												<button
+													type="button"
+													className="row-action"
+													title="Xem chi tiết"
+													aria-label={`Xem chi tiết ${customer.customerName}`}
+													onClick={() =>
+														setAction({ mode: "detail", customer })
+													}
+												>
+													<SlidersHorizontal size={16} />
+												</button>
+											</td>
 										</tr>
-									</thead>
-									<tbody>
-										{data.items.map((customer, index) => (
-											<tr key={customer.id}>
-												<td className="customer-order">
-													{(data.page - 1) * data.pageSize + index + 1}
-												</td>
-												<td className="customer-code">
-													{customer.customerCode || "—"}
-												</td>
-												<td className="customer-name">
-													<strong>{customer.customerName}</strong>
-												</td>
-												<td>{customer.carrier || "—"}</td>
-												<td className="customer-address">
-													{customer.address || "—"}
-												</td>
-												<td className="customer-actions">
-													<div className="inline-actions">
-														<button
-															type="button"
-															className="row-action"
-															title="Sửa khách hàng"
-															onClick={() =>
-																setEditor({
-																	initial: toCustomerInput(customer),
-																	editingId: customer.id,
-																})
-															}
-														>
-															<Pencil size={14} />
-														</button>
-														<button
-															type="button"
-															className="row-action is-danger"
-															title="Xóa khách hàng"
-															onClick={() => setRemoving(customer)}
-														>
-															<Trash2 size={14} />
-														</button>
-													</div>
-												</td>
-											</tr>
-										))}
-									</tbody>
-								</table>
-							</div>
-						)}
-						<Pagination
-							label="Phân trang khách hàng"
-							page={data.page}
-							pageCount={data.pageCount}
-							onPageChange={setPage}
-						/>
-					</section>
-				</>
+									))}
+								</tbody>
+							</table>
+						</section>
+					)}
+					<Pagination
+						label="Phân trang khách hàng"
+						page={data.page}
+						pageCount={data.pageCount}
+						range={{
+							total: data.resultCount,
+							size: data.pageSize,
+							itemLabel: "khách hàng",
+						}}
+						onPageChange={setPage}
+					/>
+				</section>
 			)}
 
-			{editor && (
+			{(action?.mode === "detail" || action?.mode === "delete") && (
+				<CustomerDetailDialog
+					customer={action.customer}
+					onClose={() => setAction(null)}
+					onEdit={() => setAction({ mode: "edit", customer: action.customer })}
+					onDelete={() =>
+						setAction({ mode: "delete", customer: action.customer })
+					}
+				/>
+			)}
+			{(action?.mode === "create" || action?.mode === "edit") && (
 				<CustomerDialog
-					initial={editor.initial}
-					editingId={editor.editingId}
+					customer={action.mode === "edit" ? action.customer : null}
 					onSave={save}
-					onClose={() => setEditor(null)}
+					onClose={() =>
+						setAction(
+							action.mode === "edit"
+								? { mode: "detail", customer: action.customer }
+								: null,
+						)
+					}
 				/>
 			)}
 			{importing && (
@@ -317,16 +300,18 @@ export function CustomersPage() {
 					}}
 				/>
 			)}
-			{removing && (
+			{action?.mode === "delete" && (
 				<ConfirmDialog
 					title="Xóa khách hàng"
-					message={`Xóa “${removing.customerName}” khỏi danh sách? Việc này không làm thay đổi các phiếu cước đã lập.`}
+					message={`Xóa “${action.customer.customerName}” khỏi danh sách? Việc này không làm thay đổi các phiếu cước đã lập.`}
 					onConfirm={async () => {
-						await customerRepository.remove(removing.id);
-						setRemoving(null);
+						await customerRepository.remove(action.customer.id);
+						setAction(null);
 						await load();
 					}}
-					onClose={() => setRemoving(null)}
+					onClose={() =>
+						setAction({ mode: "detail", customer: action.customer })
+					}
 				/>
 			)}
 		</>

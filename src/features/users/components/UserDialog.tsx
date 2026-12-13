@@ -1,6 +1,7 @@
-import { ChartColumn, Fuel, LayoutGrid, Receipt } from "lucide-react";
+import { Boxes, ClipboardPenLine, Fuel, LayoutGrid } from "lucide-react";
 import { useState } from "react";
 import type {
+	CreateUserInput,
 	GrantablePage,
 	ManagedUser,
 } from "../../../domain/users/user.model";
@@ -14,13 +15,7 @@ interface UserDialogProps {
 	/** null = tạo mới. */
 	user: ManagedUser | null;
 	grantable: GrantablePage[];
-	onSave: (input: {
-		username: string;
-		fullName: string;
-		password: string;
-		isAdmin: boolean;
-		pages: PageId[];
-	}) => Promise<void>;
+	onSave: (input: CreateUserInput) => Promise<void>;
 	onClose: () => void;
 }
 
@@ -34,13 +29,14 @@ export function UserDialog({
 	const [username, setUsername] = useState(user?.username ?? "");
 	const [fullName, setFullName] = useState(user?.fullName ?? "");
 	const [password, setPassword] = useState("");
+	const [confirmation, setConfirmation] = useState("");
 	const [isAdmin, setIsAdmin] = useState(user?.isAdmin ?? false);
 	const [pages, setPages] = useState<PageId[]>(user?.pages ?? []);
 	const pageIcons: Partial<Record<PageId, typeof LayoutGrid>> = {
 		dashboard: LayoutGrid,
-		entries: Receipt,
+		entries: ClipboardPenLine,
 		fuel: Fuel,
-		reports_employee: ChartColumn,
+		reports_employee: Boxes,
 	};
 
 	const toggle = (key: PageId) =>
@@ -60,6 +56,8 @@ export function UserDialog({
 				pages,
 			});
 			if (problem) throw new Error(problem);
+			if (password !== confirmation)
+				throw new Error("Xác nhận mật khẩu chưa khớp.");
 		} else if (!fullName.trim()) {
 			throw new Error("Vui lòng nhập họ tên.");
 		}
@@ -69,14 +67,13 @@ export function UserDialog({
 	return (
 		<Dialog
 			className="user-dialog"
-			title={isEdit ? `Sửa ${user?.fullName}` : "Thêm người dùng"}
-			subtitle="Tick những thẻ người này được phép mở"
+			title={isEdit ? "Sửa tài khoản" : "Thêm người dùng"}
 			confirmLabel={isEdit ? "Lưu thay đổi" : "Tạo tài khoản"}
 			onConfirm={confirm}
 			onClose={onClose}
 		>
 			<FieldGrid>
-				<Field label="Họ tên">
+				<Field label="Họ và tên *">
 					{(id) => (
 						<input
 							id={id}
@@ -87,69 +84,76 @@ export function UserDialog({
 					)}
 				</Field>
 				<Field
-					label="Tên đăng nhập"
-					hint={
-						isEdit
-							? "Không đổi được sau khi tạo"
-							: "Chữ thường, số, dấu chấm; 3–32 ký tự"
-					}
+					label="Tên đăng nhập *"
+					hint={isEdit ? "Không đổi được sau khi tạo" : undefined}
 				>
 					{(id) => (
 						<input
 							id={id}
 							type="text"
+							autoComplete="off"
+							autoCapitalize="none"
+							spellCheck={false}
 							value={username}
 							disabled={isEdit}
 							onChange={(event) => setUsername(event.target.value)}
 						/>
 					)}
 				</Field>
-			</FieldGrid>
-
-			{!isEdit && (
-				<Field
-					label="Mật khẩu"
-					hint="Tối thiểu 8 ký tự. Người dùng phải tự đổi ở lần đăng nhập đầu."
-				>
+				<Field label="Vai trò *">
 					{(id) => (
-						<input
+						<select
 							id={id}
-							type="password"
-							autoComplete="new-password"
-							value={password}
-							onChange={(event) => setPassword(event.target.value)}
-						/>
+							disabled={isEdit}
+							value={isAdmin ? "admin" : "employee"}
+							onChange={(event) => setIsAdmin(event.target.value === "admin")}
+						>
+							<option value="employee">Nhân viên</option>
+							<option value="admin">Quản trị viên</option>
+						</select>
 					)}
 				</Field>
-			)}
-
-			{!isEdit && (
-				<label className="user-admin-toggle">
-					<input
-						type="checkbox"
-						checked={isAdmin}
-						onChange={(event) => setIsAdmin(event.target.checked)}
-					/>
-					<span>
-						<strong>Tài khoản toàn quyền</strong>
-						<small>
-							Dành cho sếp hoặc quản trị viên: xem và quản lý toàn bộ dữ liệu.
-						</small>
-					</span>
-				</label>
-			)}
+				{!isEdit && (
+					<>
+						<Field
+							label="Mật khẩu tạm thời *"
+							hint="Ít nhất 8 ký tự. Cần đổi khi đăng nhập lần đầu."
+						>
+							{(id) => (
+								<input
+									id={id}
+									type="password"
+									autoComplete="new-password"
+									value={password}
+									onChange={(event) => setPassword(event.target.value)}
+								/>
+							)}
+						</Field>
+						<Field label="Xác nhận mật khẩu *">
+							{(id) => (
+								<input
+									id={id}
+									type="password"
+									autoComplete="new-password"
+									value={confirmation}
+									onChange={(event) => setConfirmation(event.target.value)}
+								/>
+							)}
+						</Field>
+					</>
+				)}
+			</FieldGrid>
 
 			{isAdmin ? (
 				<Alert tone="info">
-					Tài khoản này có toàn bộ quyền quản trị; không cần chọn từng thẻ.
+					Tài khoản quản trị có quyền truy cập toàn bộ các thẻ.
 				</Alert>
 			) : (
-				<div className="field user-access-field">
-					{/* biome-ignore lint/a11y/noLabelWithoutControl: nhãn cho cả nhóm ô tick bên dưới */}
-					<label>Thẻ được truy cập</label>
-					<span className="user-access-hint">
-						Chọn các màn hình nhân viên được phép sử dụng.
-					</span>
+				<fieldset className="user-access-field">
+					<legend>Thẻ được truy cập</legend>
+					<p className="user-access-hint">
+						Chọn các thẻ người dùng được phép mở.
+					</p>
 					<div className="page-picker user-page-picker">
 						{grantable.map((page) => {
 							const Icon = pageIcons[page.key];
@@ -159,23 +163,24 @@ export function UserDialog({
 									className={`page-option user-page-option${isSelected ? " is-selected" : ""}`}
 									key={page.key}
 								>
+									<span className="user-page-icon">
+										{Icon && <Icon size={16} aria-hidden="true" />}
+									</span>
+									<span className="user-page-copy">
+										<strong>{page.label}</strong>
+										<small>{page.description}</small>
+									</span>
 									<input
 										type="checkbox"
+										aria-label={page.label}
 										checked={isSelected}
 										onChange={() => toggle(page.key)}
 									/>
-									<span className="user-page-icon">
-										{Icon && <Icon size={18} />}
-									</span>
-									<div>
-										<strong>{page.label}</strong>
-										<span>{page.description}</span>
-									</div>
 								</label>
 							);
 						})}
 					</div>
-				</div>
+				</fieldset>
 			)}
 		</Dialog>
 	);

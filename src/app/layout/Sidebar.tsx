@@ -68,7 +68,8 @@ export function Sidebar({
 										className={`nav-item ${active ? "is-active" : ""}`}
 										key={item.id}
 										onClick={() => onChange(item.id)}
-										title={collapsed ? item.label : undefined}
+										title={item.label}
+										aria-label={item.label}
 										aria-current={active ? "page" : undefined}
 									>
 										<Icon size={18} strokeWidth={1.9} />

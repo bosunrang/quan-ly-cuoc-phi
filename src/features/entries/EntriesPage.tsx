@@ -1,4 +1,5 @@
 import {
+	ChevronDown,
 	MapPin,
 	Pencil,
 	Search,
@@ -30,6 +31,11 @@ import { Pagination } from "../../shared/ui/Pagination";
 import { EmptyState, LoadingState } from "../../shared/ui/Panel";
 import { StatusPill } from "../../shared/ui/StatusPill";
 import { EntryDialog } from "./components/EntryDialog";
+import {
+	EntryRate,
+	type RateVariance,
+	RateVarianceDrawer,
+} from "./components/EntryRate";
 
 interface EditorState {
 	initial: EntryInput;
@@ -54,7 +60,9 @@ export function EntriesPage() {
 	const [page, setPage] = useState(1);
 	const [error, setError] = useState<string | null>(null);
 	const [editor, setEditor] = useState<EditorState | null>(null);
+	const [variance, setVariance] = useState<RateVariance | null>(null);
 	const [removing, setRemoving] = useState<Entry | null>(null);
+	const [showFullTable, setShowFullTable] = useState(false);
 	const [draftEntryDate, setDraftEntryDate] = useState(initialEntryDate);
 	// Chỉ gọi máy chủ khi người dùng ngừng gõ; các bộ lọc khác áp dụng ngay.
 	const debouncedSearch = useDebouncedValue(filters.search ?? "", 250);
@@ -117,6 +125,8 @@ export function EntriesPage() {
 	if (!data)
 		return error ? <Alert tone="error">{error}</Alert> : <LoadingState />;
 	const isAdmin = data.scope === "all";
+	const canEditEntry = (entry: Entry) =>
+		isAdmin || entry.canEdit || entry.createdBy === options?.currentUserId;
 	const pageCount = Math.max(1, Math.ceil(data.count / ENTRY_PAGE_SIZE));
 	const selectedEmployee = options?.employees.find(
 		(employee) => employee.id === Number(filters.employeeId),
@@ -126,6 +136,51 @@ export function EntriesPage() {
 		: isAdmin
 			? "Theo dõi cước của tất cả nhân viên"
 			: "Phiếu bạn nhập và phiếu Admin nhập giúp";
+	const rows = data.items.map((entry) => {
+		// Hai cờ từ API có thể thiếu khi dùng với máy chủ cũ.
+		const isOwner = entry.createdBy === options?.currentUserId;
+		return {
+			entry,
+			canEdit: canEditEntry(entry),
+			canDelete: isAdmin || entry.canDelete || isOwner,
+		};
+	});
+	const openEditor = (entry: Entry) =>
+		setEditor({
+			initial: toEntryInput(entry),
+			editingId: entry.id,
+			employeeName: entry.employeeName,
+			standardTransportFee: entry.standardTransportFee,
+		});
+	const renderActions = (entry: Entry, canEdit: boolean, canDelete: boolean) =>
+		canEdit || canDelete ? (
+			<div className="entry-row-actions">
+				{canEdit && (
+					<button
+						type="button"
+						className="row-action"
+						title="Sửa phiếu"
+						aria-label="Sửa phiếu"
+						onClick={() => openEditor(entry)}
+					>
+						<Pencil size={14} />
+					</button>
+				)}
+				{canDelete && (
+					<button
+						type="button"
+						className="row-action is-danger"
+						title="Xóa phiếu"
+						aria-label="Xóa phiếu"
+						onClick={() => setRemoving(entry)}
+					>
+						<Trash2 size={14} />
+					</button>
+				)}
+			</div>
+		) : (
+			<StatusPill tone="neutral">Chỉ xem</StatusPill>
+		);
 	return (
 		<>
 			<section className="panel entry-intro">
@@ -146,7 +201,7 @@ export function EntriesPage() {
 					</button>
 					<button
 						type="button"
-						className="button"
+						className="button secondary"
 						onClick={() => openNewEntry("direct")}
 					>
 						<MapPin size={16} /> Giao trực tiếp
@@ -155,7 +210,7 @@ export function EntriesPage() {
 			</section>
 			{error && <Alert tone="error">{error}</Alert>}
 			<section
-				className="stat-overview entry-overview"
+				className="stat-overview stat-overview-compact entry-overview"
 				aria-label="Tổng quan chi phí"
 			>
 				<article>
@@ -163,7 +218,7 @@ export function EntriesPage() {
 						<Truck size={18} />
 					</div>
 					<span>Phiếu cước</span>
-					<strong>{data.count}</strong>
+					<strong>{formatMoney(data.count)}</strong>
 				</article>
 				<article>
 					<div className="stat-icon success">
@@ -182,11 +237,11 @@ export function EntriesPage() {
 					</strong>
 				</article>
 			</section>
-			<section className="panel entry-data-panel">
+			<section className="panel catalog-panel entry-data-panel">
 				<div className="entry-toolbar">
 					<label className="entry-search-field">
 						<span>Tìm phiếu</span>
-						<div>
+						<div data-focus-frame>
 							<Search size={16} />
 							<input
 								value={filters.search ?? ""}
@@ -215,7 +270,7 @@ export function EntriesPage() {
 							</select>
 						</label>
 					)}
-					<label className="entry-date-filter" htmlFor="entry-filter-from">
+					<label htmlFor="entry-filter-from">
 						<span>Từ ngày</span>
 						<DateInput
 							id="entry-filter-from"
@@ -224,7 +279,7 @@ export function EntriesPage() {
 							onChange={(from) => updateFilters({ from: from || undefined })}
 						/>
 					</label>
-					<label className="entry-date-filter" htmlFor="entry-filter-to">
+					<label htmlFor="entry-filter-to">
 						<span>Đến ngày</span>
 						<DateInput
 							id="entry-filter-to"
@@ -240,161 +295,201 @@ export function EntriesPage() {
 					</EmptyState>
 				) : (
 					<>
-						<div className="table-scroll large-table entry-list-table-wrap">
-							<table
-								className={`entry-list-table${isAdmin ? " is-admin" : ""}`}
+						<div className="entry-mobile-table-toggle">
+							<button
+								type="button"
+								className="button secondary"
+								aria-pressed={showFullTable}
+								onClick={() => setShowFullTable((current) => !current)}
 							>
+								Bảng đầy đủ
+							</button>
+							{showFullTable && <span>Vuốt ngang để xem thêm cột.</span>}
+						</div>
+						<div className="entry-mobile-results" hidden={showFullTable}>
+							{rows.map(({ entry, canEdit, canDelete }) => (
+								<details className="entry-mobile-card" key={entry.id}>
+									<summary>
+										<span className="entry-mobile-summary-copy">
+											<strong>{entry.customer}</strong>
+											<span>{formatDate(entry.entryDate)}</span>
+										</span>
+										<strong>
+											<span className="visually-hidden">Tổng chi phí</span>
+											{formatMoney(entry.totalFee)} đ
+										</strong>
+										<ChevronDown size={16} aria-hidden="true" />
+									</summary>
+									<div className="entry-mobile-detail">
+										<dl>
+											{isAdmin && (
+												<>
+													<dt>Nhân viên</dt>
+													<dd>{entry.employeeName || "Chưa gán"}</dd>
+												</>
+											)}
+											<dt>Giao hàng</dt>
+											<dd>
+												{entry.deliveryMethod === "direct"
+													? "Giao trực tiếp"
+													: entry.carrier || "—"}
+											</dd>
+											<dt>Cước phí</dt>
+											<dd className="entry-money">
+												<EntryRate
+													entry={entry}
+													withCurrency
+													onView={setVariance}
+												/>
+											</dd>
+											<dt>Phí vào cổng</dt>
+											<dd className="entry-money">
+												{formatMoney(entry.gateFee)} đ
+											</dd>
+											{entry.ticketFee > 0 && (
+												<>
+													<dt>Phí vé</dt>
+													<dd className="entry-money">
+														{formatMoney(entry.ticketFee)} đ
+													</dd>
+												</>
+											)}
+											{entry.otherFee > 0 && (
+												<>
+													<dt>{entry.otherFeeName || "Chi phí khác"}</dt>
+													<dd className="entry-money">
+														{formatMoney(entry.otherFee)} đ
+													</dd>
+												</>
+											)}
+											{entry.spec && (
+												<>
+													<dt>Quy cách</dt>
+													<dd>{entry.spec}</dd>
+												</>
+											)}
+											{entry.billStatus && (
+												<>
+													<dt>Bill</dt>
+													<dd>{entry.billStatus}</dd>
+												</>
+											)}
+											{entry.note && (
+												<>
+													<dt>Sản phẩm</dt>
+													<dd>{entry.note}</dd>
+												</>
+											)}
+											{entry.generalNote && (
+												<>
+													<dt>Ghi chú</dt>
+													<dd>{entry.generalNote}</dd>
+												</>
+											)}
+										</dl>
+										{renderActions(entry, canEdit, canDelete)}
+									</div>
+								</details>
+							))}
+						</div>
+						<section
+							className={`table-scroll entry-list-table-wrap${showFullTable ? " is-mobile-visible" : ""}`}
+							aria-label="Bảng phiếu cước"
+							// biome-ignore lint/a11y/noNoninteractiveTabindex: đặt focus để cuộn bảng bằng phím mũi tên.
+							tabIndex={0}
+						>
+							<table className="data-table entry-list-table">
 								<thead>
 									<tr>
-										<th>Ngày gửi</th>
-										{isAdmin && <th>Nhân viên</th>}
-										{isAdmin ? (
-											<>
-												<th>Nhà xe</th>
-												<th>Tên khách hàng</th>
-											</>
-										) : (
-											<>
-												<th>Tên khách hàng</th>
-												<th>Nhà xe</th>
-											</>
+										<th className="entry-col-date" scope="col">
+											Ngày gửi
+										</th>
+										{isAdmin && (
+											<th
+												className="entry-col-employee entry-center"
+												scope="col"
+											>
+												Nhân viên
+											</th>
 										)}
-										<th className="entry-note-heading">Sản phẩm</th>
-										<th>Quy cách</th>
-										<th>Bill</th>
-										<th>Cước phí</th>
-										<th>Phí vào cổng</th>
-										<th className="entry-note-heading">Ghi chú</th>
-										<th>Thao tác</th>
+										<th className="entry-col-carrier entry-center" scope="col">
+											Nhà xe
+										</th>
+										<th className="entry-col-customer" scope="col">
+											Tên khách hàng
+										</th>
+										<th className="entry-col-product" scope="col">
+											Sản phẩm
+										</th>
+										<th className="entry-col-short entry-center" scope="col">
+											Quy cách
+										</th>
+										<th className="entry-col-fee entry-center" scope="col">
+											Cước phí
+										</th>
+										<th className="entry-col-fee entry-center" scope="col">
+											Phí vào cổng
+										</th>
+										<th className="entry-col-short entry-center" scope="col">
+											Bill
+										</th>
+										<th className="entry-col-note" scope="col">
+											Ghi chú
+										</th>
+										<th className="entry-col-actions entry-center" scope="col">
+											Thao tác
+										</th>
 									</tr>
 								</thead>
 								<tbody>
-									{data.items.map((entry) => {
-										const standardTransportFee =
-											entry.standardTransportFee == null
-												? null
-												: entry.standardTransportFee * (entry.quantity ?? 1);
-										const rateDifference =
-											standardTransportFee == null
-												? null
-												: entry.transportFee - standardTransportFee;
-										const rateTone =
-											rateDifference == null || rateDifference === 0
-												? ""
-												: rateDifference > 0
-													? " is-over-rate"
-													: " is-under-rate";
-										// Admin luôn được quản lý mọi phiếu. Hai cờ từ API chỉ
-										// quyết định quyền của nhân viên và có thể thiếu ở backend cũ.
-										const isOwnEntry =
-											entry.createdBy === options?.currentUserId;
-										const canEdit = isAdmin || entry.canEdit || isOwnEntry;
-										const canDelete = isAdmin || entry.canDelete || isOwnEntry;
-										return (
-											<tr key={entry.id}>
-												<td>{formatDate(entry.entryDate)}</td>
-												{isAdmin && <td>{entry.employeeName || "Chưa gán"}</td>}
-												{isAdmin ? (
-													<>
-														<td>
-															{entry.deliveryMethod === "direct" ? (
-																<span title="Giao trực tiếp">—</span>
-															) : (
-																entry.carrier
-															)}
-														</td>
-														<td>
-															<strong>{entry.customer}</strong>
-														</td>
-													</>
+									{rows.map(({ entry, canEdit, canDelete }) => (
+										<tr key={entry.id}>
+											<td>{formatDate(entry.entryDate)}</td>
+											{isAdmin && (
+												<td className="entry-center">
+													{entry.employeeName || "Chưa gán"}
+												</td>
+											)}
+											<td className="entry-center">
+												{entry.deliveryMethod === "direct"
+													? "Giao trực tiếp"
+													: entry.carrier || "—"}
+											</td>
+											<td>
+												<strong>{entry.customer}</strong>
+											</td>
+											<td>{entry.note || "—"}</td>
+											<td className="entry-center">{entry.spec || "—"}</td>
+											<td className="entry-center entry-money">
+												<EntryRate entry={entry} onView={setVariance} />
+											</td>
+											<td className="entry-center entry-money">
+												{entry.gateFee ? formatMoney(entry.gateFee) : "—"}
+											</td>
+											<td className="entry-center">
+												{entry.billStatus ? (
+													<StatusPill
+														tone={
+															entry.billStatus === "Có bill"
+																? "success"
+																: "warning"
+														}
+													>
+														{entry.billStatus}
+													</StatusPill>
 												) : (
-													<>
-														<td>
-															<strong>{entry.customer}</strong>
-														</td>
-														<td>
-															{entry.deliveryMethod === "direct" ? (
-																<span title="Giao trực tiếp">—</span>
-															) : (
-																entry.carrier
-															)}
-														</td>
-													</>
+													"—"
 												)}
-												<td className="entry-note-cell">{entry.note || "—"}</td>
-												<td>{entry.spec || "—"}</td>
-												<td>
-													{entry.billStatus ? (
-														<StatusPill
-															tone={
-																entry.billStatus === "Có bill"
-																	? "success"
-																	: "warning"
-															}
-														>
-															{entry.billStatus}
-														</StatusPill>
-													) : (
-														"—"
-													)}
-												</td>
-												<td className={`entry-money${rateTone}`}>
-													{entry.transportFee === 0
-														? "—"
-														: formatMoney(entry.transportFee)}
-												</td>
-												<td className="entry-money">
-													{entry.gateFee ? formatMoney(entry.gateFee) : "—"}
-												</td>
-												<td className="entry-note-cell">
-													{entry.generalNote || "—"}
-												</td>
-												<td>
-													{canEdit || canDelete ? (
-														<div className="entry-row-actions">
-															{canEdit && (
-																<button
-																	type="button"
-																	className="row-action"
-																	title="Sửa phiếu"
-																	aria-label="Sửa phiếu"
-																	onClick={() =>
-																		setEditor({
-																			initial: toEntryInput(entry),
-																			editingId: entry.id,
-																			employeeName: entry.employeeName,
-																			standardTransportFee:
-																				entry.standardTransportFee,
-																		})
-																	}
-																>
-																	<Pencil size={14} />
-																</button>
-															)}
-															{canDelete && (
-																<button
-																	type="button"
-																	className="row-action is-danger"
-																	title="Xóa phiếu"
-																	aria-label="Xóa phiếu"
-																	onClick={() => setRemoving(entry)}
-																>
-																	<Trash2 size={14} />
-																</button>
-															)}
-														</div>
-													) : (
-														<span className="entry-readonly-label">
-															Chỉ xem
-														</span>
-													)}
-												</td>
-											</tr>
-										);
-									})}
+											</td>
+											<td>{entry.generalNote || "—"}</td>
+											<td className="entry-center">
+												{renderActions(entry, canEdit, canDelete)}
+											</td>
+										</tr>
+									))}
 								</tbody>
 							</table>
-						</div>
+						</section>
 						<Pagination
 							label="Phân trang phiếu cước"
 							page={page}
@@ -404,6 +499,27 @@ export function EntriesPage() {
 					</>
 				)}
 			</section>
+			{variance && (
+				<RateVarianceDrawer
+					variance={variance}
+					canEdit={canEditEntry(variance.entry)}
+					onSave={async (note) => {
+						try {
+							const saved = await entryRepository.updateVarianceNote(
+								variance.entry,
+								note,
+							);
+							setVariance({
+								...variance,
+								entry: { ...variance.entry, ...saved },
+							});
+						} finally {
+							await load();
+						}
+					}}
+					onClose={() => setVariance(null)}
+				/>
+			)}
 			{editor && (
 				<EntryDialog
 					initial={editor.initial}

@@ -134,7 +134,7 @@ export function EmployeesPage() {
 				<div className="employee-toolbar">
 					<label>
 						<span>Tìm nhân viên</span>
-						<div>
+						<div data-focus-frame>
 							<Search size={16} />
 							<input
 								value={searchInput}
@@ -150,16 +150,21 @@ export function EmployeesPage() {
 						Chưa có nhân viên nào. Bấm “Thêm nhân viên” để bắt đầu.
 					</EmptyState>
 				) : (
-					<div className="table-scroll">
-						<table className="employee-table">
+					<section
+						aria-label="Bảng nhân viên"
+						// biome-ignore lint/a11y/noNoninteractiveTabindex: đặt focus để cuộn bảng bằng phím mũi tên.
+						tabIndex={0}
+						className="table-scroll"
+					>
+						<table className="data-table employee-table">
 							<thead>
 								<tr>
-									<th>STT</th>
-									<th>Họ tên</th>
-									<th>Địa chỉ</th>
-									<th>Tài khoản liên kết</th>
-									<th>Trạng thái</th>
-									<th>Thao tác</th>
+									<th scope="col">STT</th>
+									<th scope="col">Họ tên</th>
+									<th scope="col">Địa chỉ</th>
+									<th scope="col">Tài khoản liên kết</th>
+									<th scope="col">Trạng thái</th>
+									<th scope="col">Thao tác</th>
 								</tr>
 							</thead>
 							<tbody>
@@ -215,7 +220,7 @@ export function EmployeesPage() {
 								))}
 							</tbody>
 						</table>
-					</div>
+					</section>
 				)}
 			</section>
 			{editor && (

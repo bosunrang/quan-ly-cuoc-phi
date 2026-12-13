@@ -13,9 +13,6 @@ import { pageConfig } from "./pageConfig";
 
 // Mỗi màn hình là một chunk riêng: lần mở đầu chỉ tải màn đăng nhập, còn bộ
 // đọc Excel và các trang nặng chỉ tải khi người dùng mở đúng thẻ đó.
-const AuditPage = lazy(() =>
-	import("../features/audit/AuditPage").then((m) => ({ default: m.AuditPage })),
-);
 const CarriersPage = lazy(() =>
 	import("../features/carriers/CarriersPage").then((m) => ({
 		default: m.CarriersPage,
@@ -46,11 +43,6 @@ const FuelPage = lazy(() =>
 );
 const MisaPage = lazy(() =>
 	import("../features/misa/MisaPage").then((m) => ({ default: m.MisaPage })),
-);
-const FuelPriceReportPage = lazy(() =>
-	import("../features/reports/FuelPriceReportPage").then((m) => ({
-		default: m.FuelPriceReportPage,
-	})),
 );
 const ReportsPage = lazy(() =>
 	import("../features/reports/ReportsPage").then((m) => ({
@@ -140,12 +132,19 @@ export function App() {
 				return <ReportsPage section="employee" />;
 			case "reports_carrier":
 				return <ReportsPage section="carrier" />;
-			case "reports_fuel_price":
-				return <FuelPriceReportPage />;
 			case "users":
-				return <UsersPage currentUser={profile.user} />;
-			case "audit":
-				return <AuditPage isAdmin={profile.user.isAdmin} />;
+				return (
+					<UsersPage
+						currentUser={profile.user}
+						onRenameSelf={(fullName) =>
+							setProfile((current) =>
+								current
+									? { ...current, user: { ...current.user, fullName } }
+									: null,
+							)
+						}
+					/>
+				);
 			case "settings":
 				return (
 					<SettingsPage
@@ -188,6 +187,13 @@ export function App() {
 					title={meta?.title ?? "Quản lý cước phí"}
 					subtitle={meta?.subtitle ?? ""}
 					user={profile.user}
+					onAvatarChange={(avatarDataUrl) =>
+						setProfile((current) =>
+							current?.user.id === profile.user.id
+								? { ...current, user: { ...current.user, avatarDataUrl } }
+								: current,
+						)
+					}
 					onMenuClick={() => setMobileNavOpen((current) => !current)}
 					menuOpen={mobileNavOpen}
 					onLogout={async () => {

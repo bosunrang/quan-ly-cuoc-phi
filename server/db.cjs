@@ -4,7 +4,7 @@ const { DatabaseSync } = require('node:sqlite');
 const { mkdirSync } = require('node:fs');
 const { dirname } = require('node:path');
 
-const SCHEMA_VERSION = 46;
+const SCHEMA_VERSION = 47;
 
 /** Chuẩn hóa tiếng Việt để tìm kiếm không phân biệt dấu, hoa/thường và Đ/đ. */
 function normalizeSearchText(value) {
@@ -865,6 +865,15 @@ function migrate(db) {
       ALTER TABLE fuel_record_legs ADD COLUMN to_carrier_id INTEGER
         REFERENCES carriers(id) ON DELETE SET NULL;
     `);
+    }
+
+    if (current < 47) {
+      db.exec(`
+        CREATE TABLE user_avatars (
+          user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+          png BLOB NOT NULL
+        );
+      `);
     }
 
     db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);

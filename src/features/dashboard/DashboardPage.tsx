@@ -11,11 +11,15 @@ import type {
 	DashboardFilters,
 } from "../../domain/dashboard/dashboard.model";
 import { dashboardRepository } from "../../domain/dashboard/dashboard.repository";
-import { formatDate, formatMoney, todayIso } from "../../shared/lib/format";
+import {
+	formatDate,
+	formatMoney,
+	formatPercent,
+	todayIso,
+} from "../../shared/lib/format";
 import { Alert } from "../../shared/ui/Alert";
 import { DateInput } from "../../shared/ui/DateInput/DateInput";
 import { EmptyState, LoadingState, PanelHeader } from "../../shared/ui/Panel";
-import "./dashboard.css";
 
 const parts = [
 	["transport", "Cước vận chuyển", "transport"],
@@ -114,7 +118,11 @@ export function DashboardPage() {
 		amount: data.summary[key],
 		share: (data.summary[key] / costTotal) * 100,
 	}));
-	const costGradient = `conic-gradient(var(--chart-transport) 0 ${costShares[0].share}%, var(--chart-gate) ${costShares[0].share}% ${costShares[0].share + costShares[1].share}%, var(--chart-other) ${costShares[0].share + costShares[1].share}% ${costShares[0].share + costShares[1].share + costShares[2].share}%, var(--chart-fuel) ${costShares[0].share + costShares[1].share + costShares[2].share}% 100%)`;
+	// Chưa có chi phí: vòng trống, không tô kín màu của mục cuối (tiền xăng).
+	const hasCost = costShares.some((item) => item.amount > 0);
+	const costGradient = !hasCost
+		? "var(--surface-muted)"
+		: `conic-gradient(var(--chart-transport) 0 ${costShares[0].share}%, var(--chart-gate) ${costShares[0].share}% ${costShares[0].share + costShares[1].share}%, var(--chart-other) ${costShares[0].share + costShares[1].share}% ${costShares[0].share + costShares[1].share + costShares[2].share}%, var(--chart-fuel) ${costShares[0].share + costShares[1].share + costShares[2].share}% 100%)`;
 	return (
 		<div className="dashboard-page">
 			<section className="panel dashboard-intro">
@@ -168,31 +176,84 @@ export function DashboardPage() {
 				</div>
 			</section>
 			{error && <Alert tone="error">{error}</Alert>}
-			<section className="stat-overview dashboard-stats">
+			<section className="stat-overview">
 				<Stat
 					icon={<Truck size={18} />}
 					label="Tổng thanh toán"
 					value={`${formatMoney(data.summary.total)} đ`}
-					note="Cước, phí cổng, chi phí khác và tiền xăng"
 				/>
 				<Stat
 					icon={<ReceiptText size={18} />}
 					label="Phiếu cước"
 					value={String(data.summary.entries)}
-					note="Trong khoảng ngày đã chọn"
 				/>
 				<Stat
 					icon={<Fuel size={18} />}
 					label="Tiền xăng"
 					value={`${formatMoney(data.summary.fuel)} đ`}
-					note="Đã lưu kỳ tính xăng"
 				/>
 				<Stat
 					icon={<WalletCards size={18} />}
 					label="Chênh lệch cước"
 					value={`${formatMoney(data.summary.varianceAmount)} đ`}
-					note={`${data.summary.varianceEntries} phiếu khác bảng giá nhà xe`}
 				/>
+			</section>
+			<section className="dashboard-grid">
+				<section className="panel dashboard-panel">
+					<PanelHeader
+						title="Chi phí theo ngày"
+						description="Cước vận chuyển, phí vào cổng, chi phí khác và tiền xăng."
+					/>
+					{data.daily.length ? (
+						<div className="dash-daily">
+							{data.daily.map((item) => (
+								<div key={item.day}>
+									<span
+										className="dash-day-track"
+										title={`${formatMoney(item.total)} đ`}
+									>
+										<span
+											style={{
+												height: `${Math.max((item.total / maxDaily) * 100, 3)}%`,
+											}}
+										>
+											<Bar {...item} />
+										</span>
+									</span>
+									<small>{formatDate(item.day).slice(0, 5)}</small>
+								</div>
+							))}
+						</div>
+					) : (
+						<EmptyState>Chưa có chi phí trong kỳ.</EmptyState>
+					)}
+				</section>
+				<section className="panel dashboard-panel dash-cost-panel">
+					<PanelHeader
+						title="Cơ cấu tổng chi phí"
+						description="Tỷ trọng cước vận chuyển, phí cổng, chi phí khác và tiền xăng."
+					/>
+					<div className="dash-cost-overview">
+						<div className="dash-donut" style={{ background: costGradient }}>
+							<div>
+								<small>Tổng chi phí</small>
+								<strong>{formatMoney(data.summary.total)} đ</strong>
+							</div>
+						</div>
+						<div className="dash-costs">
+							{costShares.map((item) => (
+								<div key={item.key}>
+									<span>
+										<i className={item.tone} />
+										{item.label}
+									</span>
+									<small>{formatPercent(item.share)}</small>
+									<b>{formatMoney(item.amount)} đ</b>
+								</div>
+							))}
+						</div>
+					</div>
+				</section>
 			</section>
 			<section className="panel dashboard-panel dash-variance">
 				<PanelHeader
@@ -241,61 +302,6 @@ export function DashboardPage() {
 					<EmptyState>Chưa có chênh lệch cước trong kỳ.</EmptyState>
 				)}
 			</section>
-			<section className="dashboard-grid">
-				<section className="panel dashboard-panel">
-					<PanelHeader
-						title="Chi phí theo ngày"
-						description="Cước vận chuyển, phí vào cổng, chi phí khác và tiền xăng."
-					/>
-					{data.daily.length ? (
-						<div className="dash-daily">
-							{data.daily.map((item) => (
-								<div key={item.day}>
-									<b>{formatMoney(item.total)}</b>
-									<span className="dash-day-track">
-										<span
-											style={{
-												height: `${Math.max((item.total / maxDaily) * 100, 3)}%`,
-											}}
-										>
-											<Bar {...item} />
-										</span>
-									</span>
-									<small>{formatDate(item.day).slice(0, 5)}</small>
-								</div>
-							))}
-						</div>
-					) : (
-						<EmptyState>Chưa có chi phí trong kỳ.</EmptyState>
-					)}
-				</section>
-				<section className="panel dashboard-panel dash-cost-panel">
-					<PanelHeader
-						title="Cơ cấu tổng chi phí"
-						description="Tỷ trọng cước vận chuyển, phí cổng, chi phí khác và tiền xăng."
-					/>
-					<div className="dash-cost-overview">
-						<div className="dash-donut" style={{ background: costGradient }}>
-							<div>
-								<small>Tổng chi phí</small>
-								<strong>{formatMoney(data.summary.total)} đ</strong>
-							</div>
-						</div>
-						<div className="dash-costs">
-							{costShares.map((item) => (
-								<div key={item.key}>
-									<span>
-										<i className={item.tone} />
-										{item.label}
-									</span>
-									<small>{item.share.toFixed(1)}%</small>
-									<b>{formatMoney(item.amount)} đ</b>
-								</div>
-							))}
-						</div>
-					</div>
-				</section>
-			</section>
 		</div>
 	);
 }
@@ -303,19 +309,16 @@ function Stat({
 	icon,
 	label,
 	value,
-	note,
 }: {
 	icon: ReactNode;
 	label: string;
 	value: string;
-	note: string;
 }) {
 	return (
 		<article>
 			<span className="stat-icon success">{icon}</span>
 			<span>{label}</span>
 			<strong>{value}</strong>
-			<small>{note}</small>
 		</article>
 	);
 }

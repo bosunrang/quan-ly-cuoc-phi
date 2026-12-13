@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -11,25 +11,93 @@ const components = readFileSync(
 	"utf8",
 );
 
-describe("hệ thống giao diện đồng bộ Marketing App", () => {
-	it("giữ nguyên thang cỡ chữ toàn ứng dụng", () => {
+function resolveToken(name: string): string {
+	const value = new RegExp(`--${name}:\\s*([^;]+);`).exec(tokens)?.[1]?.trim();
+	if (!value) throw new Error(`Thiếu token ${name}`);
+	const alias = /^var\(--([\w-]+)\)$/.exec(value)?.[1];
+	return alias ? resolveToken(alias) : value;
+}
+
+function luminance(color: string): number {
+	if (color.length === 4) color = color.replace(/[\da-f]/gi, "$&$&");
+	const channels = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(color);
+	if (!channels) throw new Error(`Mã màu không hợp lệ: ${color}`);
+	return channels
+		.slice(1)
+		.map((channel) => Number.parseInt(channel, 16) / 255)
+		.map((value) =>
+			value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4,
+		)
+		.reduce(
+			(sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index],
+			0,
+		);
+}
+
+describe("hệ thống giao diện dùng chung", () => {
+	it("CSS màn nhập cước lấy màu và chữ từ token", () => {
+		const folder = resolve("src/features/entries");
+		const files = readdirSync(folder).filter((file) => file.endsWith(".css"));
+		expect(files.length).toBeGreaterThan(0);
+		for (const file of files) {
+			const css = readFileSync(resolve(folder, file), "utf8").replace(
+				/\/\*[\s\S]*?\*\//g,
+				"",
+			);
+			expect(css, file).not.toMatch(
+				/#[\da-f]{3,8}\b|\b(?:rgb|hsl)a?\(|!important/i,
+			);
+			expect(css, file).not.toMatch(/\bfont-(?:size|weight):\s*\d/i);
+		}
+	});
+
+	it("giữ cỡ chữ theo vai trò và tôn trọng cỡ chữ gốc", () => {
 		const sizes = {
-			overline: "10.5px",
-			caption: "12px",
-			meta: "13px",
-			"body-sm": "13.5px",
-			body: "14px",
-			subhead: "14.5px",
-			"heading-sm": "16px",
-			"dialog-title": "18px",
-			"heading-lg": "24px",
-			"page-title": "26px",
-			kpi: "30px",
+			overline: 10.5,
+			"nav-section": 11,
+			caption: 12,
+			note: 13,
+			table: 13.5,
+			"body-sm": 13.5,
+			subhead: 14.5,
+			"field-label": 13.5,
+			"input-value": 14,
+			button: 14,
+			"heading-sm": 16,
+			"dialog-title": 18,
+			"page-title": 24,
+			kpi: 30,
 		};
 
 		for (const [name, size] of Object.entries(sizes)) {
-			expect(tokens).toContain(`--type-${name}:${size};`);
+			const value = resolveToken(`type-${name}`);
+			expect(value).toMatch(/rem$/);
+			expect(Number.parseFloat(value) * 16).toBe(size);
 		}
+	});
+
+	it("giữ bảng màu tiêu đề, focus và hover của Hợp đồng", () => {
+		expect(resolveToken("ink")).toBe("#14242e");
+		expect(resolveToken("muted")).toBe("#566a77");
+		expect(resolveToken("focus-color")).toBe("#0b747d");
+		expect(resolveToken("focus-border-soft")).toBe("#97c8c6");
+		expect(resolveToken("line-hover")).toBe("#68aeab");
+		expect(resolveToken("table-row-hover")).toBe("#fbfcfd");
+	});
+
+	it.each([
+		["on-accent", "teal", 4.5],
+		["teal", "table-row-hover", 4.5],
+		["table-head-text", "table-head-bg", 4.5],
+		["text-faint", "table-row-bg", 4.5],
+		["scrollbar-thumb", "scrollbar-track", 3],
+		["sidebar-scroll", "sidebar", 3],
+	])("giữ độ tương phản của %s trên %s", (foreground, background, minimum) => {
+		const a = luminance(resolveToken(foreground));
+		const b = luminance(resolveToken(background));
+		expect(
+			(Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05),
+		).toBeGreaterThanOrEqual(minimum);
 	});
 
 	it.each(["success", "warning", "info", "neutral", "danger"])(

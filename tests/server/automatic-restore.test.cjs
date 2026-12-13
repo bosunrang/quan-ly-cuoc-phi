@@ -94,9 +94,11 @@ test('khôi phục bản sao lưu tự động, có bản chụp an toàn để 
   assert.equal(undo.status, 200);
   assert.deepEqual(await customerNames(), ['Khách Cũ', 'Khách Mới']);
 
-  const audit = await call('GET', '/api/audit?limit=5', { token: adminToken });
-  assert.equal(audit.data.items[0].action, 'settings.automatic_backup_restore');
-  assert.equal(audit.data.items[0].detail.fileName, safety.fileName);
+  const audit = app.db
+    .prepare('SELECT action, detail FROM audit_log ORDER BY id DESC LIMIT 1')
+    .get();
+  assert.equal(audit.action, 'settings.automatic_backup_restore');
+  assert.equal(JSON.parse(audit.detail).fileName, safety.fileName);
 });
 
 test('chỉ nhận đúng tên file trong danh sách, không nhận đường dẫn', async () => {

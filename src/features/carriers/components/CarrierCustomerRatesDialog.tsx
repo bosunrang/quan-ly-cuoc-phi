@@ -105,15 +105,22 @@ export function CarrierCustomerRatesDialog({
 	};
 
 	const total = form.transportFee + form.gateFee;
+	const original = editing ? toInput(editing) : emptyCarrierCustomerRateInput();
 	return (
 		<>
 			<Dialog
 				title="Bảng cước đơn vị"
+				hasUnsavedChanges={
+					form.spec !== original.spec ||
+					form.isDefault !== original.isDefault ||
+					form.transportFee !== original.transportFee ||
+					form.gateFee !== original.gateFee
+				}
 				subtitle={`Thiết lập quy cách và chi phí khi gửi qua ${carrier.name}`}
 				confirmLabel={editing ? "Cập nhật mức cước" : "Lưu quy cách"}
 				onConfirm={save}
 				onClose={onClose}
-				className="carrier-rates-dialog"
+				className="dialog-drawer carrier-rates-dialog"
 			>
 				<section className="carrier-rate-context">
 					<span>
@@ -141,15 +148,26 @@ export function CarrierCustomerRatesDialog({
 					{loading ? (
 						<p className="carrier-rate-empty">Đang tải bảng cước…</p>
 					) : rates.length ? (
-						<div className="table-scroll">
-							<table>
+						<section
+							aria-label="Bảng cước khách hàng"
+							// biome-ignore lint/a11y/noNoninteractiveTabindex: đặt focus để cuộn bảng bằng phím mũi tên.
+							tabIndex={0}
+							className="table-scroll"
+						>
+							<table className="data-table">
 								<thead>
 									<tr>
-										<th>Quy cách</th>
-										<th className="rate-center">Cước vận chuyển</th>
-										<th className="rate-center">Phí vào cổng</th>
-										<th className="numeric">Tổng chuẩn</th>
-										<th aria-label="Thao tác" />
+										<th scope="col">Quy cách</th>
+										<th scope="col" className="table-number">
+											Cước vận chuyển
+										</th>
+										<th scope="col" className="table-number">
+											Phí vào cổng
+										</th>
+										<th scope="col" className="table-number">
+											Tổng chuẩn
+										</th>
+										<th scope="col" aria-label="Thao tác" />
 									</tr>
 								</thead>
 								<tbody>
@@ -158,13 +176,13 @@ export function CarrierCustomerRatesDialog({
 											<td>
 												<strong>{rate.spec}</strong>
 											</td>
-											<td className="rate-center">
+											<td className="table-number">
 												{formatMoney(rate.transportFee)} đ
 											</td>
-											<td className="rate-center">
+											<td className="table-number">
 												{formatMoney(rate.gateFee)} đ
 											</td>
-											<td className="numeric strong-number">
+											<td className="table-number strong-number">
 												{formatMoney(rate.transportFee + rate.gateFee)} đ
 											</td>
 											<td>
@@ -193,7 +211,7 @@ export function CarrierCustomerRatesDialog({
 									))}
 								</tbody>
 							</table>
-						</div>
+						</section>
 					) : (
 						<p className="carrier-rate-empty">
 							Chưa có quy cách nào. Thêm dòng đầu tiên ở phần bên dưới.

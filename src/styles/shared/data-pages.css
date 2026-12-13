@@ -1,13 +1,230 @@
-.data-panel { overflow: hidden; }
+.data-panel {
+  overflow: hidden;
+}
 
-.large-table { min-height: 300px; max-height: calc(100vh - 292px); }
-.large-table table { font-size: var(--type-body-sm); }
-.large-table th { position: sticky; top: 0; z-index: 1; padding-top: 10px; padding-bottom: 10px; }
-.large-table td { padding-top: 12px; padding-bottom: 12px; }
+/* Mọi bảng giao diện dùng data-table. Chiều cao ô là mức tối thiểu,
+   cho phép nội dung dài và cỡ chữ do người dùng chọn làm hàng giãn ra. */
+.table-scroll {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.table-scroll .data-table {
+  --header-height: var(--table-header-height);
+  --row-height: var(--table-row-height);
+  --head-padding-y: var(--table-head-padding-y);
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  background: var(--table-row-bg);
+  font-size: var(--type-table);
+  line-height: var(--line-compact);
+}
+.data-table.is-compact {
+  --header-height: var(--table-header-height-compact);
+  --row-height: var(--table-row-height-compact);
+  --head-padding-y: var(--table-head-padding-y-compact);
+  --table-cell-padding-y: var(--table-cell-padding-y-compact);
+}
+.data-table.is-editable {
+  --row-height: var(--table-row-height-input);
+}
+.table-scroll .data-table th {
+  height: var(--header-height);
+  padding: var(--head-padding-y) var(--table-cell-padding-x);
+  color: var(--table-head-text);
+  background: var(--table-head-bg);
+  border-bottom: var(--border-width) solid var(--line);
+  text-align: left;
+  font-size: var(--type-table);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+.data-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: var(--table-sticky-level);
+}
+.table-scroll .data-table td {
+  height: var(--row-height);
+  padding: var(--table-cell-padding-y) var(--table-cell-padding-x);
+  border-bottom: var(--border-width) solid var(--table-row-divider);
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+.data-table :where(td) {
+  color: var(--text-body);
+}
+.table-scroll .data-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.data-table :where(td strong) {
+  display: block;
+  color: var(--ink);
+}
+.table-scroll .data-table tfoot th {
+  background: var(--table-footer-bg);
+}
+.table-scroll .data-table tbody tr:hover td {
+  background: var(--table-row-hover);
+}
+.table-scroll .data-table tbody tr[aria-selected="true"] td {
+  background: var(--table-row-selected);
+}
+.table-scroll .data-table .table-number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.table-scroll .data-table .strong-number {
+  color: var(--text-strong);
+  font-weight: var(--weight-bold);
+}
+.cell-meta {
+  display: block;
+  color: var(--text-faint);
+  margin-top: var(--space-half);
+}
 
-.row-action { width: 29px; height: 29px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--muted); display: grid; place-items: center; cursor: pointer; }
-.row-action:hover { background: var(--surface-accent-hover); color: var(--teal); }
-.row-action.is-danger { border-color: var(--danger-border-soft); color: var(--danger-action); }
-.row-action.is-danger:hover { background: var(--status-danger-bg); border-color: var(--status-danger-border); color: var(--status-danger-text); }
+.row-action {
+  width: var(--control-height-sm);
+  height: var(--control-height-sm);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-icon);
+  background: var(--panel);
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: var(--transition-control);
+  padding: 0;
+}
+.row-action:hover:not(:disabled) {
+  background: var(--surface-accent-hover);
+  color: var(--teal);
+}
+.row-action.is-danger {
+  border-color: var(--danger-border-soft);
+  color: var(--danger-action);
+}
+.row-action.is-danger:hover {
+  background: var(--status-danger-bg);
+  border-color: var(--status-danger-border);
+  color: var(--status-danger-text);
+}
 
-.empty-state { display: grid; min-height: 160px; padding: 24px 20px; place-items: center; color: var(--muted); font-size: var(--type-body-sm); text-align: center; }
+.empty-state {
+  display: grid;
+  min-height: 160px;
+  padding: var(--space-5) var(--space-panel);
+  place-items: center;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* Khung bảng dùng chung cho Khách hàng, MISA, Nhập chi phí và Cước chênh lệch. */
+.catalog-panel {
+  overflow: hidden;
+}
+.catalog-toolbar {
+  min-height: var(--filter-toolbar-height);
+  padding: var(--space-control) var(--space-3) var(--space-3);
+  border-bottom: var(--border-width) solid var(--line);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-control);
+}
+.catalog-toolbar:has(select) {
+  grid-template-columns: minmax(0, 1fr) 240px auto;
+}
+.catalog-field {
+  min-width: 0;
+  display: grid;
+  gap: var(--space-label);
+  color: var(--text-subtle);
+  font-size: var(--type-field-label);
+  font-weight: var(--weight-semibold);
+  line-height: var(--line-compact);
+}
+.catalog-field > span {
+  padding-left: var(--space-half);
+}
+.catalog-field > select {
+  width: 100%;
+}
+.catalog-search {
+  min-width: 0;
+  height: var(--control-height);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.catalog-search svg {
+  flex: none;
+}
+.catalog-search input {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+}
+.catalog-search:focus-within svg {
+  color: var(--teal);
+}
+.catalog-count {
+  justify-self: end;
+  min-width: 120px;
+  display: grid;
+  gap: var(--space-1);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.catalog-count > span {
+  padding-left: var(--space-half);
+  font-size: var(--type-caption);
+  font-weight: var(--weight-semibold);
+}
+.catalog-count strong {
+  height: var(--control-height);
+  padding: 0 var(--space-3);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--panel);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  font-size: var(--type-body-sm);
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 761px) {
+  .page-stack:has(> .catalog-panel) {
+    height: 100%;
+  }
+  .page-stack:has(> .catalog-panel) > :not(.catalog-panel) {
+    flex-shrink: 0;
+  }
+  .catalog-panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 300px;
+  }
+  .catalog-panel > :not(.table-scroll) {
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 760px) {
+  .catalog-panel > .table-scroll {
+    max-height: max(300px, 65dvh);
+  }
+  .catalog-toolbar,
+  .catalog-toolbar:has(select) {
+    grid-template-columns: 1fr;
+  }
+  .catalog-count {
+    justify-self: start;
+  }
+}

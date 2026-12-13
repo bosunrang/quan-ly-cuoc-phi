@@ -5,6 +5,15 @@ const money = new Intl.NumberFormat("vi-VN");
 /** 385000 -> "385.000" */
 export const formatMoney = (value: number): string => money.format(value ?? 0);
 
+const percent = new Intl.NumberFormat("vi-VN", {
+	minimumFractionDigits: 1,
+	maximumFractionDigits: 1,
+});
+
+/** 12.5 -> "12,5%" (dấu phẩy thập phân theo cách viết tiếng Việt) */
+export const formatPercent = (value: number): string =>
+	`${percent.format(Number.isFinite(value) ? value : 0)}%`;
+
 /** "2026-08-29" -> "29/08/2026" */
 export const formatDate = (iso: string): string =>
 	iso ? iso.slice(0, 10).split("-").reverse().join("/") : "";

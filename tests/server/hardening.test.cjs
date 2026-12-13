@@ -234,19 +234,6 @@ test('Tổng quan của nhân viên gồm cả phiếu Admin nhập hộ cho h�
   assert.equal(dashboard.data.summary.transport, 250000);
 });
 
-test('tìm nhật ký trên máy chủ theo nhãn tiếng Việt và nội dung chi tiết', async () => {
-  const byLabel = await call('GET', `/api/audit?q=${encodeURIComponent('xoa khach hang')}`, {
-    token: adminToken,
-  });
-  assert.equal(byLabel.status, 200);
-  const byDetail = await call('GET', `/api/audit?q=${encodeURIComponent('Hàng cồng kềnh')}`, {
-    token: adminToken,
-  });
-  assert.equal(byDetail.status, 200);
-  assert.ok(byDetail.data.items.some((row) => row.action === 'entry.create'));
-  assert.equal(byDetail.data.total, byDetail.data.items.length);
-});
-
 test('khôi phục backup dựng lại chỉ mục tìm kiếm MISA và giữ trigger cho lần nhập sau', async () => {
   const misaRow = (sourceKey, customerName) => ({
     documentDate: '2026-08-01',
@@ -621,30 +608,10 @@ test('báo cáo chênh lệch nhà xe phân trang, số liệu tổng hợp tín
   // Xuất Excel vẫn đủ mọi dòng, không bị giới hạn theo trang.
   const exported = await call('GET', `/api/reports/carrier-variance/export?${range}`, { token });
   assert.equal(exported.status, 200);
-  const audit = await call('GET', '/api/audit?limit=1', { token });
-  assert.equal(audit.data.items[0].detail.rows, 60);
-});
-
-test('tìm nhật ký theo tên người dùng có dấu câu, và từ khóa toàn dấu câu không khớp mọi dòng', async () => {
-  const login = await call('POST', '/api/login', {
-    body: { username: 'admin', password: 'MatKhauAdmin456' },
-  });
-  const token = login.data.token;
-  const me = await call('GET', '/api/me', { token });
-  await call('PATCH', `/api/users/${me.data.user.id}`, {
-    token,
-    body: { fullName: 'Lê Thị B. (Kho)' },
-  });
-  const created = await call('POST', '/api/employees', {
-    token,
-    body: { fullName: 'Nhân viên tìm nhật ký', address: '', isActive: true },
-  });
-  assert.equal(created.status, 200);
-
-  const byName = await call('GET', `/api/audit?q=${encodeURIComponent('Thị B. (Kho)')}`, { token });
-  assert.ok(byName.data.items.some((row) => row.action === 'employee.create'));
-
-  const total = (await call('GET', '/api/audit', { token })).data.total;
-  const punctuation = await call('GET', `/api/audit?q=${encodeURIComponent('!!!')}`, { token });
-  assert.ok(punctuation.data.total < total);
+  const audit = app.db
+    .prepare(
+      "SELECT detail FROM audit_log WHERE action = 'report.carrier_variance.export' ORDER BY id DESC LIMIT 1",
+    )
+    .get();
+  assert.equal(JSON.parse(audit.detail).rows, 60);
 });

@@ -9,15 +9,14 @@ export type PageId =
 	| "fuel"
 	| "reports_employee"
 	| "reports_carrier"
-	| "reports_fuel_price"
 	| "users"
-	| "audit"
 	| "settings";
 
 export interface CurrentUser {
 	id: number;
 	username: string;
 	fullName: string;
+	avatarDataUrl?: string | null;
 	isAdmin: boolean;
 	mustChangePassword: boolean;
 }

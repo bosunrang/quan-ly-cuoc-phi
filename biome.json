@@ -4,6 +4,9 @@
     "includes": [
       "src/**/*.ts",
       "src/**/*.tsx",
+      "src/**/*.css",
+      "electron/**/*.css",
+      "tests/**/*.tsx",
       "tests/**/*.ts",
       "tests/**/*.cjs",
       "server/**/*.cjs",
@@ -13,6 +16,7 @@
       "vitest.config.ts"
     ]
   },
+  "css": { "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 } },
   "linter": {
     "enabled": true,
     "rules": {
@@ -27,6 +31,14 @@
     }
   },
   "overrides": [
+    {
+      "includes": ["src/**/*.css", "electron/**/*.css"],
+      "linter": { "rules": { "style": { "noDescendingSpecificity": "info" } } }
+    },
+    {
+      "includes": ["src/styles/foundation/base.css"],
+      "linter": { "rules": { "complexity": { "noImportantStyles": "info" } } }
+    },
     {
       "includes": ["server/**", "electron/**", "tools/**", "tests/**/*.cjs"],
       "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },

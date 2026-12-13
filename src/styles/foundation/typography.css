@@ -1,51 +1,225 @@
-/* Quy tắc typography theo vai trò — giữ nhất quán với QC Lab. */
-body{font-size:var(--type-body);line-height:var(--line-body)}
+/* Quy tắc typography theo vai trò — giữ nhất quán với Hợp đồng. */
+body {
+  font-size: var(--type-body);
+  line-height: var(--line-body);
+}
 
 /* Điều hướng và nhận diện */
-.brand-copy strong{font-size:var(--type-heading-sm);line-height:var(--line-heading)}
-.brand-copy span,.sidebar-footer strong{font-size:var(--type-caption);line-height:var(--line-compact)}
-.sidebar-footer span{font-size:var(--type-overline);line-height:var(--line-compact)}
-.nav-group-label{font-size:var(--type-nav-section);line-height:var(--line-compact)}
-.nav-item{font-size:var(--type-subhead);line-height:var(--line-compact)}
+.brand-copy strong {
+  font-size: var(--type-heading-sm);
+  line-height: var(--line-heading);
+}
+.brand-copy span,
+.sidebar-footer strong {
+  font-size: var(--type-caption);
+  line-height: var(--line-compact);
+}
+.sidebar-footer span {
+  font-size: var(--type-overline);
+  line-height: var(--line-compact);
+}
+.nav-group-label {
+  font-size: var(--type-nav-section);
+  font-weight: var(--weight-semibold);
+  line-height: var(--line-compact);
+}
+.nav-item {
+  font-size: var(--type-subhead);
+  line-height: var(--line-compact);
+}
 
 /* Header ứng dụng */
-.topbar h1{font-size:var(--type-page-title);line-height:var(--line-display)}
-.topbar p{font-size:var(--type-body-sm);line-height:var(--line-compact)}
-.profile-copy strong{font-size:var(--type-meta);line-height:var(--line-compact)}
-.profile-copy span{font-size:var(--type-overline);line-height:var(--line-compact)}
+.topbar h1 {
+  font-size: var(--type-page-title);
+  line-height: var(--line-heading);
+  font-weight: var(--weight-bold);
+}
+.topbar p {
+  font-size: var(--type-body-sm);
+  line-height: var(--line-body);
+}
+.profile-copy strong {
+  font-size: var(--type-body-sm);
+  line-height: var(--line-compact);
+  font-weight: var(--weight-bold);
+}
+.profile-copy span {
+  font-size: var(--type-note);
+  line-height: var(--line-compact);
+  font-weight: var(--weight-normal);
+}
 
 /* Nút và thao tác */
-.button{font-size:var(--type-meta);line-height:var(--line-compact)}
+.button {
+  font-size: var(--type-button);
+  font-weight: var(--weight-bold);
+  line-height: var(--line-compact);
+}
 
-/* Tiêu đề và nội dung trang */
-
-/* Thẻ giới thiệu đầu trang: nhấn rõ tiêu đề, mô tả vẫn gọn và dễ đọc. */
-.dashboard-intro h2,.entry-intro h2,.employee-intro h2,.reports-intro h2,.customer-import-copy h2,.audit-intro .panel-header h3,.user-intro .panel-header h3{font-size:var(--type-heading-sm);line-height:var(--line-heading)}
-.dashboard-intro p,.entry-intro p,.employee-intro p,.reports-intro p,.customer-import-copy p,.audit-intro .panel-header p,.user-intro .panel-header p{font-size:var(--type-meta);line-height:var(--line-compact)}
-
-/* Panel, biểu đồ và khối dữ liệu */
-.panel-header h3{font-size:16px;line-height:var(--line-heading)}
-.panel-header p{font-size:var(--type-caption);line-height:var(--line-compact)}
+/* Tiêu đề và mô tả khối nội dung. */
+:is(
+  .dashboard-intro,
+  .entry-intro,
+  .employee-intro,
+  .reports-intro,
+  .customer-import-copy,
+  .misa-import-copy
+) h2,
+.panel-header h3,
+.carrier-panel-head h2,
+.fuel-section-head .fuel-section-title strong {
+  font-size: var(--type-heading-sm);
+  font-weight: var(--weight-bold);
+  line-height: var(--line-heading);
+  letter-spacing: var(--tracking-heading);
+  color: var(--ink);
+}
+:is(
+    .dashboard-intro,
+    .entry-intro,
+    .employee-intro,
+    .reports-intro,
+    .customer-import-copy,
+    .misa-import-copy
+  )
+  h2 {
+  margin: 0;
+}
+:is(
+    .dashboard-intro,
+    .entry-intro,
+    .employee-intro,
+    .reports-intro,
+    .customer-import-copy,
+    .misa-import-copy
+  )
+  p,
+.panel-header p,
+.fuel-section-head .fuel-section-title > div > span {
+  font-size: var(--type-note);
+  line-height: var(--line-body);
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+}
 
 /* Bảng dữ liệu */
-.table-scroll table,.large-table table{font-size:var(--type-body-sm);line-height:var(--line-compact)}
-.table-scroll th{font-size:var(--type-body-sm);line-height:var(--line-compact)}
-.table-scroll td strong{font-size:var(--type-body-sm);line-height:var(--line-compact)}
-.cell-meta{font-size:var(--type-caption);line-height:var(--line-compact)}
-.empty-state{font-size:var(--type-body-sm);line-height:var(--line-body)}
+.table-scroll table {
+  font-size: var(--type-table);
+  line-height: var(--line-compact);
+}
+.table-scroll th {
+  font-size: var(--type-table);
+  font-weight: var(--weight-bold);
+  line-height: var(--line-compact);
+}
+.table-scroll td strong {
+  font-size: var(--type-table);
+  line-height: var(--line-compact);
+  font-weight: var(--weight-bold);
+}
+.cell-meta {
+  font-size: var(--type-caption);
+  line-height: var(--line-compact);
+}
+.empty-state {
+  font-size: var(--type-body);
+  line-height: var(--line-body);
+}
 
 /* Biểu mẫu, hộp thoại và đăng nhập — riêng của app cước phí. */
-.field>label{font-size:var(--type-caption);line-height:var(--line-compact)}
-.field input,.field select,.field textarea{font-size:var(--type-meta);line-height:var(--line-compact)}
-.field-hint{font-size:var(--type-caption);line-height:var(--line-compact)}
-.page-option strong{font-size:var(--type-caption);line-height:var(--line-compact)}
-.page-option span{font-size:var(--type-caption);line-height:var(--line-compact)}
-.dialog-header h3{font-size:var(--type-subhead);line-height:var(--line-heading)}
-.dialog-header p{font-size:var(--type-caption);line-height:var(--line-compact)}
-.confirm-message{font-size:var(--type-meta);line-height:var(--line-body)}
-.form-alert{font-size:var(--type-caption);line-height:var(--line-compact)}
-.login-brand .brand-copy strong{font-size:var(--type-heading-sm);line-height:var(--line-heading)}
-.login-brand .brand-copy span{font-size:var(--type-caption);line-height:var(--line-compact)}
-.login-field label{font-size:var(--type-caption);line-height:var(--line-compact)}
-.login-field input{font-size:var(--type-meta);line-height:var(--line-compact)}
-.login-hint{font-size:var(--type-caption);line-height:var(--line-compact)}
+.field > label,
+.entry-toolbar label,
+:is(.report-form, .report-variance-filters) .field {
+  color: var(--text-subtle);
+  font-size: var(--type-field-label);
+  font-weight: var(--weight-semibold);
+  line-height: var(--line-compact);
+}
+.field input,
+.field select,
+.field textarea,
+.datebox input.date-text,
+.entry-toolbar input,
+.entry-toolbar select {
+  font-size: var(--type-input-value);
+  font-weight: var(--weight-normal);
+  line-height: var(--line-compact);
+}
+.field-hint,
+.field-error {
+  font-size: var(--type-note);
+  line-height: var(--line-compact);
+}
+.page-option strong,
+.page-option span {
+  font-size: var(--type-caption);
+  line-height: var(--line-compact);
+}
+.dialog-header h3 {
+  font-size: var(--type-dialog-title);
+  font-weight: var(--weight-bold);
+  line-height: var(--line-heading);
+}
+.dialog-header p {
+  font-size: var(--type-note);
+  line-height: var(--line-body);
+}
+.confirm-message {
+  font-size: var(--type-body);
+  line-height: var(--line-body);
+  font-weight: var(--weight-semibold);
+}
+.form-alert {
+  font-size: var(--type-body);
+  line-height: var(--line-compact);
+}
+.login-brand .brand-copy strong {
+  font-size: var(--type-heading-sm);
+  line-height: var(--line-heading);
+}
+.login-brand .brand-copy span {
+  font-size: var(--type-caption);
+  line-height: var(--line-compact);
+}
+.login-field label {
+  font-size: var(--type-field-label);
+  line-height: var(--line-compact);
+}
+.login-field input {
+  font-size: var(--type-input-value);
+  line-height: var(--line-compact);
+}
+.login-hint {
+  font-size: var(--type-caption);
+  line-height: var(--line-compact);
+}
+
+[data-focus-frame]:not(.datebox) > input,
+.carrier-rate-inputs input,
+.fuel-extra-cost input {
+  font-size: var(--type-input-value);
+  font-weight: var(--weight-normal);
+  line-height: var(--line-compact);
+}
+
+@media (max-width: 640px) {
+  :is(
+      .field,
+      .login-field,
+      .entry-toolbar,
+      .fuel-period-fields,
+      .fuel-route,
+      .fuel-price-fields,
+      .fuel-consumption-fields,
+      .carrier-rate-inputs,
+      .dashboard-filters,
+      .report-form,
+      .report-variance-filters
+    )
+    :is(input, select, textarea),
+  [data-focus-frame] > input.date-text,
+  [data-focus-frame]:not(.datebox) > input,
+  select {
+    font-size: var(--type-input-touch);
+  }
+}

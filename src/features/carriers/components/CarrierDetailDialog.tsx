@@ -23,7 +23,7 @@ export function CarrierDetailDialog({
 			confirmLabel="Đóng"
 			onConfirm={async () => onClose()}
 			onClose={onClose}
-			className="carrier-detail-dialog"
+			className="dialog-drawer carrier-detail-dialog"
 			footer={
 				<>
 					<button type="button" className="button danger" onClick={onDelete}>

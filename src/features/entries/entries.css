@@ -1,296 +1,301 @@
 .entry-dialog {
-	width: min(900px, 100%);
-	scrollbar-gutter: stable;
+  width: min(900px, 100%);
 }
 
 .entry-dialog .entry-shipping-fields {
-	grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 
 .entry-shipping-fields > .field:nth-child(-n + 2) {
-	grid-column: span 2;
+  grid-column: span 2;
 }
 
 .entry-dialog .entry-fee-fields {
-	grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .entry-direct-spec-field {
-	width: min(280px, 100%);
+  width: min(280px, 100%);
 }
 
 .entry-dialog .field textarea.entry-product-textarea {
-	min-height: 36px;
-	overflow-y: hidden;
-	resize: none;
-}
-
-.entry-date-field .datebox input.date-text {
-	text-align: left;
+  min-height: var(--control-height);
+  overflow-y: hidden;
+  resize: none;
 }
 
 .entry-customer-picker {
-	position: relative;
-	display: flex;
-	align-items: center;
-	border: 1px solid var(--line-strong);
-	border-radius: 7px;
-	background: var(--panel);
-	transition: border-color .15s ease, box-shadow .15s ease;
-}
-
-.entry-customer-picker:focus-within {
-	border-color: var(--focus-border);
-	box-shadow: none;
+  position: relative;
+  display: flex;
+  align-items: center;
+  border: var(--border-width) solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--panel);
+  transition: border-color var(--motion-fast) ease;
+  height: var(--control-height);
 }
 
 .entry-customer-picker > input {
-	border: 0;
-	border-radius: inherit;
-	box-shadow: none;
-	outline: 0;
+  border: 0;
+  border-radius: inherit;
+  box-shadow: none;
+  height: 100%;
 }
 
 .entry-misa-orders {
-	overflow: hidden;
-	border: 1px solid var(--status-info-border);
-	border-radius: 8px;
-	background: var(--status-info-bg);
+  /* Khi hiện lý do chênh lệch, để thân phiếu cuộn thay vì ép mất các đơn. */
+  flex-shrink: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  border: var(--border-width) solid var(--status-info-border);
+  border-radius: var(--radius);
+  background: var(--status-info-bg);
 }
 
 .entry-misa-orders header {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	padding: 9px 11px;
-	color: var(--status-info-text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-control);
+  color: var(--status-info-text);
 }
 
 .entry-misa-orders header div {
-	display: grid;
-	gap: 2px;
+  display: grid;
+  gap: var(--space-half);
 }
 
 .entry-misa-orders strong {
-	font-size: var(--type-body-sm);
+  font-size: var(--type-body-sm);
 }
 
 .entry-misa-orders header span,
 .entry-misa-orders p {
-	font-size: var(--type-caption);
+  font-size: var(--type-caption);
 }
 
 .entry-misa-orders > div {
-	display: grid;
-	gap: 5px;
-	padding: 0 8px 8px;
+  display: grid;
+  grid-auto-rows: max-content;
+  max-height: min(35dvh, var(--location-menu-height));
+  overflow-y: auto;
+  gap: var(--space-1);
+  padding: 0 var(--space-2) var(--space-2);
 }
 
 .entry-misa-orders button {
-	display: grid;
-	grid-template-columns: 85px minmax(0, 1fr);
-	gap: 8px;
-	align-items: start;
-	padding: 8px;
-	border: 1px solid var(--status-info-border);
-	border-radius: 6px;
-	background: var(--panel);
-	color: var(--text-body);
-	font: inherit;
-	text-align: left;
-	cursor: pointer;
+  display: grid;
+  grid-template-columns: 85px minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: start;
+  padding: var(--space-2);
+  border: var(--border-width) solid var(--status-info-border);
+  border-radius: var(--radius-icon);
+  background: var(--panel);
+  color: var(--text-body);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
 .entry-misa-orders button:hover:not(:disabled) {
-	border-color: var(--teal-border);
-	background: var(--surface-accent-faint);
+  border-color: var(--teal-border);
+  background: var(--surface-accent-faint);
 }
 
 .entry-misa-orders button:disabled {
-	border-color: var(--line);
-	background: var(--surface-muted);
-	color: var(--muted);
-	cursor: not-allowed;
+  border-color: var(--line);
+  background: var(--surface-muted);
+  color: var(--muted);
+  cursor: not-allowed;
 }
 
 .entry-misa-orders button:disabled strong {
-	color: var(--muted);
+  color: var(--muted);
 }
 
 .entry-misa-orders button strong {
-	color: var(--teal);
-	font-size: var(--type-caption);
+  color: var(--teal);
+  font-size: var(--type-caption);
 }
 
 .entry-misa-orders button span {
-	overflow: hidden;
-	font-size: var(--type-caption);
-	text-overflow: ellipsis;
-	white-space: nowrap;
+  overflow: hidden;
+  font-size: var(--type-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .entry-misa-orders p {
-	margin: 0;
-	padding: 0 11px 11px;
-	color: var(--status-info-text);
+  margin: 0;
+  padding: 0 var(--space-control) var(--space-control);
+  color: var(--status-info-text);
+}
+
+.entry-rate-standard,
+.entry-rate-warning {
+  width: fit-content;
+  max-width: 100%;
+  padding: var(--space-2) var(--space-control);
+  border-radius: var(--radius-control);
+  font-size: var(--type-meta);
 }
 
 .entry-rate-standard {
-	padding: 9px 11px;
-	border: 1px solid var(--status-success-border);
-	border-radius: 7px;
-	background: var(--status-success-bg);
-	color: var(--status-success-text);
-	font-size: var(--type-meta);
+  border: var(--border-width) solid var(--status-success-border);
+  background: var(--status-success-bg);
+  color: var(--status-success-text);
 }
 
 .entry-save-rate-toggle {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	min-height: 32px;
-	color: var(--text-body);
-	font: var(--type-body-sm) var(--sans);
-	cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height-sm);
+  color: var(--text-body);
+  font: inherit;
+  font-size: var(--type-table);
+  cursor: pointer;
 }
 
 .entry-save-rate-toggle input {
-	width: 16px;
-	height: 16px;
-	margin: 0;
-	accent-color: var(--teal);
-	cursor: pointer;
+  width: var(--checkbox-size);
+  height: var(--checkbox-size);
+  margin: 0;
+  accent-color: var(--teal);
+  cursor: pointer;
 }
 
 .entry-save-rate-toggle:has(input:disabled) {
-	color: var(--muted);
-	cursor: not-allowed;
+  color: var(--muted);
+  cursor: not-allowed;
 }
 
 .entry-save-rate-toggle input:disabled {
-	cursor: not-allowed;
+  cursor: not-allowed;
 }
 
 .entry-rate-warning {
-	display: flex;
-	gap: 8px;
-	align-items: flex-start;
-	padding: 9px 11px;
-	border: 1px solid var(--status-warning-border);
-	border-radius: 7px;
-	background: var(--status-warning-bg);
-	color: var(--status-warning-text);
-	font-size: var(--type-meta);
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  border: var(--border-width) solid var(--status-warning-border);
+  background: var(--status-warning-bg);
+  color: var(--status-warning-text);
 }
 
 .entry-rate-warning svg {
-	flex: none;
-	margin-top: 1px;
+  flex: none;
+  margin-top: var(--space-half);
 }
 
 /* Nhân viên thường tạo phiếu trên điện thoại. Ưu tiên thao tác một tay khi
    màn hình ở chế độ dọc, nhưng không thay đổi bố cục màn hình lớn. */
 @media (max-width: 640px) {
-	.entry-dialog {
-		width: 100%;
-		max-height: calc(100dvh - 40px);
-		border-radius: 12px;
-	}
+  .entry-dialog {
+    width: 100%;
+  }
 
-	.entry-dialog .dialog-header {
-		padding: 12px 14px;
-	}
+  .entry-dialog .dialog-header {
+    padding: var(--space-3) var(--space-dense);
+  }
 
-	.entry-dialog .dialog-header h3 {
-		font-size: var(--type-subhead);
-	}
+  .entry-dialog .dialog-header .icon-button {
+    width: var(--control-height-touch);
+    height: var(--control-height-touch);
+  }
 
-	.entry-dialog .dialog-body {
-		gap: 12px;
-		padding: 14px;
-	}
+  .entry-dialog .dialog-body {
+    gap: var(--space-3);
+    padding: var(--space-dense);
+  }
 
-	.entry-dialog .field-grid {
-		grid-template-columns: minmax(0, 1fr);
-		gap: 12px;
-	}
+  .entry-dialog .field-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
 
-	.entry-shipping-fields > .field:nth-child(-n + 2) {
-		grid-column: auto;
-	}
+  .entry-shipping-fields > .field:nth-child(-n + 2) {
+    grid-column: auto;
+  }
 
-	.entry-dialog .field input,
-	.entry-dialog .field select,
-	.entry-dialog .entry-customer-picker > input {
-		height: 44px;
-		font-size: 16px;
-	}
+  .entry-dialog .field input,
+  .entry-dialog .entry-customer-picker,
+  .entry-dialog .field .datebox {
+    height: var(--control-height-touch);
+  }
 
-	.entry-dialog .field textarea {
-		min-height: 88px;
-		font-size: 16px;
-	}
+  .entry-dialog .entry-customer-picker > input,
+  .entry-dialog .field .datebox input.date-text {
+    height: 100%;
+  }
 
-	.entry-misa-orders header {
-		align-items: flex-start;
-		gap: 8px;
-		padding: 10px;
-	}
+  .entry-dialog .field textarea {
+    min-height: var(--textarea-min-height-touch);
+  }
 
-	.entry-misa-orders button {
-		grid-template-columns: minmax(0, 1fr);
-		gap: 3px;
-		min-height: 48px;
-		padding: 10px;
-	}
+  .entry-misa-orders header {
+    align-items: flex-start;
+    gap: var(--space-2);
+    padding: var(--space-control);
+  }
 
-	.entry-misa-orders button span {
-		overflow: visible;
-		white-space: normal;
-		text-overflow: clip;
-		line-height: 1.4;
-	}
+  .entry-misa-orders button {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-half);
+    min-height: var(--option-height);
+    padding: var(--space-control);
+  }
 
-	.entry-rate-standard,
-	.entry-rate-warning {
-		padding: 10px;
-		font-size: var(--type-body-sm);
-		line-height: 1.45;
-	}
+  .entry-misa-orders button span {
+    overflow: visible;
+    white-space: normal;
+    text-overflow: clip;
+    line-height: var(--line-snug);
+  }
 
-	.entry-save-rate-toggle {
-		min-height: 44px;
-		padding: 5px 0;
-	}
+  .entry-rate-standard,
+  .entry-rate-warning {
+    padding: var(--space-control);
+    font-size: var(--type-body-sm);
+    line-height: var(--line-snug);
+  }
 
-	.entry-save-rate-toggle input {
-		width: 20px;
-		height: 20px;
-	}
+  .entry-save-rate-toggle {
+    min-height: var(--control-height-touch);
+    padding: var(--space-1) 0;
+  }
 
-	.entry-dialog .dialog-footer {
-		position: sticky;
-		bottom: 0;
-		z-index: 2;
-		flex-wrap: wrap;
-		align-items: stretch;
-		padding: 10px 14px;
-		box-shadow: 0 -6px 12px rgb(17 45 67 / 6%);
-	}
+  .entry-save-rate-toggle input {
+    width: var(--checkbox-size-touch);
+    height: var(--checkbox-size-touch);
+  }
 
-	.entry-dialog .dialog-footer-start,
-	.entry-dialog .dialog-footer-actions {
-		width: 100%;
-		margin: 0;
-	}
+  .entry-dialog .dialog-footer {
+    flex-wrap: wrap;
+    align-items: stretch;
+    padding: var(--space-control) var(--space-dense);
+  }
 
-	.entry-dialog .dialog-footer-actions {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
+  .entry-dialog .dialog-footer-start,
+  .entry-dialog .dialog-footer-actions {
+    width: 100%;
+    margin: 0;
+  }
 
-	.entry-dialog .dialog-footer .button {
-		min-height: 44px;
-		justify-content: center;
-	}
+  .entry-dialog .dialog-footer-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .entry-dialog .dialog-footer .button {
+    min-height: var(--control-height-touch);
+    justify-content: center;
+  }
+}
+.entry-misa-orders .entry-misa-products {
+  grid-column: 1 / -1;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
 }

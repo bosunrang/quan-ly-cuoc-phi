@@ -9,7 +9,6 @@ const { badRequest, isIsoDate } = require('../http.cjs');
 
 const EMPLOYEE_PAGE = 'reports_employee';
 const CARRIER_PAGE = 'reports_carrier';
-const FUEL_PRICE_PAGE = 'reports_fuel_price';
 const number = (value) => Number(value || 0);
 // Excel vẫn lưu số 0 để tính toán, nhưng hiển thị cước miễn phí bằng dấu gạch.
 const FREIGHT_MONEY_FORMAT = '#,##0;-#,##0;"-"';
@@ -98,128 +97,6 @@ function reportCatalog(db, employeeId = null) {
     .all(employeeId);
   return {
     employees: employees.map((item) => ({ id: Number(item.id), fullName: item.full_name })),
-  };
-}
-
-function fuelHistoryFilters(query) {
-  const from = String(query.from ?? '').trim();
-  const to = String(query.to ?? '').trim();
-  if (!isIsoDate(from) || !isIsoDate(to) || from > to) {
-    throw badRequest('Vui lòng chọn khoảng ngày hợp lệ.');
-  }
-  const fuelType = String(query.fuelType ?? '')
-    .trim()
-    .slice(0, 100);
-  const employeeId = String(query.employeeId ?? '').trim();
-  if (employeeId && (!Number.isInteger(Number(employeeId)) || Number(employeeId) < 1)) {
-    throw badRequest('Nhân viên không hợp lệ.');
-  }
-  const pagination = String(query.pagination ?? '1') !== '0';
-  const limit = Number(query.limit ?? 20);
-  const offset = Number(query.offset ?? 0);
-  if (
-    pagination &&
-    (!Number.isInteger(limit) ||
-      limit < 1 ||
-      limit > 100 ||
-      !Number.isInteger(offset) ||
-      offset < 0)
-  ) {
-    throw badRequest('Phân trang không hợp lệ.');
-  }
-  return {
-    from,
-    to,
-    fuelType,
-    employeeId: employeeId ? Number(employeeId) : null,
-    limit: pagination ? limit : null,
-    offset: pagination ? offset : 0,
-  };
-}
-
-function fuelHistoryReport(db, input) {
-  // Kỳ tính xăng thuộc khoảng báo cáo chứa ngày kết thúc kỳ, cùng quy ước với
-  // Tổng quan (entry_date = period_to): kỳ vắt qua hai tháng được tính đúng một
-  // lần, ở tháng kết thúc, thay vì biến mất khỏi cả hai tháng.
-  const where = ["status = 'active'", 'period_to >= ?', 'period_to <= ?'];
-  const params = [input.from, input.to];
-  if (input.fuelType) {
-    where.push('fuel_type = ?');
-    params.push(input.fuelType);
-  }
-  if (input.employeeId) {
-    where.push('employee_id = ?');
-    params.push(input.employeeId);
-  }
-  const whereSql = where.map((clause) => `f.${clause}`).join(' AND ');
-  const recordsTotal = Number(
-    db.prepare(`SELECT COUNT(*) AS count FROM fuel_records f WHERE ${whereSql}`).get(...params)
-      .count,
-  );
-  const summary = db
-    .prepare(
-      `SELECT COALESCE(SUM(f.distance_km), 0) AS distance_km,
-            COALESCE(SUM(f.total_fee), 0) AS total_fee
-       FROM fuel_records f
-      WHERE ${whereSql}`,
-    )
-    .get(...params);
-  const rows = db
-    .prepare(
-      `SELECT f.*, e.full_name AS employee_name
-       FROM fuel_records f LEFT JOIN employees e ON e.id = f.employee_id
-       WHERE ${whereSql}
-       ORDER BY f.period_to DESC, f.id DESC${input.limit === null ? '' : ' LIMIT ? OFFSET ?'}`,
-    )
-    .all(...params, ...(input.limit === null ? [] : [input.limit, input.offset]));
-  const legsByRecordId = new Map();
-  if (rows.length) {
-    const recordIds = rows.map((row) => row.id);
-    const placeholders = recordIds.map(() => '?').join(', ');
-    const legs = db
-      .prepare(
-        `SELECT fuel_record_id, sequence_no, from_name, to_name, distance_km
-         FROM fuel_record_legs
-        WHERE fuel_record_id IN (${placeholders})
-        ORDER BY fuel_record_id, sequence_no`,
-      )
-      .all(...recordIds);
-    legs.forEach((leg) => {
-      const recordLegs = legsByRecordId.get(leg.fuel_record_id) || [];
-      recordLegs.push({
-        sequenceNo: Number(leg.sequence_no),
-        from: leg.from_name,
-        to: leg.to_name,
-        km: Number(leg.distance_km),
-      });
-      legsByRecordId.set(leg.fuel_record_id, recordLegs);
-    });
-  }
-  const items = rows.map((row) => ({
-    id: Number(row.id),
-    periodFrom: row.period_from,
-    periodTo: row.period_to,
-    employeeName: row.employee_name || 'Chưa gán nhân viên',
-    distanceKm: Number(row.distance_km),
-    consumptionLiters: Number(row.consumption_liters),
-    consumptionBaseKm: Number(row.consumption_base_km),
-    vehicleType: row.vehicle_type || '',
-    fuelType: row.fuel_type,
-    region: row.region,
-    fuelPrice: Number(row.fuel_price),
-    totalFee: Number(row.total_fee),
-    status: row.status,
-    voidReason: row.void_reason || '',
-    legs: legsByRecordId.get(row.id) || [],
-  }));
-  return {
-    items,
-    recordsTotal,
-    summary: {
-      distanceKm: Number(summary.distance_km),
-      totalFee: Number(summary.total_fee),
-    },
-    employees: filterEmployees(db),
   };
 }
 
@@ -417,11 +294,6 @@ function carrierVarianceSummary(db, input) {
 
 const formatDate = (value) => `${value.slice(8, 10)}/${value.slice(5, 7)}/${value.slice(0, 4)}`;
 const formatFileDate = (value) => `${value.slice(8, 10)}-${value.slice(5, 7)}-${value.slice(0, 4)}`;
-const fileNamePart = (value) =>
-  String(value || '')
-    .replace(/[\\/:*?"<>|]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
 const baseStyle = {
   font: { name: 'Times New Roman', sz: 11 },
   alignment: { vertical: 'center', wrapText: true },
@@ -540,10 +412,6 @@ function printWorkbookBase64(workbook, orientation) {
 
 function landscapeWorkbookBase64(workbook) {
   return printWorkbookBase64(workbook, 'landscape');
-}
-
-function portraitWorkbookBase64(workbook) {
-  return printWorkbookBase64(workbook, 'portrait');
 }
 
 function fuelExtraCosts(value) {
@@ -1402,177 +1270,6 @@ function dailySummarySheet(data, input, employees) {
   return ws;
 }
 
-function fuelHistorySheet(items, input, employeeName, company) {
-  const orderedItems = [...items].sort(
-    (left, right) =>
-      left.periodFrom.localeCompare(right.periodFrom) ||
-      left.periodTo.localeCompare(right.periodTo) ||
-      left.id - right.id,
-  );
-  const ws = XLSX.utils.aoa_to_sheet([]);
-  const whiteFill = { patternType: 'solid', fgColor: { rgb: 'FFFFFF' } };
-  const fuelBaseStyle = { ...baseStyle, font: { name: 'Times New Roman', sz: 12 } };
-  const metaStyle = {
-    font: { name: 'Times New Roman', sz: 12 },
-    alignment: { vertical: 'center' },
-  };
-  const centerStyle = {
-    ...fuelBaseStyle,
-    fill: whiteFill,
-    alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
-  };
-  const headerStyle = { ...centerStyle, font: { name: 'Times New Roman', sz: 12, bold: true } };
-  const routeStyle = {
-    ...fuelBaseStyle,
-    fill: whiteFill,
-    alignment: { horizontal: 'left', vertical: 'center', wrapText: true },
-  };
-  const distanceStyle = { ...centerStyle, numFmt: '#,##0.0' };
-  const totalStyle = { ...centerStyle, numFmt: '#,##0' };
-  ws['!cols'] = [
-    // Giữ tỷ lệ cột của mẫu in: lộ trình được tách thành điểm đi/điểm đến.
-    { wch: 8 },
-    { wch: 22 },
-    { wch: 36 },
-    { wch: 36 },
-    { wch: 15 },
-    { wch: 16 },
-    { wch: 16 },
-    { wch: 17 },
-  ];
-  set(ws, 'A1', 'BẢNG THỐNG KÊ TIỀN XĂNG', {
-    font: { name: 'Times New Roman', sz: 18, bold: true },
-    alignment: { horizontal: 'center', vertical: 'center' },
-  });
-  merge(ws, 'A1:H1');
-  set(ws, 'A2', `Từ ngày ${formatDate(input.from)} đến ngày ${formatDate(input.to)}`, {
-    font: { name: 'Times New Roman', sz: 12, italic: true },
-    alignment: { horizontal: 'center', vertical: 'center' },
-  });
-  merge(ws, 'A2:H2');
-  set(ws, 'A4', `Đơn vị: ${company.company_name || ''}`, metaStyle);
-  set(ws, 'A5', `Địa chỉ: ${company.company_address || ''}`, metaStyle);
-  set(ws, 'A6', `Nhân viên: ${employeeName}`, metaStyle);
-  ['STT', 'Kỳ tính', 'Điểm đi', 'Điểm đến', 'Phương tiện', 'Km', 'Giá xăng', 'Tổng tiền'].forEach(
-    (value, index) => {
-      set(ws, XLSX.utils.encode_cell({ r: 7, c: index }), value, headerStyle);
-    },
-  );
-
-  let row = 8;
-  orderedItems.forEach((item, index) => {
-    const legs = item.legs.length
-      ? item.legs
-      : [{ from: 'Chưa lưu chi tiết lộ trình', to: '', km: item.distanceKm }];
-    const lastRow = row + legs.length - 1;
-    legs.forEach((leg, legIndex) => {
-      const excelRow = row + legIndex;
-      set(
-        ws,
-        XLSX.utils.encode_cell({ r: excelRow, c: 0 }),
-        legIndex ? '' : index + 1,
-        centerStyle,
-      );
-      set(
-        ws,
-        XLSX.utils.encode_cell({ r: excelRow, c: 1 }),
-        legIndex ? '' : `${formatDate(item.periodFrom)} - ${formatDate(item.periodTo)}`,
-        centerStyle,
-      );
-      set(ws, XLSX.utils.encode_cell({ r: excelRow, c: 2 }), leg.from || '—', routeStyle);
-      set(ws, XLSX.utils.encode_cell({ r: excelRow, c: 3 }), leg.to || '—', routeStyle);
-      set(
-        ws,
-        XLSX.utils.encode_cell({ r: excelRow, c: 4 }),
-        item.vehicleType === 'motorcycle'
-          ? 'Xe máy'
-          : item.vehicleType === 'truck'
-            ? 'Ô tô'
-            : 'Chưa ghi nhận',
-        centerStyle,
-      );
-      set(ws, XLSX.utils.encode_cell({ r: excelRow, c: 5 }), Number(leg.km), distanceStyle);
-      set(
-        ws,
-        XLSX.utils.encode_cell({ r: excelRow, c: 6 }),
-        legIndex ? '' : item.fuelPrice,
-        totalStyle,
-      );
-      set(
-        ws,
-        XLSX.utils.encode_cell({ r: excelRow, c: 7 }),
-        legIndex ? '' : item.totalFee,
-        totalStyle,
-      );
-      ws['!rows'] ??= [];
-      ws['!rows'][excelRow] = {
-        hpt: wrappedRowHeight([
-          [leg.from, 30],
-          [leg.to, 30],
-        ]),
-      };
-    });
-    if (legs.length > 1) {
-      for (const column of ['A', 'B', 'G', 'H'])
-        merge(ws, `${column}${row + 1}:${column}${lastRow + 1}`);
-    }
-    row = lastRow + 1;
-  });
-  const summaryRow = row + 1;
-  const totalDistance = orderedItems.reduce((sum, item) => sum + number(item.distanceKm), 0);
-  const totalFuelFee = orderedItems.reduce((sum, item) => sum + number(item.totalFee), 0);
-  const summaryLabel = {
-    ...fuelBaseStyle,
-    fill: whiteFill,
-    font: { name: 'Times New Roman', sz: 12, bold: true },
-    alignment: { horizontal: 'left', vertical: 'center' },
-  };
-  const summaryDistanceStyle = {
-    ...distanceStyle,
-    font: { name: 'Times New Roman', sz: 12, bold: true },
-    alignment: { horizontal: 'right', vertical: 'center' },
-  };
-  const summaryTotalStyle = {
-    ...totalStyle,
-    font: { name: 'Times New Roman', sz: 12, bold: true },
-    alignment: { horizontal: 'right', vertical: 'center' },
-  };
-  set(ws, `D${summaryRow + 1}`, 'Tổng quãng đường', summaryLabel);
-  set(ws, `E${summaryRow + 1}`, totalDistance, summaryDistanceStyle);
-  set(ws, `D${summaryRow + 2}`, 'Tổng tiền xăng', summaryLabel);
-  set(ws, `E${summaryRow + 2}`, totalFuelFee, summaryTotalStyle);
-  const signatureDateRow = summaryRow + 3;
-  const signatureTitleRow = summaryRow + 4;
-  const signatureDateStyle = {
-    font: { name: 'Times New Roman', sz: 12, italic: true },
-    alignment: { horizontal: 'center', vertical: 'center' },
-  };
-  const signatureTitleStyle = {
-    font: { name: 'Times New Roman', sz: 12, bold: true },
-    alignment: { horizontal: 'center', vertical: 'center' },
-  };
-  set(ws, `G${signatureDateRow + 1}`, 'Ngày…..tháng…..năm….', signatureDateStyle);
-  set(ws, `H${signatureDateRow + 1}`, '', signatureDateStyle);
-  merge(ws, `G${signatureDateRow + 1}:H${signatureDateRow + 1}`);
-  set(ws, `A${signatureTitleRow + 1}`, 'Giám Đốc', signatureTitleStyle);
-  set(ws, `B${signatureTitleRow + 1}`, '', signatureTitleStyle);
-  merge(ws, `A${signatureTitleRow + 1}:B${signatureTitleRow + 1}`);
-  set(ws, `D${signatureTitleRow + 1}`, 'Kế Toán', signatureTitleStyle);
-  set(ws, `G${signatureTitleRow + 1}`, 'Người Lập', signatureTitleStyle);
-  set(ws, `H${signatureTitleRow + 1}`, '', signatureTitleStyle);
-  merge(ws, `G${signatureTitleRow + 1}:H${signatureTitleRow + 1}`);
-  ws['!rows'] ??= [];
-  ws['!rows'][0] = { hpt: 24 };
-  ws['!rows'][7] = { hpt: 30 };
-  ws['!rows'][signatureDateRow] = { hpt: 15 };
-  ws['!rows'][signatureTitleRow] = { hpt: 15 };
-  for (let index = 1; index <= 4; index += 1) {
-    ws['!rows'][signatureTitleRow + index] = { hpt: 15 };
-  }
-  ws['!ref'] = `A1:H${signatureTitleRow + 5}`;
-  return ws;
-}
-
 function uniqueSheetName(name, used) {
   const base =
     String(name || 'Chưa gán nhân viên')
@@ -1715,53 +1412,6 @@ function employeeReportWorkbook(data, input, selected, type) {
 }
 
 function register(router) {
-  router.get('/api/reports/fuel-history/export', async (c) => {
-    c.requirePage(FUEL_PRICE_PAGE);
-    if (!canSeeEveryone(c.user)) throw badRequest('Bạn không có quyền xuất báo cáo tiền xăng.');
-    const input = fuelHistoryFilters({ ...c.query, pagination: '0' });
-    const report = fuelHistoryReport(c.db, input);
-    if (!report.items.length) throw badRequest('Không có kỳ tính xăng phù hợp để xuất Excel.');
-    const groups = new Map();
-    report.items.forEach((item) => {
-      const name = item.employeeName || 'Chưa gán nhân viên';
-      const records = groups.get(name) || [];
-      records.push(item);
-      groups.set(name, records);
-    });
-    const company =
-      c.db.prepare('SELECT company_name, company_address FROM app_settings WHERE id = 1').get() ||
-      {};
-    const workbook = XLSX.utils.book_new();
-    const usedNames = new Set();
-    for (const [employeeName, items] of groups) {
-      XLSX.utils.book_append_sheet(
-        workbook,
-        fuelHistorySheet(items, input, employeeName, company),
-        uniqueSheetName(employeeName, usedNames),
-      );
-    }
-    const contentBase64 = portraitWorkbookBase64(workbook);
-    writeAudit(c.db, c.user, 'report.fuel_history.export', 'report', null, {
-      ...input,
-      rows: report.items.length,
-      sheetCount: workbook.SheetNames.length,
-    });
-    const employeeName = input.employeeId
-      ? c.db.prepare('SELECT full_name FROM employees WHERE id = ?').get(input.employeeId)
-          ?.full_name || 'Chưa gán nhân viên'
-      : 'Tất cả nhân viên';
-    return {
-      fileName: `Bảng thống kê tiền xăng - ${fileNamePart(employeeName)} - từ ngày ${formatFileDate(input.from)} đến ${formatFileDate(input.to)}.xlsx`,
-      contentBase64,
-    };
-  });
-
-  router.get('/api/reports/fuel-history', async (c) => {
-    c.requirePage(FUEL_PRICE_PAGE);
-    if (!canSeeEveryone(c.user)) throw badRequest('Bạn không có quyền xem báo cáo tiền xăng.');
-    return fuelHistoryReport(c.db, fuelHistoryFilters(c.query));
-  });
-
   router.get('/api/reports', async (c) => {
     c.requirePage(EMPLOYEE_PAGE);
     const canReportAll = canSeeEveryone(c.user);

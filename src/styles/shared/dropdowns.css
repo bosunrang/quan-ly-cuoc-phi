@@ -1,0 +1,196 @@
+select {
+  min-width: 0;
+  height: var(--control-height);
+  font-size: var(--type-input-value);
+  font-weight: var(--weight-normal);
+  line-height: var(--line-compact);
+  background: var(--panel);
+  border: var(--border-width) solid var(--line-strong);
+  color: var(--ink);
+  border-radius: var(--radius-control);
+  padding: 0 var(--select-padding-end) 0 var(--control-padding-x);
+  box-shadow: var(--shadow-control);
+  cursor: pointer;
+  transition:
+    var(--transition-control),
+    box-shadow var(--motion-fast) ease;
+}
+select:hover:not(:disabled, :focus) {
+  border-color: var(--line-hover);
+  box-shadow: var(--shadow-control-hover);
+}
+
+/* Trình duyệt chưa hỗ trợ base-select giữ danh sách hệ thống. */
+@supports (appearance: base-select) {
+  select {
+    appearance: base-select;
+    position: relative;
+    align-items: center;
+    justify-content: space-between;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  select::picker-icon {
+    content: "";
+    position: absolute;
+    right: var(--control-padding-x);
+    top: 50%;
+    translate: 0 -50%;
+    flex: 0 0 auto;
+    width: var(--control-icon-size);
+    height: var(--control-icon-size);
+    margin: 0;
+    pointer-events: none;
+    background-color: var(--muted);
+    mask:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+    transition: rotate var(--motion-fast) ease;
+  }
+  select:open::picker-icon {
+    rotate: 180deg;
+  }
+  select::picker(select) {
+    appearance: base-select;
+    box-sizing: border-box;
+    min-width: anchor-size(width);
+    margin-block: var(--space-1);
+    padding: var(--space-1);
+    border: var(--border-width) solid var(--line-strong);
+    border-radius: var(--radius-control);
+    background: var(--panel);
+    box-shadow: var(--shadow-popup);
+  }
+  option {
+    display: flex;
+    align-items: center;
+    min-height: var(--control-height-sm);
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-control);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  option::checkmark {
+    display: none;
+  }
+  option:hover {
+    background: var(--surface-hover-subtle);
+    color: var(--teal);
+  }
+  option:checked {
+    background: var(--teal);
+    color: var(--on-accent);
+  }
+  option:checked:focus-visible {
+    outline-color: var(--on-accent);
+    outline-offset: calc(-1 * var(--focus-width));
+  }
+  option:disabled {
+    color: var(--text-faint);
+    cursor: not-allowed;
+  }
+}
+
+/* Danh sách gợi ý trong ô tìm khách hàng, địa điểm và nơi giao. */
+.entry-customer-options,
+.entry-delivery-options {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% + var(--space-1));
+}
+.fuel-location-menu {
+  position: fixed;
+  margin-block: var(--space-1);
+  overscroll-behavior: contain;
+}
+.entry-customer-options,
+.entry-delivery-options,
+.fuel-location-menu {
+  z-index: var(--z-dropdown);
+  max-height: var(--location-menu-height);
+  overflow: auto;
+  padding: var(--space-1);
+  border: var(--border-width) solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--panel);
+  box-shadow: var(--shadow-popup);
+}
+.entry-customer-option,
+.entry-delivery-options button,
+.fuel-location-menu button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  width: 100%;
+  min-height: var(--control-height-sm);
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--type-body);
+  font-weight: var(--weight-bold);
+  line-height: var(--line-compact);
+  text-align: left;
+  cursor: pointer;
+}
+:is(.entry-customer-options, .entry-delivery-options, .fuel-location-menu)
+  button:is(:hover, :focus-visible, .is-active) {
+  background: var(--surface-hover-subtle);
+  color: var(--teal);
+}
+.entry-customer-option > *,
+.entry-delivery-options button > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.entry-customer-meta,
+.fuel-location-menu span {
+  color: var(--muted);
+  font-size: var(--type-caption);
+  font-weight: var(--weight-normal);
+}
+.entry-customer-empty,
+.fuel-location-menu p {
+  padding: var(--space-2);
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--type-meta);
+  font-weight: var(--weight-normal);
+}
+.fuel-location-menu button {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-half);
+  padding-block: var(--space-label);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .entry-toolbar select,
+  .entry-dialog .field select,
+  .user-toolbar select,
+  .user-dialog .field select {
+    height: var(--control-height-touch);
+  }
+  .entry-customer-option,
+  .fuel-location-menu button {
+    min-height: var(--control-height-touch);
+  }
+  .entry-delivery-options button {
+    min-height: var(--option-height);
+    padding: var(--space-control);
+    font-size: var(--type-input-touch);
+  }
+  .entry-delivery-options button > span {
+    overflow: visible;
+    white-space: normal;
+    text-overflow: clip;
+  }
+  .entry-customer-option {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-half);
+    padding-block: var(--space-label);
+  }
+}

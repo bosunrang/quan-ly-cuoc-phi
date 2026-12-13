@@ -1,12 +1,11 @@
 import { AlertCircle, PackageSearch } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type {
-	EntryCarrierChoice,
+	EntryCarrierOption,
 	EntryCustomerContext,
 	EntryFormOptions,
 	EntryInput,
 	EntryRate,
-	EntryRateChoice,
 	MisaOrder,
 } from "../../../domain/entries/entry.model";
 import {
@@ -64,7 +63,7 @@ function CarrierOptionGroup({
 	onChoose,
 }: {
 	label: string;
-	options: EntryCarrierChoice[];
+	options: EntryCarrierOption[];
 	onChoose: (id: number) => void;
 }) {
 	if (!options.length) return null;
@@ -80,7 +79,6 @@ function CarrierOptionGroup({
 					onClick={() => onChoose(carrier.id)}
 				>
 					<span>{carrier.name}</span>
-					{carrier.isLinked && <small>Đã liên kết</small>}
 				</button>
 			))}
 		</div>
@@ -93,8 +91,8 @@ function RateOptionGroup({
 	onChoose,
 }: {
 	label: string;
-	options: EntryRateChoice[];
-	onChoose: (rate: EntryRateChoice) => void;
+	options: EntryRate[];
+	onChoose: (rate: EntryRate) => void;
 }) {
 	if (!options.length) return null;
 	return (
@@ -109,7 +107,6 @@ function RateOptionGroup({
 					onClick={() => onChoose(rate)}
 				>
 					<span>{rate.spec}</span>
-					{rate.isAssigned && <small>Đã gán</small>}
 				</button>
 			))}
 		</div>
@@ -658,13 +655,11 @@ export function EntryDialog({
 					)}
 				>
 					{(id) => (
-						<div className="entry-date-field">
-							<DateInput
-								id={id}
-								value={form.entryDate}
-								onChange={(value) => void changeDate(value)}
-							/>
-						</div>
+						<DateInput
+							id={id}
+							value={form.entryDate}
+							onChange={(value) => void changeDate(value)}
+						/>
 					)}
 				</Field>
 				<Field
@@ -716,7 +711,7 @@ export function EntryDialog({
 				</Field>
 			</FieldGrid>
 			{options?.isAdmin && options.employees.length === 0 && (
-				<p className="entry-employee-help" style={{ margin: "-6px 0 0" }}>
+				<p>
 					Chưa có nhân viên đang hoạt động. Thêm nhân viên ở thẻ Nhân viên để
 					Admin có thể nhập phiếu thay.
 				</p>
@@ -726,7 +721,7 @@ export function EntryDialog({
 				error={fieldError(!form.customer.trim(), "Vui lòng chọn khách hàng.")}
 			>
 				{(id) => (
-					<div className="entry-customer-picker">
+					<div className="entry-customer-picker" data-focus-frame>
 						<input
 							id={id}
 							value={customerSearch}
@@ -744,49 +739,19 @@ export function EntryDialog({
 							}}
 						/>
 						{customerPickerOpen && (
-							<div
-								role="listbox"
-								style={{
-									position: "absolute",
-									zIndex: 20,
-									top: "calc(100% + 4px)",
-									left: 0,
-									right: 0,
-									maxHeight: 260,
-									overflow: "auto",
-									border: "1px solid var(--line)",
-									borderRadius: 7,
-									background: "var(--panel)",
-									boxShadow: "var(--shadow-elevated)",
-								}}
-							>
+							<div role="listbox" className="entry-customer-options">
 								{matchingCustomers.length ? (
 									matchingCustomers.map((customer) => (
 										<button
 											key={customer.id}
 											type="button"
 											role="option"
-											style={{
-												display: "flex",
-												width: "100%",
-												justifyContent: "space-between",
-												gap: 12,
-												padding: "9px 11px",
-												border: 0,
-												borderBottom: "1px solid var(--line-soft)",
-												background: "var(--panel)",
-												color: "var(--text-body)",
-												font: "var(--type-body-sm) var(--sans)",
-												textAlign: "left",
-												cursor: "pointer",
-											}}
+											className="entry-customer-option"
 											onMouseDown={(event) => event.preventDefault()}
 											onClick={() => void chooseCustomer(customer.id)}
 										>
 											<span>{customer.name}</span>
-											<small
-												style={{ color: "var(--muted)", whiteSpace: "nowrap" }}
-											>
+											<small className="entry-customer-meta">
 												{customer.customerCode
 													? `Mã ${customer.customerCode}`
 													: "Chưa có mã"}
@@ -797,13 +762,7 @@ export function EntryDialog({
 										</button>
 									))
 								) : (
-									<p
-										style={{
-											margin: 0,
-											padding: "10px 11px",
-											color: "var(--muted)",
-										}}
-									>
+									<p className="entry-customer-empty">
 										Không tìm thấy khách hàng phù hợp.
 									</p>
 								)}
@@ -849,14 +808,7 @@ export function EntryDialog({
 											? `Đã được dùng${order.usedOn ? ` · gửi ngày ${formatDate(order.usedOn)}` : ""}`
 											: `${order.totalQuantity} sản phẩm`}
 									</small>
-									<span
-										style={{
-											gridColumn: "1 / -1",
-											whiteSpace: "normal",
-											overflow: "visible",
-											textOverflow: "clip",
-										}}
-									>
+									<span className="entry-misa-products">
 										{order.items
 											.map((item) => `${item.quantity} ${item.productName}`)
 											.join(" + ")}
@@ -935,7 +887,7 @@ export function EntryDialog({
 									{carrierPickerOpen && matchingCarriers.length ? (
 										<div className="entry-delivery-options" role="listbox">
 											<CarrierOptionGroup
-												label="Nhà xe đã liên kết"
+												label="Nhà xe đã gán"
 												options={linkedCarriers}
 												onChoose={(carrierId) => void chooseCarrier(carrierId)}
 											/>
@@ -971,11 +923,8 @@ export function EntryDialog({
 									{carrierPickerOpen && context?.carriers.length ? (
 										<div className="entry-delivery-options" role="listbox">
 											<CarrierOptionGroup
-												label="Nhà xe đã liên kết"
-												options={context.carriers.map((item) => ({
-													...item,
-													isLinked: true,
-												}))}
+												label="Nhà xe đã gán"
+												options={context.carriers}
 												onChoose={(nextCarrierId) => {
 													if (customerId)
 														void chooseCarrierFor(
@@ -1067,10 +1016,7 @@ export function EntryDialog({
 										<div className="entry-delivery-options" role="listbox">
 											<RateOptionGroup
 												label="Quy cách đã gán"
-												options={rates.map((item) => ({
-													...item,
-													isAssigned: true,
-												}))}
+												options={rates}
 												onChoose={(item) => {
 													chooseRate(
 														rates.find((rateItem) => rateItem.id === item.id) ??

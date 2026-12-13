@@ -476,8 +476,8 @@ export function SettingsPage({
 				>
 					<p className="confirm-message">
 						Tệp <strong>{backupName}</strong> sẽ khôi phục phiếu cước, MISA,
-						danh mục, nhân viên, tính xăng và nhận diện doanh nghiệp. Tài khoản,
-						quyền và nhật ký hoạt động không bị thay đổi.
+						danh mục, nhân viên, tính xăng và nhận diện doanh nghiệp. Tài khoản
+						và phân quyền không bị thay đổi.
 					</p>
 				</Dialog>
 			)}
@@ -547,8 +547,8 @@ export function SettingsPage({
 						</div>
 					)}
 					<p className="settings-delete-note">
-						Tài khoản, phân quyền và nhật ký hoạt động không bị thay đổi. Các
-						máy khác đang mở ứng dụng nên tải lại trang sau khi khôi phục.
+						Tài khoản và phân quyền không bị thay đổi. Các máy khác đang mở ứng
+						dụng nên tải lại trang sau khi khôi phục.
 					</p>
 				</Dialog>
 			)}
@@ -637,7 +637,7 @@ export function SettingsPage({
 						))}
 					</div>
 					<p className="settings-delete-note">
-						Tài khoản, phân quyền và nhật ký hoạt động luôn được giữ lại.
+						Tài khoản và phân quyền luôn được giữ lại.
 					</p>
 				</Dialog>
 			)}

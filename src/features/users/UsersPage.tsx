@@ -1,37 +1,43 @@
-import {
-	KeyRound,
-	Lock,
-	Pencil,
-	Plus,
-	Trash2,
-	Unlock,
-	UsersRound,
-} from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
-import type { GrantablePage, ManagedUser } from "../../domain/users/user.model";
+import { KeyRound, Search, UserPlus, Users, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type {
+	CreateUserInput,
+	GrantablePage,
+	ManagedUser,
+} from "../../domain/users/user.model";
 import { userRepository } from "../../domain/users/user.repository";
+import { normalizeText } from "../../shared/lib/text";
 import { Alert } from "../../shared/ui/Alert";
 import { Dialog } from "../../shared/ui/Dialog";
-import { LoadingState, Panel, PanelHeader } from "../../shared/ui/Panel";
+import { Pagination } from "../../shared/ui/Pagination";
+import { EmptyState, LoadingState, PanelHeader } from "../../shared/ui/Panel";
+import { RowActionIcon } from "../../shared/ui/RowActionIcon";
 import { StatusPill } from "../../shared/ui/StatusPill";
-import type { CurrentUser, PageId } from "../../types";
+import type { CurrentUser } from "../../types";
 import { PasswordDialog } from "./components/PasswordDialog";
 import { UserDialog } from "./components/UserDialog";
-import "./users.css";
+
+const PAGE_SIZE = 25;
 
 interface UsersPageProps {
 	currentUser: CurrentUser;
+	onRenameSelf: (fullName: string) => void;
 }
 
-export function UsersPage({ currentUser }: UsersPageProps) {
+type UserAction =
+	| { kind: "edit"; user: ManagedUser | null }
+	| { kind: "password" | "access" | "delete"; user: ManagedUser };
+
+export function UsersPage({ currentUser, onRenameSelf }: UsersPageProps) {
 	const [users, setUsers] = useState<ManagedUser[] | null>(null);
 	const [grantable, setGrantable] = useState<GrantablePage[]>([]);
 	const [error, setError] = useState<string | null>(null);
-	const [editing, setEditing] = useState<ManagedUser | null | undefined>(
-		undefined,
-	);
-	const [resetting, setResetting] = useState<ManagedUser | null>(null);
-	const [deleting, setDeleting] = useState<ManagedUser | null>(null);
+	const [action, setAction] = useState<UserAction | null>(null);
+	const [search, setSearch] = useState("");
+	const [status, setStatus] = useState("");
+	const [requestedPage, setPage] = useState(1);
+	const searchInput = useRef<HTMLInputElement>(null);
+	const table = useRef<HTMLElement>(null);
 
 	const load = useCallback(async () => {
 		try {
@@ -43,7 +49,11 @@ export function UsersPage({ currentUser }: UsersPageProps) {
 			setUsers(list);
 			setGrantable(pages);
 		} catch (cause) {
-			setError(cause instanceof Error ? cause.message : "Không tải được.");
+			setError(
+				cause instanceof Error
+					? cause.message
+					: "Không tải được danh sách người dùng.",
+			);
 		}
 	}, []);
 
@@ -51,204 +61,314 @@ export function UsersPage({ currentUser }: UsersPageProps) {
 		void load();
 	}, [load]);
 
-	const labelOf = (key: PageId) =>
-		grantable.find((page) => page.key === key)?.label ?? key;
+	const close = () => setAction(null);
+	const refresh = async () => {
+		close();
+		await load();
+	};
 
-	const save = async (input: {
-		username: string;
-		fullName: string;
-		password: string;
-		isAdmin: boolean;
-		pages: PageId[];
-	}) => {
-		if (editing) {
-			await userRepository.update(editing.id, {
+	const save = async (input: CreateUserInput) => {
+		if (action?.kind !== "edit") return;
+		const user = action.user;
+		if (user) {
+			const saved = await userRepository.update(user.id, {
 				fullName: input.fullName,
-				pages: input.pages,
+				...(!user.isAdmin && { pages: input.pages }),
 			});
+			if (user.id === currentUser.id) onRenameSelf(saved.fullName);
 		} else {
 			await userRepository.create(input);
 		}
-		setEditing(undefined);
-		await load();
+		await refresh();
 	};
 
 	if (error) return <Alert tone="error">{error}</Alert>;
 	if (!users) return <LoadingState />;
 
+	const query = normalizeText(search);
+	const filtered = users.filter(
+		(user) =>
+			(!status || user.isActive === (status === "active")) &&
+			normalizeText(`${user.fullName} ${user.username}`).includes(query),
+	);
+	const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+	const page = Math.min(requestedPage, pageCount);
+	const visible = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+	const changePage = (next: number) => {
+		setPage(next);
+		if (table.current) table.current.scrollTop = 0;
+	};
+	const changeSearch = (value: string) => {
+		setSearch(value);
+		changePage(1);
+	};
+
 	return (
 		<>
 			<section className="panel user-intro">
 				<PanelHeader
-					title="Tài khoản và phân quyền"
-					description="Mỗi người chỉ mở được thẻ đã tick, và chỉ thấy phiếu do chính mình nhập."
-					icon={<UsersRound size={17} />}
+					title="Tài khoản người dùng"
+					description="Để nhân viên xem báo cáo cước của mình, hãy cấp thẻ báo cáo và liên kết tài khoản tại mục Nhân viên."
+					icon={<Users size={22} aria-hidden="true" />}
 					actions={
 						<button
 							type="button"
 							className="button primary"
-							onClick={() => setEditing(null)}
+							onClick={() => setAction({ kind: "edit", user: null })}
 						>
-							<Plus size={15} /> Thêm người dùng
+							<UserPlus size={16} aria-hidden="true" /> Thêm người dùng
 						</button>
 					}
 				/>
 			</section>
-
-			<Panel
-				title="Danh sách người dùng"
-				subtitle={`${users.length} tài khoản`}
+			<section
+				className="panel data-panel user-panel"
+				aria-label="Danh sách người dùng"
 			>
-				<div className="table-scroll user-table-wrap">
-					<table className="user-table">
-						<thead>
-							<tr>
-								<th>Người dùng</th>
-								<th>Vai trò</th>
-								<th>Thẻ được truy cập</th>
-								<th>Trạng thái</th>
-								<th>Thao tác</th>
-							</tr>
-						</thead>
-						<tbody>
-							{users.map((user) => (
-								<tr key={user.id}>
-									<td>
-										<strong>{user.fullName}</strong>
-										<span className="cell-meta">{user.username}</span>
-									</td>
-									<td>
-										<StatusPill tone={user.isAdmin ? "info" : "neutral"}>
-											{user.isAdmin ? "Quản trị viên" : "Nhân viên"}
-										</StatusPill>
-									</td>
-									<td>
-										{user.isAdmin ? (
-											<span className="cell-meta">Toàn quyền</span>
-										) : user.pages.length === 0 ? (
-											<span className="cell-meta">Chưa cấp thẻ nào</span>
-										) : (
-											<div className="inline-actions">
-												{user.pages.map((key) => (
-													<StatusPill tone="success" key={key}>
-														{labelOf(key)}
-													</StatusPill>
-												))}
-											</div>
-										)}
-									</td>
-									<td>
-										<StatusPill tone={user.isActive ? "success" : "danger"}>
-											{user.isActive ? "Đang dùng" : "Đã khóa"}
-										</StatusPill>
-										{user.isActive && user.mustChangePassword && (
-											<StatusPill tone="warning">Chờ đổi mật khẩu</StatusPill>
-										)}
-									</td>
-									<td>
-										<div className="inline-actions">
-											{!user.isAdmin && (
-												<button
-													type="button"
-													className="row-action"
-													title="Sửa người dùng"
-													onClick={() => setEditing(user)}
-												>
-													<Pencil size={14} />
-												</button>
-											)}
-											<button
-												type="button"
-												className="row-action"
-												title="Đặt lại mật khẩu"
-												onClick={() => setResetting(user)}
-											>
-												<KeyRound size={14} />
-											</button>
-											{user.id !== currentUser.id && (
-												<button
-													type="button"
-													className="row-action"
-													title={
-														user.isActive
-															? "Khóa tài khoản"
-															: "Mở khóa tài khoản"
-													}
-													onClick={async () => {
-														try {
-															await userRepository.update(user.id, {
-																isActive: !user.isActive,
-															});
-															await load();
-														} catch (cause) {
-															setError(
-																cause instanceof Error
-																	? cause.message
-																	: "Không cập nhật được tài khoản.",
-															);
-														}
-													}}
-												>
-													{user.isActive ? (
-														<Lock size={14} />
-													) : (
-														<Unlock size={14} />
-													)}
-												</button>
-											)}
-											{!user.isAdmin && user.id !== currentUser.id && (
-												<button
-													type="button"
-													className="row-action user-delete-action"
-													title="Xóa tài khoản"
-													onClick={() => setDeleting(user)}
-												>
-													<Trash2 size={14} />
-												</button>
-											)}
-										</div>
-									</td>
-								</tr>
-							))}
-						</tbody>
-					</table>
+				<div className="user-toolbar">
+					<div data-focus-frame className="user-search">
+						<Search size={16} aria-hidden="true" />
+						<input
+							type="search"
+							ref={searchInput}
+							value={search}
+							autoComplete="off"
+							spellCheck={false}
+							aria-label="Tìm họ tên hoặc tên đăng nhập"
+							placeholder="Tìm họ tên hoặc tên đăng nhập…"
+							onChange={(event) => changeSearch(event.target.value)}
+						/>
+						{search && (
+							<button
+								type="button"
+								aria-label="Xóa tìm kiếm"
+								title="Xóa tìm kiếm"
+								onClick={() => {
+									changeSearch("");
+									searchInput.current?.focus();
+								}}
+							>
+								<X size={16} aria-hidden="true" />
+							</button>
+						)}
+					</div>
+					<select
+						value={status}
+						aria-label="Trạng thái người dùng"
+						onChange={(event) => {
+							setStatus(event.target.value);
+							changePage(1);
+						}}
+					>
+						<option value="">Tất cả trạng thái</option>
+						<option value="active">Đang hoạt động</option>
+						<option value="locked">Đã khóa</option>
+					</select>
 				</div>
-			</Panel>
+				{filtered.length ? (
+					<>
+						<section
+							ref={table}
+							aria-label="Bảng tài khoản"
+							// biome-ignore lint/a11y/noNoninteractiveTabindex: Cho phép cuộn bảng bằng bàn phím.
+							tabIndex={0}
+							className="table-scroll user-table-wrap"
+						>
+							<table
+								className="data-table user-table"
+								aria-label="Tài khoản người dùng"
+							>
+								<colgroup>
+									<col className="user-name-column" />
+									<col className="user-login-column" />
+									<col className="user-role-column" />
+									<col />
+									<col className="user-status-column" />
+									<col className="user-actions-column" />
+								</colgroup>
+								<thead>
+									<tr>
+										<th scope="col">Người dùng</th>
+										<th scope="col">Tên đăng nhập</th>
+										<th scope="col">Vai trò</th>
+										<th scope="col">Thẻ được truy cập</th>
+										<th scope="col">Trạng thái</th>
+										<th scope="col">Thao tác</th>
+									</tr>
+								</thead>
+								<tbody>
+									{visible.map((user) => {
+										const self = user.id === currentUser.id;
+										const lockLabel = user.isActive ? "Khóa" : "Mở khóa";
+										const access = user.isAdmin
+											? "Toàn bộ thẻ"
+											: grantable
+													.filter((item) => user.pages.includes(item.key))
+													.map((item) => item.label)
+													.join(", ") || "Chưa cấp thẻ nào";
+										return (
+											<tr key={user.id}>
+												<td>
+													<strong>{user.fullName}</strong>
+													{self && (
+														<span className="cell-meta">Đang đăng nhập</span>
+													)}
+													{user.isActive && user.mustChangePassword && (
+														<span className="cell-meta">Chờ đổi mật khẩu</span>
+													)}
+												</td>
+												<td>{user.username}</td>
+												<td>{user.isAdmin ? "Quản trị viên" : "Nhân viên"}</td>
+												<td>{user.isActive ? access : "—"}</td>
+												<td>
+													<StatusPill
+														tone={user.isActive ? "success" : "danger"}
+														icon={<i aria-hidden="true" />}
+													>
+														{user.isActive ? "Đang hoạt động" : "Đã khóa"}
+													</StatusPill>
+												</td>
+												<td>
+													<div className="user-actions">
+														<button
+															type="button"
+															className="row-action"
+															title="Sửa người dùng"
+															aria-label={`Sửa người dùng ${user.fullName}`}
+															onClick={() => setAction({ kind: "edit", user })}
+														>
+															<RowActionIcon kind="edit" />
+														</button>
+														<button
+															type="button"
+															className="row-action user-password"
+															title="Đặt lại mật khẩu"
+															aria-label={`Đặt lại mật khẩu ${user.fullName}`}
+															onClick={() =>
+																setAction({ kind: "password", user })
+															}
+														>
+															<KeyRound size={16} aria-hidden="true" />
+														</button>
+														{!self && (
+															<button
+																type="button"
+																className={`row-action ${user.isActive ? "user-lock" : "user-unlock"}`}
+																title={`${lockLabel} người dùng`}
+																aria-label={`${lockLabel} ${user.fullName}`}
+																onClick={() =>
+																	setAction({ kind: "access", user })
+																}
+															>
+																<RowActionIcon
+																	kind={user.isActive ? "lock" : "unlock"}
+																/>
+															</button>
+														)}
+														{!self && !user.isAdmin && (
+															<button
+																type="button"
+																className="row-action is-danger"
+																title="Xóa tài khoản"
+																aria-label={`Xóa tài khoản ${user.fullName}`}
+																onClick={() =>
+																	setAction({ kind: "delete", user })
+																}
+															>
+																<RowActionIcon kind="delete" />
+															</button>
+														)}
+													</div>
+												</td>
+											</tr>
+										);
+									})}
+								</tbody>
+							</table>
+						</section>
+						<Pagination
+							page={page}
+							pageCount={pageCount}
+							onPageChange={changePage}
+							label="Phân trang người dùng"
+							range={{
+								total: filtered.length,
+								size: PAGE_SIZE,
+								itemLabel: "người dùng",
+							}}
+						/>
+					</>
+				) : (
+					<EmptyState>
+						<div role="status">
+							<h3>
+								{users.length
+									? "Không có người dùng phù hợp"
+									: "Chưa có người dùng"}
+							</h3>
+							{users.length
+								? "Thử tìm kiếm khác hoặc xóa bộ lọc để xem toàn bộ người dùng."
+								: "Nhấn Thêm người dùng để tạo tài khoản."}
+						</div>
+					</EmptyState>
+				)}
+			</section>
 
-			{editing !== undefined && (
+			{action?.kind === "edit" && (
 				<UserDialog
-					user={editing}
+					user={action.user}
 					grantable={grantable}
 					onSave={save}
-					onClose={() => setEditing(undefined)}
+					onClose={close}
 				/>
 			)}
-
-			{resetting && (
+			{action?.kind === "password" && (
 				<PasswordDialog
-					user={resetting}
+					user={action.user}
+					self={action.user.id === currentUser.id}
 					onSave={async (password) => {
-						await userRepository.resetPassword(resetting.id, password);
-						setResetting(null);
+						await userRepository.resetPassword(action.user.id, password);
+						await refresh();
 					}}
-					onClose={() => setResetting(null)}
+					onClose={close}
 				/>
 			)}
-
-			{deleting && (
+			{action?.kind === "access" && (
+				<Dialog
+					title={
+						action.user.isActive ? "Khóa người dùng?" : "Mở khóa người dùng?"
+					}
+					subtitle={`${action.user.fullName} · @${action.user.username}`}
+					confirmLabel={action.user.isActive ? "Khóa người dùng" : "Mở khóa"}
+					confirmClassName={action.user.isActive ? "danger" : "primary"}
+					onConfirm={async () => {
+						await userRepository.update(action.user.id, {
+							isActive: !action.user.isActive,
+						});
+						await refresh();
+					}}
+					onClose={close}
+				>
+					<p className="confirm-message">
+						{action.user.isActive
+							? "Người dùng sẽ bị đăng xuất khỏi mọi thiết bị và không thể đăng nhập cho đến khi được mở khóa."
+							: "Người dùng có thể đăng nhập lại với các quyền đã được cấp."}
+					</p>
+				</Dialog>
+			)}
+			{action?.kind === "delete" && (
 				<Dialog
 					title="Xóa tài khoản nhân viên"
-					subtitle={`Xóa tài khoản ${deleting.fullName} (${deleting.username})? Thao tác này không thể hoàn tác.`}
+					subtitle={`Xóa tài khoản ${action.user.fullName} (${action.user.username})? Thao tác này không thể hoàn tác.`}
 					confirmLabel="Xóa tài khoản"
 					confirmClassName="danger"
 					onConfirm={async () => {
-						await userRepository.remove(deleting.id);
-						setDeleting(null);
-						await load();
+						await userRepository.remove(action.user.id);
+						await refresh();
 					}}
-					onClose={() => setDeleting(null)}
+					onClose={close}
 				>
-					<p className="user-delete-note">
+					<p className="confirm-message">
 						Chỉ xóa được tài khoản chưa phát sinh dữ liệu. Với tài khoản đã có
 						dữ liệu, hãy dùng chức năng khóa để giữ lịch sử.
 					</p>

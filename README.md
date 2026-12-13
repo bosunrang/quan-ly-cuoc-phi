@@ -9,7 +9,7 @@ lưu bằng SQLite tích hợp sẵn trong Node (`node:sqlite`).
 ## Đang có gì
 
 Ứng dụng đã có kiểm thử cho: đăng nhập, phiên làm việc, phân quyền theo thẻ,
-giới hạn dữ liệu theo người tạo, nhật ký thao tác, nhập cước, danh mục khách
+giới hạn dữ liệu theo người tạo, nhập cước, tính giá xăng, danh mục khách
 hàng/nhà xe/bảng cước, báo cáo cước nhân viên và báo cáo chênh lệch cước nhà
 xe. File MISA luôn được kiểm tra và xem trước; chỉ các dòng hợp lệ, chưa trùng
 mới được ghi vào SQLite.

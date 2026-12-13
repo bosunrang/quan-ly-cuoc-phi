@@ -1,0 +1,67 @@
+/* Màn hình máy trạm hiển thị trước khi kết nối được máy chủ. */
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: var(--type-body);
+  line-height: var(--line-compact);
+}
+main {
+  padding: var(--space-panel) var(--space-5);
+}
+h1 {
+  margin: 0;
+  font-size: var(--type-dialog-title);
+  font-weight: var(--weight-bold);
+}
+p {
+  margin: var(--space-3) 0;
+  color: var(--muted);
+}
+label {
+  display: grid;
+  gap: var(--space-label);
+  font-weight: var(--weight-semibold);
+}
+input,
+button {
+  box-sizing: border-box;
+  height: var(--control-height);
+  border-radius: var(--radius-control);
+  font: inherit;
+}
+input {
+  padding: 0 var(--control-padding-x);
+  border: var(--border-width) solid var(--line-strong);
+  background: var(--panel);
+  color: var(--ink);
+  font-weight: var(--weight-normal);
+}
+input:hover {
+  border-color: var(--line-hover);
+}
+:focus-visible {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: var(--focus-offset);
+}
+button {
+  width: 100%;
+  border: 0;
+  color: var(--on-accent);
+  background: var(--teal);
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+}
+button:hover {
+  background: var(--teal-dark);
+}
+button:active {
+  background: var(--accent-pressed);
+}
+.error {
+  margin: var(--space-1) 0;
+  min-height: var(--space-panel);
+  color: var(--status-danger-text);
+  font-size: var(--type-note);
+}

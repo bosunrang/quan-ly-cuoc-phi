@@ -29,7 +29,6 @@ src/
   domain/               Model và quy tắc nghiệp vụ, không phụ thuộc React
     entries/            Phiếu cước: model, kiểm tra hợp lệ, repository
     users/              Tài khoản và thẻ được cấp
-    audit/              Nhật ký
     auth/               Đăng nhập, phiên
     misa/               Dữ liệu bán hàng MISA và quy ước nhập Excel
     settings/           Nhận diện và cấu hình dùng chung
@@ -39,7 +38,6 @@ src/
       components/       Hộp thoại thêm/sửa phiếu
     users/              Trang người dùng
       components/       Hộp thoại tài khoản và đặt lại mật khẩu
-    audit/              Trang nhật ký
     misa/               Chọn file, kiểm tra trùng và xem trước dữ liệu MISA
     settings/           Thông tin đơn vị, logo và quản trị dữ liệu
   shared/
@@ -57,8 +55,21 @@ electron/               Vỏ desktop: cửa sổ, khay hệ thống, khởi đ�
 
 ## Quy tắc bắt buộc
 
-1. Màu và cỡ chữ lấy từ `styles/foundation/tokens.css`; không viết mã màu riêng
-   trong component mới. Cỡ chữ chỉ khai báo trong `foundation/typography.css`.
+1. `styles/foundation/tokens.css` chứa giá trị nền, vai trò và kích thước
+   component. CSS nghiệp vụ lấy màu qua token vai trò. Khai báo chữ dùng token
+   cỡ `rem` với gốc 100%; các vai trò chung nằm trong `foundation/typography.css`.
+   Bảng chuẩn dùng `.data-table`: đầu bảng/hàng 40/44 px, bảng gọn 30/36 px,
+   hàng có ô nhập 52 px. Hàng được giãn theo nội dung; tiền và số dùng
+   `.table-number`. Áp dụng cho toàn app, gồm đăng nhập, dashboard, danh mục,
+   báo cáo, cài đặt và mọi hộp thoại xem trước Excel.
+   Vòng bàn phím dùng chung 2 px; control ghép đặt `data-focus-frame` lên
+   khung. Vùng bảng và thân hộp thoại dùng thanh cuộn chung trong
+   `foundation/scrollbars.css`; để tiêu đề và chân hộp thoại ngoài vùng cuộn.
+   Khoảng cách, bo góc, độ đậm, dãn dòng và thời gian chuyển động dùng thang
+   token chung; không tự viết giá trị mới hoặc dùng `!important` trong feature.
+   `npm run ui:check` kiểm toàn bộ CSS/TS/TSX, token thiếu/vòng lặp và đồ thị
+   import CSS; lệnh này nằm trong `npm run check` và CI. Chi tiết tại
+   [docs/DESIGN-SYSTEM.md](docs/DESIGN-SYSTEM.md).
 2. Model, repository và quy tắc nghiệp vụ nằm trong `domain`; UI và state màn
    hình nằm trong `features`.
 3. Feature và page **không gọi `fetch` trực tiếp** — chỉ qua repository của
@@ -136,8 +147,9 @@ sau này tách ra máy riêng không phải viết lại.
 
 ## Giới hạn đã biết
 
-- Phiếu không có bước duyệt và không khóa sau khi nhập, theo yêu cầu. Nhật ký là
-  công cụ truy vết duy nhất khi số liệu thay đổi.
+- Phiếu không có bước duyệt và không khóa sau khi nhập, theo yêu cầu. Máy chủ
+  vẫn ghi thao tác vào `audit_log` nội bộ. Ứng dụng không có trang hoặc API
+  xem và dọn nhật ký.
 - Báo cáo chênh lệch nhà xe chỉ tính các phiếu khớp được khách hàng, nhà xe và
   quy cách trong bảng cước đã thiết lập.
 - Nhập Excel hiện hỗ trợ mẫu **Sổ chi tiết bán hàng MISA**; chưa hỗ trợ tự ánh

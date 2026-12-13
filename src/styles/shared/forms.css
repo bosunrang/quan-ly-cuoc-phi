@@ -1,59 +1,340 @@
-/* Biểu mẫu và hộp thoại dùng chung. Giữ nguyên ngôn ngữ thị giác của
-   components.css: bo góc 7px, viền var(--line), chữ nhỏ. */
+/* Biểu mẫu và hộp thoại dùng chung. */
 
-.field-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:var(--space-3)}
-.field{display:flex;flex-direction:column;gap:5px;min-width:0}
-.field>label{font-weight:700;letter-spacing:0;text-transform:none;color:var(--text-subtle)}
-.field input,.field select,.field textarea{height:36px;border:1px solid var(--line-strong);border-radius:7px;padding:0 10px;background:var(--panel);color:var(--ink);width:100%}
-.field textarea{height:auto;min-height:64px;padding:8px 10px;resize:vertical}
-.field input:disabled{background:var(--surface-muted);color:var(--muted)}
-.field-hint{color:var(--text-faint)}
-.field-required{color:var(--status-danger-text)}
-.field-error{color:var(--status-danger-text);font-size:var(--type-caption);font-weight:650;line-height:1.35}
-.field.has-error>input,.field.has-error>select,.field.has-error>textarea,.field.has-error .datebox,.field.has-error .entry-customer-picker,.field.has-error .entry-delivery-picker>input{border-color:var(--status-danger-border)}
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-4);
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-label);
+  min-width: 0;
+}
+.field > label {
+  letter-spacing: 0;
+  text-transform: none;
+}
+.field input {
+  height: var(--control-height);
+  padding: 0 var(--control-padding-x);
+}
+.field input,
+.field textarea {
+  border: var(--border-width) solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--panel);
+  color: var(--ink);
+  width: 100%;
+}
+.field select {
+  width: 100%;
+}
+.field textarea {
+  min-height: var(--textarea-min-height);
+  padding: var(--space-2) var(--space-control);
+  resize: vertical;
+}
+.field :is(input, select, textarea):disabled {
+  background: var(--surface-muted);
+  color: var(--muted);
+}
+.field-hint {
+  color: var(--muted);
+}
+.field-required {
+  color: var(--status-danger-text);
+}
+.field-error {
+  color: var(--status-danger-text);
+}
+.field.has-error > input,
+.field.has-error > select,
+.field.has-error > textarea,
+.field.has-error .datebox,
+.field.has-error .entry-customer-picker,
+.field.has-error .entry-delivery-picker > input {
+  border-color: var(--status-danger-text);
+}
 
 /* Ô tick chọn thẻ được truy cập. */
-.page-picker{display:grid;gap:7px}
-.page-option{display:flex;gap:9px;align-items:flex-start;padding:9px 11px;border:1px solid var(--line);border-radius:7px;background:var(--surface-control);cursor:pointer}
-.page-option:hover{background:var(--surface-accent-faint);border-color:var(--teal-border)}
-.page-option input{margin-top:1px;width:15px;height:15px;accent-color:var(--teal);flex:0 0 auto}
-.page-option strong{display:block;color:var(--ink)}
-.page-option span{color:var(--muted)}
+.page-picker {
+  display: grid;
+  gap: var(--space-label);
+}
+.page-option {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  padding: var(--space-2) var(--space-control);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface-control);
+  cursor: pointer;
+}
+.page-option:hover {
+  background: var(--surface-accent-faint);
+  border-color: var(--teal-border);
+}
+.page-option input {
+  margin-top: var(--space-half);
+  width: var(--checkbox-size);
+  height: var(--checkbox-size);
+  accent-color: var(--teal);
+  flex: 0 0 auto;
+}
+.page-option strong {
+  display: block;
+  color: var(--ink);
+}
+.page-option span {
+  color: var(--muted);
+}
 
 /* Hộp thoại. */
-.overlay{position:fixed;inset:0;background:var(--app-overlay);display:grid;place-items:center;padding:20px;z-index:1500}
-.dialog{width:min(700px,100%);max-height:88vh;overflow:auto;background:var(--panel);border-radius:10px;box-shadow:var(--shadow-elevated)}
-.dialog-header{padding:15px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}
-.dialog-header h3{margin:0;letter-spacing:-.01em}
-.dialog-header p{margin:3px 0 0;color:var(--muted)}
-.dialog-body{padding:18px;display:flex;flex-direction:column;gap:14px}
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--app-overlay);
+  display: grid;
+  place-items: center;
+  padding: var(--dialog-edge);
+  z-index: var(--z-modal);
+}
+.dialog {
+  width: min(700px, 100%);
+  min-width: 0;
+  max-height: calc(100dvh - 2 * var(--dialog-edge));
+  overflow: hidden;
+  background: var(--panel);
+  border-radius: var(--radius-dialog);
+  box-shadow: var(--shadow-elevated);
+}
+.dialog > form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: inherit;
+}
+.dialog-header,
 .dialog-footer {
-	display: flex;
-	gap: 8px;
-	align-items: center;
-	justify-content: flex-end;
-	padding: 13px 18px;
-	border-top: 1px solid var(--line);
-	border-radius: 0 0 10px 10px;
-	background: var(--surface-subtle);
+  flex: none;
+}
+.dialog-header {
+  padding: var(--space-4) var(--space-5);
+  border-bottom: var(--border-width) solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.dialog-header h3 {
+  margin: 0;
+  letter-spacing: var(--tracking-title);
+}
+.dialog-header p {
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+}
+.dialog-close:not(:disabled):is(:hover, :active) {
+  background: var(--status-danger-bg);
+  border-color: var(--status-danger-border);
+  color: var(--status-danger-text);
+}
+.dialog-body {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: var(--space-4) var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.dialog-footer {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: flex-end;
+  padding: var(--space-4) var(--space-5);
+  border-top: var(--border-width) solid var(--line);
+  border-radius: 0 0 var(--radius-dialog) var(--radius-dialog);
+  background: var(--surface-subtle);
 }
 
 .dialog-footer-start {
-	min-width: 0;
-	margin-right: auto;
+  min-width: 0;
+  margin-right: auto;
 }
 
 .dialog-footer-actions {
-	display: flex;
-	gap: 8px;
-	align-items: center;
-	margin-left: auto;
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin-left: auto;
 }
-.confirm-message{margin:0;color:var(--text-body)}
+.confirm-message {
+  margin: 0;
+  color: var(--text-body);
+}
+.overlay:has(> .discard-dialog) {
+  backdrop-filter: blur(var(--space-half));
+}
+.discard-dialog {
+  width: min(480px, 100%);
+}
+.discard-dialog .dialog-header {
+  border-bottom: 0;
+}
+.discard-dialog .dialog-body {
+  padding-top: 0;
+  padding-bottom: var(--space-5);
+  scrollbar-gutter: auto;
+}
+.discard-message {
+  display: flex;
+  gap: var(--space-4);
+}
+.discard-message > span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--icon-box-lg);
+  height: var(--icon-box-lg);
+  background: var(--status-danger-bg);
+  color: var(--status-danger-text);
+  border: var(--border-width) solid var(--status-danger-border);
+  border-radius: var(--radius);
+}
+.discard-message p + p {
+  margin: var(--space-2) 0 0;
+  color: var(--muted);
+  font-size: var(--type-note);
+  line-height: var(--line-body);
+}
 
-.form-alert{border-radius:7px;padding:9px 11px;font-weight:700;border:1px solid}
-.form-alert.is-error{background:var(--status-danger-bg);border-color:var(--status-danger-border);color:var(--status-danger-text)}
-.form-alert.is-success{background:var(--status-success-bg);border-color:var(--status-success-border);color:var(--status-success-text)}
-.form-alert.is-info{background:var(--status-info-bg);border-color:var(--status-info-border);color:var(--status-info-text)}
+.form-alert {
+  border-radius: var(--radius-control);
+  padding: var(--space-2) var(--space-control);
+  font-weight: var(--weight-bold);
+  border: var(--border-width) solid;
+}
+.form-alert.is-error {
+  background: var(--status-danger-bg);
+  border-color: var(--status-danger-border);
+  color: var(--status-danger-text);
+}
+.form-alert.is-success {
+  background: var(--status-success-bg);
+  border-color: var(--status-success-border);
+  color: var(--status-success-text);
+}
+.form-alert.is-info {
+  background: var(--status-info-bg);
+  border-color: var(--status-info-border);
+  color: var(--status-info-text);
+}
 
-.inline-actions{display:flex;gap:6px;align-items:center}
+.inline-actions {
+  display: flex;
+  gap: var(--space-label);
+  align-items: center;
+}
+
+@media (max-width: 640px) {
+  .dialog-header,
+  .dialog-body,
+  .dialog-footer {
+    padding: var(--space-3) var(--space-4);
+  }
+}
+
+/* Ngăn chi tiết mở sát cạnh phải, chỉ cuộn phần nội dung. */
+.overlay:has(> .dialog-drawer) {
+  grid-template-columns: minmax(0, 1fr);
+  place-items: stretch end;
+  overflow: hidden;
+  padding: 0;
+}
+.dialog-drawer {
+  width: min(620px, 100%);
+  height: 100dvh;
+  max-height: none;
+  border-radius: 0;
+  animation: dialog-drawer-open var(--motion-layout) ease-out;
+}
+@keyframes dialog-drawer-open {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+.dialog-drawer > form {
+  height: 100%;
+}
+.dialog-drawer .dialog-header {
+  background: var(--bg);
+}
+.dialog-drawer .dialog-header > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dialog-drawer .dialog-header .icon-button {
+  flex: none;
+}
+.dialog-drawer .dialog-body {
+  flex: 1;
+  overflow-wrap: anywhere;
+  scrollbar-gutter: auto;
+}
+.dialog-drawer .dialog-body > * {
+  flex: none;
+}
+.dialog-drawer .dialog-footer {
+  flex-wrap: wrap;
+  padding: var(--space-3) var(--space-5);
+  border-radius: 0;
+}
+@media (max-width: 760px) {
+  html:has(.dialog-drawer) {
+    overflow: hidden;
+  }
+}
+@media (max-width: 640px) {
+  .dialog-drawer .dialog-body {
+    padding: var(--space-3);
+  }
+  .dialog-drawer .dialog-footer {
+    padding-inline: var(--space-3);
+  }
+  .dialog-drawer .dialog-footer .button {
+    padding-inline: var(--space-2);
+    gap: var(--space-1);
+  }
+}
+
+/* Khung tìm kiếm gồm biểu tượng và ô nhập, nhận focus trên toàn bộ viền. */
+[data-focus-frame]:not(.datebox, .entry-customer-picker) {
+  padding: 0 var(--space-2);
+  color: var(--text-faint);
+  background: var(--panel);
+  border: var(--border-width) solid var(--line-strong);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-control);
+  transition:
+    var(--transition-control),
+    box-shadow var(--motion-fast) ease;
+}
+[data-focus-frame]:not(.datebox, .entry-customer-picker):hover:not(:focus-within) {
+  border-color: var(--line-hover);
+  box-shadow: var(--shadow-control-hover);
+}
+[data-focus-frame]:not(.datebox, .entry-customer-picker):focus-within {
+  border-color: var(--focus-border-soft);
+  box-shadow: none;
+}
+[data-focus-frame]:not(.datebox, .entry-customer-picker):has(> input:focus-visible) {
+  border-color: var(--line-strong);
+}

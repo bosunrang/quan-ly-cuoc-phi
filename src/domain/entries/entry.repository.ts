@@ -68,6 +68,16 @@ export const entryRepository = {
 		return api<Entry>("PATCH", `/api/entries/${id}`, input);
 	},
 
+	updateVarianceNote(
+		entry: Pick<Entry, "id" | "updatedAt">,
+		rateVarianceNote: string,
+	): Promise<Pick<Entry, "rateVarianceNote" | "updatedAt">> {
+		return api("PATCH", `/api/entries/${entry.id}/variance-note`, {
+			rateVarianceNote,
+			updatedAt: entry.updatedAt,
+		});
+	},
+
 	remove(id: number): Promise<{ ok: true }> {
 		return api<{ ok: true }>("DELETE", `/api/entries/${id}`);
 	},

@@ -542,9 +542,14 @@ function register(router) {
       where.push('e.entry_date <= ?');
       params.push(c.query.to);
     }
-    if (c.query.search) {
-      where.push('(e.customer LIKE ? OR e.carrier LIKE ? OR e.recipient LIKE ?)');
-      const like = `%${String(c.query.search).slice(0, 100)}%`;
+    // Tìm không phân biệt dấu, hoa/thường và Đ/đ như trang Khách hàng. Chuẩn
+    // hóa cũng bỏ ký tự đặc biệt nên "%" hay "_" không còn khớp mọi phiếu.
+    const search = normalizeSearchText(String(c.query.search ?? '').slice(0, 100));
+    if (search) {
+      where.push(
+        '(vn_normalize(e.customer) LIKE ? OR vn_normalize(e.carrier) LIKE ? OR vn_normalize(e.recipient) LIKE ?)',
+      );
+      const like = `%${search}%`;
       params.push(like, like, like);
     }
 
@@ -876,6 +881,38 @@ function register(router) {
         )
         .get(id);
       return toApi(row, c.user);
+    });
+  });
+
+  // Sửa lý do độc lập, giữ nguyên đơn giá đã chốt và các khoản tiền trên phiếu.
+  router.patch('/api/entries/:id/variance-note', async (c) => {
+    c.requirePage(PAGE);
+    return transaction(c.db, () => {
+      const row = loadOwned(c.db, c.user, Number(c.params.id));
+      if (row.updated_at !== c.body.updatedAt) {
+        throw conflict('Phiếu đã thay đổi. Vui lòng đóng bảng và mở lại để xem nội dung mới.');
+      }
+      if (
+        row.delivery_method === 'direct' ||
+        row.standard_transport_fee == null ||
+        row.transport_fee === row.standard_transport_fee * (row.quantity ?? 1)
+      ) {
+        throw badRequest('Phiếu không có chênh lệch cước.');
+      }
+      const rateVarianceNote = text(
+        typeof c.body.rateVarianceNote === 'string' ? c.body.rateVarianceNote : '',
+        'lý do chênh lệch cước',
+        { required: true, max: 1000 },
+      );
+      const updatedAt = new Date().toISOString();
+      c.db
+        .prepare('UPDATE entries SET rate_variance_note = ?, updated_at = ? WHERE id = ?')
+        .run(rateVarianceNote, updatedAt, row.id);
+      writeAudit(c.db, c.user, 'entry.update', 'entry', row.id, {
+        before: { rateVarianceNote: row.rate_variance_note },
+        after: { rateVarianceNote },
+      });
+      return { rateVarianceNote, updatedAt };
     });
   });
 

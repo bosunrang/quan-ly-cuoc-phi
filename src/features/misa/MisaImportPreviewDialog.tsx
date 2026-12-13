@@ -1,20 +1,19 @@
-import {
-	CheckCircle2,
-	CircleSlash2,
-	CopyCheck,
-	FileSpreadsheet,
-	type LucideIcon,
-} from "lucide-react";
 import { useMemo, useState } from "react";
-import type {
-	MisaImportPreview,
-	MisaImportStatus,
-} from "../../domain/misa/misa.model";
+import type { MisaImportPreview } from "../../domain/misa/misa.model";
 import { formatDate, formatMoney } from "../../shared/lib/format";
+import {
+	type ImportCounts,
+	type ImportFilter,
+	previewRows,
+} from "../../shared/lib/importPreview";
 import { Dialog } from "../../shared/ui/Dialog";
-import { StatusPill } from "../../shared/ui/StatusPill";
+import {
+	ImportFile,
+	ImportPreviewLimit,
+	ImportRowBadge,
+	ImportSummary,
+} from "../../shared/ui/ImportSummary";
 
-type PreviewFilter = "all" | MisaImportStatus;
 const number = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
 
 interface Props {
@@ -23,123 +22,62 @@ interface Props {
 	onConfirm: () => Promise<void>;
 }
 
-const statusMeta: Record<
-	MisaImportStatus,
-	{
-		label: string;
-		tone: "success" | "warning" | "neutral";
-		icon: LucideIcon;
-	}
-> = {
-	ready: { label: "Sẵn sàng", tone: "success", icon: CheckCircle2 },
-	duplicate: { label: "Dòng trùng", tone: "warning", icon: CopyCheck },
-	skipped: { label: "Bỏ qua", tone: "neutral", icon: CircleSlash2 },
-};
-
 export function MisaImportPreviewDialog({
 	preview,
 	onClose,
 	onConfirm,
 }: Props) {
-	const [filter, setFilter] = useState<PreviewFilter>("all");
+	const [filter, setFilter] = useState<ImportFilter>("all");
 	const visibleRows = useMemo(
-		() =>
-			preview.rows
-				.filter((row) => filter === "all" || row.status === filter)
-				.slice(0, 250),
+		() => previewRows(preview.rows, filter, 250),
 		[filter, preview.rows],
 	);
-	const filteredCount = preview.rows.filter(
-		(row) => filter === "all" || row.status === filter,
-	).length;
-	const filters: Array<{ value: PreviewFilter; label: string; count: number }> =
-		[
-			{ value: "all", label: "Tổng dòng", count: preview.totalRows },
-			{ value: "ready", label: "Sẵn sàng nhập", count: preview.readyCount },
-			{
-				value: "duplicate",
-				label: "Dòng trùng",
-				count: preview.duplicateCount,
-			},
-			{ value: "skipped", label: "Bỏ qua", count: preview.skippedCount },
-		];
+	const counts: ImportCounts = {
+		all: preview.totalRows,
+		ready: preview.readyCount,
+		duplicate: preview.duplicateCount,
+		skipped: preview.skippedCount,
+	};
 
 	return (
 		<Dialog
 			title="Kiểm tra dữ liệu trước khi nhập"
-			subtitle={preview.fileName}
 			confirmLabel={`Xác nhận nhập ${formatMoney(preview.readyCount)} dòng`}
 			confirmDisabled={preview.readyCount === 0}
 			className="misa-import-preview-dialog"
 			onClose={onClose}
 			onConfirm={onConfirm}
 		>
-			<div className="misa-preview-file">
-				<span className="misa-preview-file-icon">
-					<FileSpreadsheet size={20} />
-				</span>
-				<div>
-					<strong>{preview.fileName}</strong>
-					<span>Chỉ các dòng sẵn sàng mới được ghi vào dữ liệu.</span>
-				</div>
-			</div>
+			<ImportFile name={preview.fileName}>
+				Chỉ các dòng sẵn sàng mới được ghi vào dữ liệu.
+			</ImportFile>
 
-			<div className="misa-preview-stats">
-				{filters.map((item) => {
-					const className =
-						item.value === "ready"
-							? "is-ready"
-							: item.value === "duplicate"
-								? "is-duplicate"
-								: item.value === "skipped"
-									? "is-skipped"
-									: "is-all";
-					const icon =
-						item.value === "ready" ? (
-							<CheckCircle2 size={17} />
-						) : item.value === "duplicate" ? (
-							<CopyCheck size={17} />
-						) : item.value === "skipped" ? (
-							<CircleSlash2 size={17} />
-						) : (
-							<FileSpreadsheet size={17} />
-						);
-
-					return (
-						<button
-							type="button"
-							key={item.value}
-							className={`${className}${filter === item.value ? " is-active" : ""}`}
-							aria-pressed={filter === item.value}
-							onClick={() => setFilter(item.value)}
-						>
-							<span className="misa-preview-stat-icon">{icon}</span>
-							<span>{item.label}</span>
-							<strong>{formatMoney(item.count)}</strong>
-						</button>
-					);
-				})}
-			</div>
-			<div className="misa-preview-table-wrap">
-				<table className="misa-preview-table">
+			<ImportSummary counts={counts} filter={filter} onFilter={setFilter} />
+			<section
+				aria-label="Bảng kiểm tra dữ liệu MISA"
+				// biome-ignore lint/a11y/noNoninteractiveTabindex: đặt focus để cuộn bảng bằng phím mũi tên.
+				tabIndex={0}
+				className="table-scroll import-table-wrap misa-preview-table-wrap"
+			>
+				<table className="data-table is-compact misa-preview-table">
 					<thead>
 						<tr>
-							<th>Dòng</th>
-							<th>Ngày chứng từ</th>
-							<th>Số chứng từ</th>
-							<th>Mã khách hàng</th>
-							<th>Tên khách hàng</th>
-							<th>Địa chỉ</th>
-							<th>Tên mặt hàng</th>
-							<th className="numeric">Số lượng bán</th>
-							<th>Tỉnh/Thành</th>
-							<th>Trạng thái</th>
+							<th scope="col">Dòng</th>
+							<th scope="col">Ngày chứng từ</th>
+							<th scope="col">Số chứng từ</th>
+							<th scope="col">Mã khách hàng</th>
+							<th scope="col">Tên khách hàng</th>
+							<th scope="col">Địa chỉ</th>
+							<th scope="col">Tên mặt hàng</th>
+							<th scope="col" className="table-number">
+								Số lượng bán
+							</th>
+							<th scope="col">Tỉnh/Thành</th>
+							<th scope="col">Trạng thái</th>
 						</tr>
 					</thead>
 					<tbody>
 						{visibleRows.map((row) => {
-							const meta = statusMeta[row.status];
-							const StatusIcon = meta.icon;
 							return (
 								<tr key={`${row.rowNumber}:${row.sourceKey}`}>
 									<td>{row.rowNumber}</td>
@@ -154,31 +92,27 @@ export function MisaImportPreviewDialog({
 									</td>
 									<td>{row.address || "—"}</td>
 									<td>{row.productName || "—"}</td>
-									<td className="numeric">
+									<td className="table-number">
 										{row.quantitySold === null
 											? "—"
 											: number.format(row.quantitySold)}
 									</td>
 									<td>{row.provinceCity || "—"}</td>
 									<td>
-										<StatusPill
-											tone={meta.tone}
-											icon={<StatusIcon size={13} />}
-										>
-											{meta.label}
-										</StatusPill>
+										<ImportRowBadge status={row.status} showIcon />
 									</td>
 								</tr>
 							);
 						})}
 					</tbody>
 				</table>
-			</div>
-			{filteredCount > visibleRows.length && (
-				<p className="misa-preview-limit">
-					Đang hiển thị 250/{formatMoney(filteredCount)} dòng trong nhóm này.
-				</p>
-			)}
+			</section>
+			<ImportPreviewLimit
+				visible={visibleRows.length}
+				total={counts[filter]}
+				ready={counts.ready}
+				filtered={filter !== "all"}
+			/>
 		</Dialog>
 	);
 }

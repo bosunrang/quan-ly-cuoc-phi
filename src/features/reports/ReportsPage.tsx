@@ -6,7 +6,7 @@ import {
 	Printer,
 	ReceiptText,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type {
 	CarrierVarianceReport,
 	ReportData,
@@ -15,10 +15,9 @@ import { reportRepository } from "../../domain/reports/report.repository";
 import { formatDate, formatMoney, todayIso } from "../../shared/lib/format";
 import { Alert } from "../../shared/ui/Alert";
 import { DateInput } from "../../shared/ui/DateInput/DateInput";
+import { Pagination } from "../../shared/ui/Pagination";
 import { EmptyState, LoadingState, PanelHeader } from "../../shared/ui/Panel";
 import { printableReportHtml } from "./print-report";
-import "./reports.css";
-import { Pagination } from "../../shared/ui/Pagination";
 
 const REPORT_FROM_DRAFT_KEY = "cuocphi.report-from-draft";
 const REPORT_TO_DRAFT_KEY = "cuocphi.report-to-draft";
@@ -62,6 +61,7 @@ export function ReportsPage({ section }: { section: "employee" | "carrier" }) {
 	const [carrierTo, setCarrierTo] = useState("");
 	const [carrierEmployeeId, setCarrierEmployeeId] = useState("");
 	const [carrierPage, setCarrierPage] = useState(1);
+	const varianceTableRef = useRef<HTMLElement>(null);
 	const [dailyEmployeeId, setDailyEmployeeId] = useState("");
 	const [data, setData] = useState<ReportData | null>(null);
 	const [variance, setVariance] = useState<CarrierVarianceReport | null>(null);
@@ -90,7 +90,10 @@ export function ReportsPage({ section }: { section: "employee" | "carrier" }) {
 		void reportRepository
 			.carrierVariance(carrierFrom, carrierTo, carrierEmployeeId, carrierPage)
 			.then((result) => {
-				if (current) setVariance(result);
+				if (!current) return;
+				setError(null);
+				setVariance(result);
+				if (varianceTableRef.current) varianceTableRef.current.scrollTop = 0;
 			})
 			.catch((cause) => {
 				if (!current) return;
@@ -218,7 +221,7 @@ export function ReportsPage({ section }: { section: "employee" | "carrier" }) {
 	const selectedDailyEmployeeId = reportData.canReportAll
 		? dailyEmployeeId
 		: ownEmployeeId;
-	const carrierSummary = variance?.summary ?? null;
+	const carrierSummary = variance?.summary;
 	// Đổi bộ lọc thì quay về trang đầu của kết quả mới.
 	const changeCarrierFilter = (apply: () => void) => {
 		setCarrierPage(1);
@@ -255,15 +258,14 @@ export function ReportsPage({ section }: { section: "employee" | "carrier" }) {
 					</button>
 				)}
 			</section>
-			{section === "carrier" && variance && carrierSummary && (
-				<section className="stat-overview report-carrier-stats">
+			{section === "carrier" && carrierSummary && (
+				<section className="stat-overview stat-overview-compact">
 					<article>
 						<span className="stat-icon neutral">
 							<ReceiptText size={18} />
 						</span>
 						<span>Phiếu chênh lệch</span>
-						<strong>{variance.summary.entries}</strong>
-						<small>Khác giá thiết lập nhà xe</small>
+						<strong>{carrierSummary.entries}</strong>
 					</article>
 					<article>
 						<span className="stat-icon warning">
@@ -271,7 +273,6 @@ export function ReportsPage({ section }: { section: "employee" | "carrier" }) {
 						</span>
 						<span>Cước nhập cao hơn</span>
 						<strong>{formatMoney(carrierSummary.overAmount)} đ</strong>
-						<small>{carrierSummary.overEntries} phiếu</small>
 					</article>
 					<article>
 						<span className="stat-icon info">
@@ -279,15 +280,13 @@ export function ReportsPage({ section }: { section: "employee" | "carrier" }) {
 						</span>
 						<span>Cước nhập thấp hơn</span>
 						<strong>{formatMoney(carrierSummary.underAmount)} đ</strong>
-						<small>{carrierSummary.underEntries} phiếu</small>
 					</article>
 					<article>
 						<span className="stat-icon success">
 							<FileSpreadsheet size={18} />
 						</span>
 						<span>Tổng chênh lệch</span>
-						<strong>{formatMoney(variance.summary.difference)} đ</strong>
-						<small>Chênh lệch ròng: cước tăng trừ cước giảm</small>
+						<strong>{formatMoney(carrierSummary.difference)} đ</strong>
 					</article>
 				</section>
 			)}
@@ -303,7 +302,7 @@ export function ReportsPage({ section }: { section: "employee" | "carrier" }) {
 							}
 						/>
 						<div className="report-form">
-							<label className="field report-employee-field">
+							<label className="field">
 								Nhân viên
 								<select
 									value={selectedDailyEmployeeId}
@@ -367,126 +366,136 @@ export function ReportsPage({ section }: { section: "employee" | "carrier" }) {
 				</div>
 			)}
 			{section === "carrier" && (
-				<section className="panel report-variance-card">
-					<div className="report-variance-header">
-						<PanelHeader
-							title="Báo cáo chênh lệch cước nhà xe"
-							description="Tổng hợp theo nhà xe và đơn vị; có thể lọc chi tiết theo nhân viên. Chỉ tính phiếu có cước vận chuyển khác bảng giá thiết lập."
-						/>
-						<div className="report-variance-filters">
-							<div className="field">
-								<span>Nhân viên</span>
-								<select
-									value={carrierEmployeeId}
-									onChange={(event) =>
-										changeCarrierFilter(() =>
-											setCarrierEmployeeId(event.target.value),
-										)
-									}
-								>
-									<option value="">Tất cả nhân viên</option>
-									{variance?.employees.map((employee) => (
-										<option key={employee.id} value={employee.id}>
-											{employee.fullName}
-										</option>
-									))}
-								</select>
-							</div>
-							<div className="field">
-								<span>Từ ngày</span>
-								<DateInput
-									value={carrierFrom}
-									ariaLabel="Từ ngày báo cáo nhà xe"
-									onChange={(value) =>
-										changeCarrierFilter(() => setCarrierFrom(value))
-									}
-								/>
-							</div>
-							<div className="field">
-								<span>Đến ngày</span>
-								<DateInput
-									value={carrierTo}
-									ariaLabel="Đến ngày báo cáo nhà xe"
-									onChange={(value) =>
-										changeCarrierFilter(() => setCarrierTo(value))
-									}
-								/>
-							</div>
+				<section className="panel catalog-panel">
+					<div className="report-variance-filters">
+						<div className="field">
+							<span>Nhân viên</span>
+							<select
+								value={carrierEmployeeId}
+								onChange={(event) =>
+									changeCarrierFilter(() =>
+										setCarrierEmployeeId(event.target.value),
+									)
+								}
+							>
+								<option value="">Tất cả nhân viên</option>
+								{variance?.employees.map((employee) => (
+									<option key={employee.id} value={employee.id}>
+										{employee.fullName}
+									</option>
+								))}
+							</select>
+						</div>
+						<div className="field">
+							<span>Từ ngày</span>
+							<DateInput
+								value={carrierFrom}
+								ariaLabel="Từ ngày báo cáo nhà xe"
+								onChange={(value) =>
+									changeCarrierFilter(() => setCarrierFrom(value))
+								}
+							/>
+						</div>
+						<div className="field">
+							<span>Đến ngày</span>
+							<DateInput
+								value={carrierTo}
+								ariaLabel="Đến ngày báo cáo nhà xe"
+								onChange={(value) =>
+									changeCarrierFilter(() => setCarrierTo(value))
+								}
+							/>
 						</div>
 					</div>
 					{variance?.items.length ? (
-						<>
-							<div className="table-scroll report-variance-table">
-								<table>
-									<colgroup>
-										<col className="variance-col-date" />
-										<col className="variance-col-employee" />
-										<col className="variance-col-carrier" />
-										<col className="variance-col-customer" />
-										<col className="variance-col-province" />
-										<col className="variance-col-spec" />
-										<col className="variance-col-money" />
-										<col className="variance-col-money" />
-										<col className="variance-col-money" />
-										<col className="variance-col-note" />
-									</colgroup>
-									<thead>
-										<tr>
-											<th>Ngày</th>
-											<th>Nhân viên</th>
-											<th>Nhà xe</th>
-											<th>Khách hàng</th>
-											<th>Tỉnh/TP</th>
-											<th>Quy cách</th>
-											<th>Giá thiết lập</th>
-											<th>Giá nhập</th>
-											<th>Chênh lệch</th>
-											<th>Ghi chú</th>
+						<section
+							ref={varianceTableRef}
+							aria-label="Bảng chênh lệch cước"
+							// biome-ignore lint/a11y/noNoninteractiveTabindex: đặt focus để cuộn bảng bằng phím mũi tên.
+							tabIndex={0}
+							className="table-scroll report-variance-table"
+						>
+							<table className="data-table">
+								<colgroup>
+									<col className="variance-col-date" />
+									<col className="variance-col-employee" />
+									<col className="variance-col-carrier" />
+									<col className="variance-col-customer" />
+									<col className="variance-col-province" />
+									<col className="variance-col-spec" />
+									<col className="variance-col-money" />
+									<col className="variance-col-money" />
+									<col className="variance-col-money" />
+									<col className="variance-col-note" />
+								</colgroup>
+								<thead>
+									<tr>
+										<th scope="col">Ngày</th>
+										<th scope="col">Nhân viên</th>
+										<th scope="col">Nhà xe</th>
+										<th scope="col">Khách hàng</th>
+										<th scope="col">Tỉnh/TP</th>
+										<th scope="col">Quy cách</th>
+										<th scope="col" className="table-number">
+											Giá thiết lập
+										</th>
+										<th scope="col" className="table-number">
+											Giá nhập
+										</th>
+										<th scope="col" className="table-number">
+											Chênh lệch
+										</th>
+										<th scope="col">Ghi chú</th>
+									</tr>
+								</thead>
+								<tbody>
+									{variance.items.map((item) => (
+										<tr key={item.id}>
+											<td>{formatDate(item.entryDate)}</td>
+											<td>{item.employeeName || "—"}</td>
+											<td>{item.carrier}</td>
+											<td title={item.customer}>
+												<strong>{item.customer}</strong>
+											</td>
+											<td>{item.provinceCity || "—"}</td>
+											<td>{item.spec}</td>
+											<td className="table-number">
+												{item.standardFee === 0
+													? "—"
+													: `${formatMoney(item.standardFee)} đ`}
+											</td>
+											<td className="table-number">
+												{item.actualFee === 0
+													? "—"
+													: `${formatMoney(item.actualFee)} đ`}
+											</td>
+											<td
+												className={`table-number ${item.difference > 0 ? "is-over" : "is-under"}`}
+											>
+												{item.difference > 0 ? "+" : ""}
+												{formatMoney(item.difference)} đ
+											</td>
+											<td>{item.varianceNote || "—"}</td>
 										</tr>
-									</thead>
-									<tbody>
-										{variance.items.map((item) => (
-											<tr key={item.id}>
-												<td>{formatDate(item.entryDate)}</td>
-												<td>{item.employeeName || "—"}</td>
-												<td>{item.carrier}</td>
-												<td title={item.customer}>{item.customer}</td>
-												<td>{item.provinceCity || "—"}</td>
-												<td>{item.spec}</td>
-												<td>
-													{item.standardFee === 0
-														? "—"
-														: `${formatMoney(item.standardFee)} đ`}
-												</td>
-												<td>
-													{item.actualFee === 0
-														? "—"
-														: `${formatMoney(item.actualFee)} đ`}
-												</td>
-												<td
-													className={
-														item.difference > 0 ? "is-over" : "is-under"
-													}
-												>
-													{item.difference > 0 ? "+" : ""}
-													{formatMoney(item.difference)} đ
-												</td>
-												<td>{item.varianceNote || "—"}</td>
-											</tr>
-										))}
-									</tbody>
-								</table>
-							</div>
-							<Pagination
-								label="Phân trang báo cáo chênh lệch"
-								page={variance.page}
-								pageCount={variance.pageCount}
-								onPageChange={setCarrierPage}
-								summary={`${variance.summary.entries} phiếu`}
-							/>
-						</>
+									))}
+								</tbody>
+							</table>
+						</section>
 					) : (
 						<EmptyState>Không có phiếu chênh lệch cước phù hợp.</EmptyState>
+					)}
+					{variance && (
+						<Pagination
+							label="Phân trang báo cáo chênh lệch"
+							page={variance.page}
+							pageCount={variance.pageCount}
+							range={{
+								total: variance.summary.entries,
+								size: variance.pageSize,
+								itemLabel: "phiếu",
+							}}
+							onPageChange={setCarrierPage}
+						/>
 					)}
 				</section>
 			)}

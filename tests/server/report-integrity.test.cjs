@@ -484,12 +484,12 @@ test('kỳ xăng vắt qua hai tháng được tính ở tháng kết thúc, kh�
   assert.equal(record.status, 200, JSON.stringify(record.data));
   assert.equal(record.data.totalFee, 20000);
 
-  const history = (from, to) =>
-    call('GET', `/api/reports/fuel-history?from=${from}&to=${to}&employeeId=${employee.id}`);
-  assert.equal((await history('2026-09-01', '2026-09-30')).data.recordsTotal, 0);
-  const october = await history('2026-10-01', '2026-10-31');
-  assert.equal(october.data.recordsTotal, 1);
-  assert.equal(october.data.summary.totalFee, 20000);
+  const september = await call(
+    'GET',
+    `/api/dashboard?from=2026-09-01&to=2026-09-30&employeeId=${employee.id}`,
+  );
+  assert.equal(september.status, 200);
+  assert.equal(september.data.summary.fuel, 0);
 
   const dashboard = await call(
     'GET',

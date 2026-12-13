@@ -47,7 +47,7 @@ export function InstallAppButton() {
 
 	return (
 		<button
-			className="icon-button install-app-button"
+			className="icon-button"
 			type="button"
 			title="Cài ứng dụng"
 			aria-label="Cài ứng dụng vào thiết bị"

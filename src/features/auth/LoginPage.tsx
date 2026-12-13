@@ -198,7 +198,7 @@ export function InitialPasswordPage({
 	};
 	return (
 		<div className="login-screen">
-			<div className="login-card initial-password-card">
+			<div className="login-card">
 				<div className="login-brand">
 					<div className="brand-mark">
 						<span>CP</span>
