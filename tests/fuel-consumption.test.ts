@@ -6,6 +6,7 @@ import {
 	fuelRepository,
 } from "../src/domain/fuel/fuel.repository";
 import { FuelPage } from "../src/features/fuel/FuelPage";
+import { ApiError } from "../src/shared/api/client";
 
 const data: FuelData = {
 	prices: [],
@@ -79,6 +80,7 @@ beforeEach(() => {
 	);
 	vi.spyOn(fuelRepository, "saveRecord").mockResolvedValue({
 		id: 1,
+		updatedAt: "2026-12-13T08:00:00Z",
 		totalFee: 10000,
 	});
 });
@@ -125,6 +127,34 @@ const adminData: FuelData = {
 		},
 	],
 };
+
+it("hiển thị tiền từng chặng khớp tổng và không khôi phục lộ trình chưa lưu khi mở lại", async () => {
+	await act(async () => root.render(createElement(FuelPage)));
+	await fill('input[aria-label="Điểm A"]', "Kho tạm");
+	await fill('input[aria-label="Điểm B"]', "Bến xe");
+	await fill('.fuel-leg input[inputmode="decimal"]', "38");
+	await click("Thêm điểm giao");
+	await fill('input[aria-label="Điểm C"]', "Kho tạm");
+	await fill('.fuel-leg:nth-child(2) input[inputmode="decimal"]', "38");
+	await fill(".fuel-price-field input", "24910");
+	await click("Thêm chi phí khác");
+	await fill(".fuel-extra-cost label input", "Gửi xe");
+	await fill(".fuel-extra-cost-field input", "5000");
+	expect(
+		[...container.querySelectorAll(".fuel-leg-fee strong")].map(
+			(item) => item.textContent,
+		),
+	).toEqual(["23.665 đ", "23.664 đ"]);
+	expect(container.textContent).toContain("47.329 đ");
+	expect(container.textContent).toContain("52.329 đ");
+	await act(async () => root.render(null));
+	await act(async () => root.render(createElement(FuelPage)));
+	expect(pointA()?.value).toBe("12 Phố A");
+	expect(firstKm()).toBe("");
+	expect(container.querySelectorAll(".fuel-leg")).toHaveLength(1);
+	expect(container.querySelector(".fuel-extra-cost")).toBeNull();
+	expect(fuelRepository.saveRecord).not.toHaveBeenCalled();
+});
 
 it("đổi nhân viên thì thay điểm A tùy chỉnh bằng địa chỉ hồ sơ và tính lại km", async () => {
 	vi.mocked(fuelRepository.list).mockResolvedValue({
@@ -319,36 +349,130 @@ it("bỏ qua km VietMap trả về sau khi đổi nhân viên", async () => {
 	expect(firstKm()).toBe("");
 });
 
-it("giữ địa chỉ cũ khi sửa lịch sử và trở về địa chỉ hồ sơ khi hủy sửa", async () => {
+const historyData: FuelData = {
+	...adminData,
+	recordsTotal: 1,
+	records: [
+		{
+			id: 1,
+			entryDate: "2026-10-26",
+			periodFrom: "2026-10-26",
+			periodTo: "2026-10-26",
+			employeeId: 1,
+			employeeName: "Nhân viên A",
+			distanceKm: 20,
+			consumptionLiters: 1,
+			consumptionBaseKm: 40,
+			vehicleType: "motorcycle",
+			fuelType: "Xăng E10",
+			region: "region1",
+			fuelPrice: 20000,
+			totalFee: 10000,
+			extraCosts: [],
+			status: "active",
+			voidReason: "",
+			updatedAt: "2026-12-13T09:00:00Z",
+			finalizedAt: null,
+			legs: [{ from: "Địa chỉ cũ", to: "Kho", km: 20 }],
+			canEdit: true,
+			canDelete: true,
+		},
+	],
+};
+
+it("xóa lần tính cuối trang 2 thì tự tải lại trang 1", async () => {
+	const first = historyData.records[0];
+	const last = { ...first, id: 11, employeeName: "Nhân viên cuối trang" };
 	vi.mocked(fuelRepository.list).mockResolvedValue({
-		...adminData,
+		...historyData,
+		recordsTotal: 11,
+	});
+	vi.mocked(fuelRepository.history)
+		.mockResolvedValueOnce({ records: [last], recordsTotal: 11 })
+		.mockResolvedValueOnce({ records: [], recordsTotal: 10 })
+		.mockResolvedValue({ records: [first], recordsTotal: 10 });
+	const remove = vi
+		.spyOn(fuelRepository, "deleteRecord")
+		.mockResolvedValue({ ok: true });
+	await act(async () => root.render(createElement(FuelPage)));
+	await click("Trang sau");
+	expect(container.textContent).toContain(last.employeeName);
+	await click("Xem chi tiết");
+	await click("Xóa lần tính");
+	await click("Xóa lần tính");
+	expect(remove).toHaveBeenCalledWith(last);
+	expect(fuelRepository.history).toHaveBeenLastCalledWith(
+		expect.objectContaining({ offset: 0 }),
+	);
+	expect(container.querySelector(".fuel-history-main")?.textContent).toContain(
+		first.employeeName,
+	);
+});
+
+it("lần tính đã thay đổi thì tải lịch sử mới và giữ km đang sửa", async () => {
+	vi.mocked(fuelRepository.list).mockResolvedValue(historyData);
+	const original = historyData.records[0];
+	const updated = {
+		...original,
+		distanceKm: 14,
+		updatedAt: "2026-12-13T11:00:00Z",
+	};
+	vi.mocked(fuelRepository.history).mockResolvedValue({
+		records: [updated],
 		recordsTotal: 1,
+	});
+	const update = vi
+		.spyOn(fuelRepository, "updateRecord")
+		.mockRejectedValue(
+			new ApiError("Lần tính xăng đã thay đổi.", 409, "FUEL_RECORD_CHANGED"),
+		);
+	await act(async () => root.render(createElement(FuelPage)));
+	await click("Xem chi tiết");
+	await click("Sửa lần tính");
+	await fill('.fuel-leg input[inputmode="decimal"]', "22");
+	await click("Cập nhật tính xăng");
+	expect(update).toHaveBeenCalledWith(
+		original,
+		expect.objectContaining({ legs: [expect.objectContaining({ km: 22 })] }),
+	);
+	expect(firstKm()).toBe("22");
+	expect(container.textContent).toContain("Lần tính xăng đã thay đổi.");
+	expect(container.querySelector(".fuel-history-list")?.textContent).toContain(
+		"14 km",
+	);
+});
+
+it("chi tiết lịch sử khớp tiền từng chặng và tách riêng phí gửi xe", async () => {
+	vi.mocked(fuelRepository.list).mockResolvedValue({
+		...historyData,
 		records: [
 			{
-				id: 1,
-				entryDate: "2026-10-26",
-				periodFrom: "2026-10-26",
-				periodTo: "2026-10-26",
-				employeeId: 1,
-				employeeName: "Nhân viên A",
-				distanceKm: 20,
-				consumptionLiters: 1,
-				consumptionBaseKm: 40,
-				vehicleType: "motorcycle",
-				fuelType: "Xăng E10",
-				region: "region1",
-				fuelPrice: 20000,
-				totalFee: 10000,
-				extraCosts: [],
-				status: "active",
-				voidReason: "",
-				finalizedAt: null,
-				legs: [{ from: "Địa chỉ cũ", to: "Kho", km: 20 }],
-				canEdit: true,
-				canDelete: true,
+				...historyData.records[0],
+				distanceKm: 76,
+				fuelPrice: 24910,
+				totalFee: 52329,
+				legs: [
+					{ from: "Kho", to: "Bến", km: 38 },
+					{ from: "Bến", to: "Kho", km: 38 },
+				],
+				extraCosts: [{ name: "Gửi xe", amount: 5000, legIndex: 1 }],
 			},
 		],
 	});
+	await act(async () => root.render(createElement(FuelPage)));
+	await click("Xem chi tiết");
+	expect(
+		[
+			...container.querySelectorAll(".fuel-record-leg dl > div:first-child dd"),
+		].map((item) => item.textContent),
+	).toEqual(["23.665 đ", "23.664 đ"]);
+	expect(container.querySelector(".fuel-record-drawer")?.textContent).toContain(
+		"47.329 đ",
+	);
+});
+
+it("giữ địa chỉ cũ khi sửa lịch sử và trở về địa chỉ hồ sơ khi hủy sửa", async () => {
+	vi.mocked(fuelRepository.list).mockResolvedValue(historyData);
 	await act(async () => root.render(createElement(FuelPage)));
 	await click("Xem chi tiết");
 	await click("Sửa lần tính");

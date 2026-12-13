@@ -8,6 +8,7 @@ import {
 	Route,
 	Trash2,
 } from "lucide-react";
+import { fuelLegCosts } from "../../domain/fuel/fuel.draft";
 import type { FuelData } from "../../domain/fuel/fuel.repository";
 import { formatDate, formatMoney } from "../../shared/lib/format";
 import { Alert } from "../../shared/ui/Alert";
@@ -31,12 +32,6 @@ export function FuelRecordDetailDialog({
 }) {
 	const legs = record.legs ?? [];
 	const stops = fuelRouteStops(legs);
-	const fees = legs.map((leg) =>
-		Math.round(
-			(leg.km * record.consumptionLiters * record.fuelPrice) /
-				(record.consumptionBaseKm || 1),
-		),
-	);
 	const extraCostsForLeg = (legIndex: number) =>
 		record.extraCosts.filter((item) => (item.legIndex ?? 0) === legIndex);
 	const extraCostTotal = record.extraCosts.reduce(
@@ -44,6 +39,13 @@ export function FuelRecordDetailDialog({
 		0,
 	);
 	const fuelTotal = record.totalFee - extraCostTotal;
+	const fees = fuelLegCosts(
+		legs,
+		record.consumptionLiters,
+		record.consumptionBaseKm,
+		record.fuelPrice,
+		fuelTotal,
+	);
 	const voided = record.status === "voided";
 	return (
 		<Dialog

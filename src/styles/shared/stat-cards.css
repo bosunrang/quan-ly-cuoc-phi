@@ -93,6 +93,23 @@
   line-height: var(--line-none);
   white-space: nowrap;
 }
+/* Bốn thẻ trên một hàng mà khung chưa đủ rộng (laptop 1366): số liệu xuống dưới
+   nhãn, để nhãn không bị ép thành nhiều dòng cạnh số tiền lớn. Màn hình rộng
+   hơn giữ nhãn và số trên một hàng; từ 1320 trở xuống đã là hai thẻ mỗi hàng. */
+.stat-overview {
+  container: stat-overview / inline-size;
+}
+@media (min-width: 1321px) {
+  @container stat-overview (max-width: 1400px) {
+    .stat-overview:has(> article:nth-child(4)) > article {
+      grid-template-columns: var(--icon-box-lg) minmax(0, 1fr);
+      row-gap: var(--space-1);
+    }
+    .stat-overview:has(> article:nth-child(4)) > article > .stat-icon {
+      grid-row: span 2;
+    }
+  }
+}
 @media (max-width: 1320px) {
   .stat-overview {
     grid-template-columns: repeat(2, minmax(0, 1fr));

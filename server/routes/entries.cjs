@@ -1,11 +1,13 @@
 'use strict';
 
+const { text } = require('../validation.cjs');
+
 const { transaction } = require('../db.cjs');
 const { writeAudit } = require('../audit.cjs');
 const { canSeeEveryone } = require('../permissions.cjs');
-const { badRequest, conflict } = require('../http.cjs');
+const { requireVersion, nextVersion } = require('../record-version.cjs');
+const { badRequest } = require('../http.cjs');
 const {
-  text,
   readEntryInput,
   ensureStaffDuplicateReason,
   readEmployeeId,
@@ -22,6 +24,18 @@ const {
 const { ensureMisaOrderAvailable } = require('../entries/misa.cjs');
 const { PAGE, toApi, loadOwned, entryValues, savedEntry } = require('../entries/records.cjs');
 const { registerEntryQueries } = require('../entries/queries.cjs');
+
+// Luôn kiểm tra quyền và phiên bản trong cùng giao dịch với thao tác ghi.
+function currentEntry(c, updatedAt) {
+  const row = loadOwned(c.db, c.user, Number(c.params.id));
+  requireVersion(
+    row,
+    updatedAt,
+    'ENTRY_CHANGED',
+    'Phiếu đã thay đổi. Vui lòng đóng và mở lại phiếu để xem nội dung mới.',
+  );
+  return row;
+}
 
 // Gọi trong giao dịch ghi phiếu để đồng bộ danh mục và giá đã chốt cùng lúc.
 function resolveEntryDelivery(c, input, checkedFee, at, before = null) {
@@ -75,10 +89,7 @@ function register(router) {
   router.patch('/api/entries/:id/variance-note', async (c) => {
     c.requirePage(PAGE);
     return transaction(c.db, () => {
-      const row = loadOwned(c.db, c.user, Number(c.params.id));
-      if (row.updated_at !== c.body.updatedAt) {
-        throw conflict('Phiếu đã thay đổi. Vui lòng đóng bảng và mở lại để xem nội dung mới.');
-      }
+      const row = currentEntry(c, c.body.updatedAt);
       if (
         row.delivery_method === 'direct' ||
         row.standard_transport_fee == null ||
@@ -91,7 +102,7 @@ function register(router) {
         'lý do chênh lệch cước',
         { required: true, max: 1000 },
       );
-      const updatedAt = new Date().toISOString();
+      const updatedAt = nextVersion(row);
       c.db
         .prepare('UPDATE entries SET rate_variance_note = ?, updated_at = ? WHERE id = ?')
         .run(rateVarianceNote, updatedAt, row.id);
@@ -106,20 +117,21 @@ function register(router) {
   router.patch('/api/entries/:id', async (c) => {
     c.requirePage(PAGE);
     ensureCarrierRateSavingPermission(c.user, c.body);
-    const before = loadOwned(c.db, c.user, Number(c.params.id));
-    const input = readEntryInput(c.body);
-    ensureStaffUsesConfiguredRate(c.db, c.user, c.body, input);
-    const employeeId = canSeeEveryone(c.user)
-      ? readEmployeeId(c.db, c.user, c.body.employeeId, before.employee_id)
-      : before.employee_id;
-    const checkedFee = standardTransportFeeFor(c.db, c.body, input, before);
-    ensureVarianceReason(c.body, input, checkedFee);
     return transaction(c.db, () => {
+      const before = currentEntry(c, c.body.updatedAt);
+      const input = readEntryInput(c.body);
+      ensureStaffUsesConfiguredRate(c.db, c.user, c.body, input);
+      const employeeId = canSeeEveryone(c.user)
+        ? readEmployeeId(c.db, c.user, c.body.employeeId, before.employee_id)
+        : before.employee_id;
+      const checkedFee = standardTransportFeeFor(c.db, c.body, input, before);
+      ensureVarianceReason(c.body, input, checkedFee);
+      const updatedAt = nextVersion(before);
       const { catalog, delivery, standardFee } = resolveEntryDelivery(
         c,
         input,
         checkedFee,
-        new Date().toISOString(),
+        updatedAt,
         before,
       );
       c.db
@@ -131,11 +143,7 @@ function register(router) {
              customer_id = ?, carrier_id = ?, standard_transport_fee = ?, updated_at = ?
            WHERE id = ?`,
         )
-        .run(
-          ...entryValues(input, employeeId, catalog, standardFee),
-          new Date().toISOString(),
-          before.id,
-        );
+        .run(...entryValues(input, employeeId, catalog, standardFee), updatedAt, before.id);
       writeAudit(c.db, c.user, 'entry.update', 'entry', before.id, {
         before: toApi(before, c.user),
         after: {
@@ -153,8 +161,8 @@ function register(router) {
 
   router.delete('/api/entries/:id', async (c) => {
     c.requirePage(PAGE);
-    const row = loadOwned(c.db, c.user, Number(c.params.id));
     return transaction(c.db, () => {
+      const row = currentEntry(c, c.query.updatedAt);
       c.db.prepare('DELETE FROM entries WHERE id = ?').run(row.id);
       writeAudit(c.db, c.user, 'entry.delete', 'entry', row.id, toApi(row, c.user));
       return { ok: true };

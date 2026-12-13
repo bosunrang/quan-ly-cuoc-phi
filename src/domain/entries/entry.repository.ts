@@ -10,6 +10,8 @@ import type {
 	MisaOrder,
 } from "./entry.model";
 
+type EntryVersion = Pick<Entry, "id" | "updatedAt">;
+
 /**
  * Mọi truy cập dữ liệu phiếu cước đi qua đây. Page không gọi thẳng `api`,
  * để sau này đổi nguồn dữ liệu mà không phải sửa giao diện.
@@ -64,12 +66,15 @@ export const entryRepository = {
 		return api<Entry>("POST", "/api/entries", input);
 	},
 
-	update(id: number, input: EntryInput): Promise<Entry> {
-		return api<Entry>("PATCH", `/api/entries/${id}`, input);
+	update(entry: EntryVersion, input: EntryInput): Promise<Entry> {
+		return api<Entry>("PATCH", `/api/entries/${entry.id}`, {
+			...input,
+			updatedAt: entry.updatedAt,
+		});
 	},
 
 	updateVarianceNote(
-		entry: Pick<Entry, "id" | "updatedAt">,
+		entry: EntryVersion,
 		rateVarianceNote: string,
 	): Promise<Pick<Entry, "rateVarianceNote" | "updatedAt">> {
 		return api("PATCH", `/api/entries/${entry.id}/variance-note`, {
@@ -78,7 +83,8 @@ export const entryRepository = {
 		});
 	},
 
-	remove(id: number): Promise<{ ok: true }> {
-		return api<{ ok: true }>("DELETE", `/api/entries/${id}`);
+	remove(entry: EntryVersion): Promise<{ ok: true }> {
+		const query = new URLSearchParams({ updatedAt: entry.updatedAt });
+		return api<{ ok: true }>("DELETE", `/api/entries/${entry.id}?${query}`);
 	},
 };

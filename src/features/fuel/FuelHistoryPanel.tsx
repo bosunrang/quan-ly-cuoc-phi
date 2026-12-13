@@ -5,6 +5,7 @@ import {
 	type FuelData,
 	fuelRepository,
 } from "../../domain/fuel/fuel.repository";
+import { refreshOnConflict } from "../../shared/api/refreshOnConflict";
 import { formatDate, formatMoney } from "../../shared/lib/format";
 import { Dialog } from "../../shared/ui/Dialog";
 import { Pagination } from "../../shared/ui/Pagination";
@@ -34,7 +35,10 @@ export function FuelHistoryPanel({
 	const [deletingRecord, setDeletingRecord] = useState<FuelRecord | null>(null),
 		[detailRecord, setDetailRecord] = useState<FuelRecord | null>(null);
 	const deleteRecord = async (record: FuelRecord) => {
-		await fuelRepository.deleteRecord(record.id);
+		await refreshOnConflict(
+			() => fuelRepository.deleteRecord(record),
+			loadHistory,
+		);
 		await loadHistory();
 	};
 	return (

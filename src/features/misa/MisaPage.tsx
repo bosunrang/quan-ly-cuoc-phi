@@ -141,7 +141,7 @@ export function MisaPage() {
 			</section>
 
 			{error && <Alert tone="error">{error}</Alert>}
-			{importNotice && <Alert tone="info">{importNotice}</Alert>}
+			{importNotice && <Alert tone="warning">{importNotice}</Alert>}
 
 			{!data ? (
 				<LoadingState />

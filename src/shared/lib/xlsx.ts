@@ -1,4 +1,5 @@
 import { strToU8, zipSync } from "fflate";
+import { downloadBlob } from "./downloadBlob";
 
 type Cell = string | number | boolean | null | undefined;
 
@@ -117,11 +118,5 @@ ${sheets.map((_, index) => `<Override PartName="/xl/worksheets/sheet${index + 1}
 	const blob = new Blob([zipSync(files, { level: 6 })], {
 		type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 	});
-	const url = URL.createObjectURL(blob);
-	const anchor = document.createElement("a");
-	anchor.href = url;
-	anchor.download = fileName;
-	anchor.click();
-	// Thu hồi ngay có thể hủy lượt tải trước khi trình duyệt đọc xong blob.
-	window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+	downloadBlob(fileName, blob);
 }

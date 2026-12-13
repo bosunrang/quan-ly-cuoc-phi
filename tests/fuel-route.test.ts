@@ -3,7 +3,12 @@ import {
 	reusableDistance,
 	withRecalculatedLeg,
 } from "../src/domain/fuel/fuel.distance";
-import { fuelCost, newLeg, routeSummary } from "../src/domain/fuel/fuel.draft";
+import {
+	fuelCost,
+	fuelLegCosts,
+	newLeg,
+	routeSummary,
+} from "../src/domain/fuel/fuel.draft";
 import { fuelRouteStops, pointLabel } from "../src/features/fuel/fuelRoute";
 
 describe("Ký hiệu và lộ trình tính xăng", () => {
@@ -63,8 +68,25 @@ describe("Tính tiền và dùng lại quãng đường", () => {
 			{ from: "Trạm", to: "Kho", km: 38 },
 		]);
 		expect(extraCostTotal).toBe(5000);
-		expect(fuelCost(totalKm, "1", "40", 24910)).toBe(47329);
-		expect(fuelCost(totalKm, "7,5", "100", 0)).toBe(0);
+		const total = fuelCost(totalKm, 1, 40, 24910);
+		expect(total).toBe(47329);
+		expect(fuelLegCosts(routeLegs, 1, 40, 24910, total)).toEqual([
+			23665, 23664,
+		]);
+		expect(fuelLegCosts(routeLegs, 7.5, 100, 0, 0)).toEqual([0, 0]);
+	});
+
+	it("không cộng dồn sai số trên 50 chặng lẻ và giữ tổng lịch sử", () => {
+		const legs = Array.from({ length: 50 }, () => ({ km: 0.2 }));
+		const km = legs.reduce((sum, leg) => sum + leg.km, 0);
+		const total = fuelCost(km, 7.5, 100, 24910);
+		for (const saved of [total, total - 1, total + 1]) {
+			const fees = fuelLegCosts(legs, 7.5, 100, 24910, saved);
+			expect(fees.reduce((sum, value) => sum + value, 0)).toBe(saved);
+			expect(
+				fees.every((fee) => fee === 373 || fee === 374 || fee === 375),
+			).toBe(true);
+		}
 	});
 
 	it("đổi điểm A chỉ bỏ km của chặng đầu và tra lại cả chiều ngược", () => {

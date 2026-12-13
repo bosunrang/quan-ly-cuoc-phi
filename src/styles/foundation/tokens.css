@@ -164,6 +164,7 @@
   --border-width: 1px;
   --border-width-strong: 2px;
   --border-stat-width: 3px;
+  --border-alert-width: var(--border-stat-width);
   --border-list-selected-width: var(--border-stat-width);
   --border-accent-width: 4px;
   --opacity-subdued: 0.7;

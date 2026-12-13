@@ -1,17 +1,12 @@
 'use strict';
 
+const { text } = require('../validation.cjs');
+
 const { normalizeSearchText, transaction } = require('../db.cjs');
 const { writeAudit } = require('../audit.cjs');
 const { badRequest, notFound } = require('../http.cjs');
 
 const PAGE = 'employees';
-
-function text(value, field, { required = false, max = 300 } = {}) {
-  const result = String(value ?? '').trim();
-  if (required && !result) throw badRequest(`Vui lòng nhập ${field}.`);
-  if (result.length > max) throw badRequest(`${field} không được dài quá ${max} ký tự.`);
-  return result;
-}
 
 function userId(value) {
   if (value === null || value === undefined || value === '') return null;

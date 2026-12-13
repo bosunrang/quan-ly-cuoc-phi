@@ -101,7 +101,7 @@ export function EntryDialog(props: EntryDialogProps) {
 						note: "",
 					}));
 					if (customerId) await loadOrders(customerId, form.entryDate);
-				} else setDuplicateDetected(true);
+				} else if (cause.code !== "ENTRY_CHANGED") setDuplicateDetected(true);
 			}
 			throw cause;
 		}
@@ -250,7 +250,7 @@ export function EntryDialog(props: EntryDialogProps) {
 			)}
 			{duplicateDetected && (
 				<>
-					<Alert tone="info">
+					<Alert tone="warning">
 						Đã có phiếu cùng ngày gửi và khách hàng. Hãy nêu rõ lý do để tiếp
 						tục.
 					</Alert>

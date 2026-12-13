@@ -1,202 +1,84 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-	ArrowRight,
-	Building2,
-	Download,
-	ListChecks,
-	MapPin,
-	Plus,
-	Search,
-	SlidersHorizontal,
-	Truck,
-	Upload,
-	UserMinus,
-} from "lucide-react";
-import {
-	type ChangeEvent,
-	useCallback,
-	useEffect,
-	useMemo,
-	useRef,
-	useState,
-} from "react";
-import type {
-	Carrier,
-	CarrierExcelPreview,
-	CarrierInput,
-	CarrierListResult,
-} from "../../domain/carriers/carrier.model";
-import {
+	type Carrier,
+	type CarrierInput,
 	emptyCarrierInput,
 	toCarrierInput,
 } from "../../domain/carriers/carrier.model";
 import { carrierRepository } from "../../domain/carriers/carrier.repository";
-import type {
-	Customer,
-	CustomerListResult,
-} from "../../domain/customers/customer.model";
+import type { Customer } from "../../domain/customers/customer.model";
 import { customerRepository } from "../../domain/customers/customer.repository";
 import { normalizeText } from "../../shared/lib/text";
 import { useDebouncedValue } from "../../shared/lib/useDebouncedValue";
-import { downloadXlsx } from "../../shared/lib/xlsx";
+import { errorMessage, useQuery } from "../../shared/lib/useQuery";
 import { Alert } from "../../shared/ui/Alert";
 import { ConfirmDialog } from "../../shared/ui/ConfirmDialog";
-import { Pagination } from "../../shared/ui/Pagination";
 import { LoadingState } from "../../shared/ui/Panel";
-import { StatusPill } from "../../shared/ui/StatusPill";
-import { wideCarrierRateExport } from "./carrier-excel.export";
-import {
-	parseCarrierRateWorkbook,
-	parseCarrierWorkbook,
-} from "./carrier-excel.import";
+import { AssignedCustomersPanel } from "./components/AssignedCustomersPanel";
+import { CarrierCustomerPicker } from "./components/CarrierCustomerPicker";
 import { CarrierCustomerRatesDialog } from "./components/CarrierCustomerRatesDialog";
 import { CarrierDetailDialog } from "./components/CarrierDetailDialog";
 import { CarrierDialog } from "./components/CarrierDialog";
-import { CarrierExcelImportDialog } from "./components/CarrierExcelImportDialog";
+import { CarrierExcelPanel } from "./components/CarrierExcelPanel";
+import { CarrierListPanel } from "./components/CarrierListPanel";
 
 interface EditorState {
 	initial: CarrierInput;
 	editingId: number | null;
 }
 
-const CARRIERS_PER_PAGE = 8;
 const CUSTOMERS_PER_PAGE = 50;
 
-function errorMessage(cause: unknown, fallback: string): string {
-	return cause instanceof Error ? cause.message : fallback;
-}
-
 export function CarriersPage() {
-	const [carrierData, setCarrierData] = useState<CarrierListResult | null>(
-		null,
-	);
-	const [customerData, setCustomerData] = useState<CustomerListResult | null>(
-		null,
-	);
-	const [assignedCustomers, setAssignedCustomers] = useState<Customer[]>([]);
-	const [selectedCarrierId, setSelectedCarrierId] = useState<number | null>(
-		null,
-	);
+	const [chosenId, setChosenId] = useState<number | null>(null);
 	const [query, setQuery] = useState("");
-	const [assignedQuery, setAssignedQuery] = useState("");
 	const [customerPage, setCustomerPage] = useState(1);
-	const [carrierQuery, setCarrierQuery] = useState("");
-	const [carrierPage, setCarrierPage] = useState(1);
 	const [checkedIds, setCheckedIds] = useState<number[]>([]);
 	const [editor, setEditor] = useState<EditorState | null>(null);
 	const [removing, setRemoving] = useState<Customer | null>(null);
 	const [removingCarrier, setRemovingCarrier] = useState<Carrier | null>(null);
 	const [detailCarrier, setDetailCarrier] = useState<Carrier | null>(null);
 	const [rateCustomer, setRateCustomer] = useState<Customer | null>(null);
-	const [error, setError] = useState<string | null>(null);
-	const [excelImporting, setExcelImporting] = useState<{
-		fileName: string;
-		kind: "carriers" | "rates";
-		carriers: Awaited<ReturnType<typeof parseCarrierWorkbook>>;
-		rates: Awaited<ReturnType<typeof parseCarrierRateWorkbook>>;
-		preview: CarrierExcelPreview;
-	} | null>(null);
-	const [isExcelReading, setIsExcelReading] = useState(false);
-	const carrierExcelInputRef = useRef<HTMLInputElement>(null);
-	const rateExcelInputRef = useRef<HTMLInputElement>(null);
-	const carrierRequest = useRef(0);
-	const customerRequest = useRef(0);
-	const assignedRequest = useRef(0);
-
-	const load = useCallback(async () => {
-		const requestId = carrierRequest.current + 1;
-		carrierRequest.current = requestId;
-		try {
-			const nextCarriers = await carrierRepository.list();
-			if (carrierRequest.current !== requestId) return;
-			setError(null);
-			setCarrierData(nextCarriers);
-			setSelectedCarrierId((current) =>
-				nextCarriers.items.some((carrier) => carrier.id === current)
-					? current
-					: (nextCarriers.items[0]?.id ?? null),
-			);
-		} catch (cause) {
-			if (carrierRequest.current === requestId)
-				setError(errorMessage(cause, "Không tải được dữ liệu nhà xe."));
-		}
-	}, []);
-
-	// Chỉ tìm trên máy chủ khi người dùng ngừng gõ.
-	const debouncedQuery = useDebouncedValue(query, 250);
-	const loadCustomerPage = useCallback(async () => {
-		const requestId = customerRequest.current + 1;
-		customerRequest.current = requestId;
-		try {
-			const result = await customerRepository.list(
-				debouncedQuery,
-				customerPage,
-				CUSTOMERS_PER_PAGE,
-			);
-			if (customerRequest.current === requestId) setCustomerData(result);
-		} catch (cause) {
-			if (customerRequest.current === requestId)
-				setError(errorMessage(cause, "Không tải được danh sách khách hàng."));
-		}
-	}, [customerPage, debouncedQuery]);
-
-	const loadAssignedCustomers = useCallback(
-		async (carrierId: number | null) => {
-			const requestId = assignedRequest.current + 1;
-			assignedRequest.current = requestId;
-			if (!carrierId) {
-				setAssignedCustomers([]);
-				return;
-			}
-			try {
-				const result = await carrierRepository.listAssignedCustomers(carrierId);
-				if (assignedRequest.current === requestId)
-					setAssignedCustomers(result.items);
-			} catch (cause) {
-				if (assignedRequest.current === requestId)
-					setError(errorMessage(cause, "Không tải được khách hàng đã gán."));
-			}
-		},
-		[],
+	const [actionError, setError] = useState<string | null>(null);
+	const carriers = useQuery(
+		carrierRepository.list,
+		"Không tải được dữ liệu nhà xe.",
 	);
-
-	useEffect(() => {
-		void load();
-	}, [load]);
-	useEffect(() => {
-		void loadCustomerPage();
-	}, [loadCustomerPage]);
-	useEffect(() => {
-		void loadAssignedCustomers(selectedCarrierId);
-	}, [loadAssignedCustomers, selectedCarrierId]);
-
+	const carrierData = carriers.data;
 	const selectedCarrier =
-		carrierData?.items.find((item) => item.id === selectedCarrierId) ?? null;
-	const assignedIds = useMemo(
-		() => new Set(selectedCarrier?.assignedCustomerIds ?? []),
-		[selectedCarrier],
+		carrierData?.items.find((item) => item.id === chosenId) ??
+		carrierData?.items[0] ??
+		null;
+	const selectedCarrierId = selectedCarrier?.id ?? null;
+	// Giữ nhà xe đang chọn khi đổi tên, nhập Excel hoặc sắp xếp lại danh sách.
+	useEffect(() => {
+		if (chosenId !== selectedCarrierId) {
+			setChosenId(selectedCarrierId);
+			setCheckedIds([]);
+			setRateCustomer(null);
+		}
+	}, [chosenId, selectedCarrierId]);
+	const debouncedQuery = useDebouncedValue(query, 250);
+	const loadCustomers = useCallback(
+		() =>
+			customerRepository.list(debouncedQuery, customerPage, CUSTOMERS_PER_PAGE),
+		[debouncedQuery, customerPage],
 	);
-	const customerPageCount = customerData?.pageCount ?? 1;
-	const currentCustomerPage = customerData?.page ?? customerPage;
-	const pagedCustomers = customerData?.items ?? [];
-	const visibleAssignedCustomers = useMemo(() => {
-		const keyword = normalizeText(assignedQuery);
-		if (!keyword) return assignedCustomers;
-		return assignedCustomers.filter((customer) =>
-			normalizeText(
-				`${customer.customerName} ${customer.customerCode} ${customer.address}`,
-			).includes(keyword),
-		);
-	}, [assignedCustomers, assignedQuery]);
-	const visibleCarriers = useMemo(() => {
-		const keyword = normalizeText(carrierQuery);
-		const items = carrierData?.items ?? [];
-		if (!keyword) return items;
-		return items.filter((carrier) =>
-			normalizeText(
-				`${carrier.name} ${carrier.contact} ${carrier.phone} ${carrier.deliveryPoint}`,
-			).includes(keyword),
-		);
-	}, [carrierData, carrierQuery]);
+	const customers = useQuery(
+		loadCustomers,
+		"Không tải được danh sách khách hàng.",
+	);
+	const loadAssigned = useCallback(
+		async () =>
+			selectedCarrierId
+				? (await carrierRepository.listAssignedCustomers(selectedCarrierId))
+						.items
+				: [],
+		[selectedCarrierId],
+	);
+	const assigned = useQuery(loadAssigned, "Không tải được khách hàng đã gán.");
+	const error =
+		actionError ?? carriers.error ?? customers.error ?? assigned.error;
 	const deliveryPointOptions = useMemo(() => {
 		const values = new Map<string, string>();
 		for (const carrier of carrierData?.items ?? []) {
@@ -207,28 +89,24 @@ export function CarriersPage() {
 			left.localeCompare(right, "vi"),
 		);
 	}, [carrierData]);
-	const carrierPageCount = Math.max(
-		1,
-		Math.ceil(visibleCarriers.length / CARRIERS_PER_PAGE),
-	);
-	const currentCarrierPage = Math.min(carrierPage, carrierPageCount);
-	const pagedCarriers = visibleCarriers.slice(
-		(currentCarrierPage - 1) * CARRIERS_PER_PAGE,
-		currentCarrierPage * CARRIERS_PER_PAGE,
-	);
 
-	const chooseCarrier = (carrierId: number) => {
-		if (carrierId === selectedCarrierId) return;
-		setSelectedCarrierId(carrierId);
-		setAssignedCustomers([]);
-		setCheckedIds([]);
-		setQuery("");
+	const changeSearch = (text: string) => {
+		setQuery(text);
 		setCustomerPage(1);
-		setAssignedQuery("");
+	};
+	const chooseCarrier = (carrierId: number | null) => {
+		if (carrierId === selectedCarrierId) return;
+		setChosenId(carrierId);
+		setCheckedIds([]);
+		changeSearch("");
 		setRateCustomer(null);
+		setError(null);
+	};
+	const refreshLinks = async () => {
+		setError(null);
+		await Promise.all([carriers.reload(), assigned.reload()]);
 	};
 	const toggleCustomer = (customerId: number) => {
-		if (assignedIds.has(customerId)) return;
 		setCheckedIds((current) =>
 			current.includes(customerId)
 				? current.filter((id) => id !== customerId)
@@ -240,95 +118,27 @@ export function CarriersPage() {
 			await carrierRepository.update(editor.editingId, input);
 		else await carrierRepository.create(input);
 		setEditor(null);
-		await load();
+		await carriers.reload();
 	};
 	const assignSelected = async () => {
 		if (!selectedCarrier || !checkedIds.length) return;
 		try {
 			await carrierRepository.assignCustomers(selectedCarrier.id, checkedIds);
 			setCheckedIds([]);
-			await Promise.all([load(), loadAssignedCustomers(selectedCarrier.id)]);
+			await refreshLinks();
 		} catch (cause) {
 			setError(errorMessage(cause, "Không gán được khách hàng."));
 		}
 	};
 	const unassign = async (customer: Customer) => {
 		if (!selectedCarrier) return;
-		try {
-			await carrierRepository.unassignCustomer(selectedCarrier.id, customer.id);
-			setRemoving(null);
-			if (rateCustomer?.id === customer.id) setRateCustomer(null);
-			await Promise.all([load(), loadAssignedCustomers(selectedCarrier.id)]);
-		} catch (cause) {
-			setError(errorMessage(cause, "Không bỏ gán được khách hàng."));
-		}
-	};
-	const handleExcelFile = async (
-		event: ChangeEvent<HTMLInputElement>,
-		kind: "carriers" | "rates",
-	) => {
-		const file = event.target.files?.[0];
-		if (!file) return;
-		setIsExcelReading(true);
-		setError(null);
-		try {
-			const payload =
-				kind === "carriers"
-					? { carriers: await parseCarrierWorkbook(file), rates: [] }
-					: { carriers: [], rates: await parseCarrierRateWorkbook(file) };
-			const preview = await carrierRepository.excelPreview(
-				payload.carriers,
-				payload.rates,
-			);
-			setExcelImporting({ fileName: file.name, kind, preview, ...payload });
-		} catch (cause) {
-			setError(errorMessage(cause, "Không đọc được file Excel."));
-		} finally {
-			setIsExcelReading(false);
-			event.target.value = "";
-		}
-	};
-	const exportExcel = async () => {
-		try {
-			setError(null);
-			const data = await carrierRepository.excelExport();
-			const rateExport = wideCarrierRateExport(data.rates);
-			downloadXlsx("Bang-cuoc-nha-xe.xlsx", [
-				{
-					name: "Nhà xe",
-					headers: ["Nhà xe", "Địa chỉ", "Điểm giao / Bến xe", "Điện thoại"],
-					rows: data.carriers.map((carrier) => [
-						carrier.name,
-						carrier.address,
-						carrier.deliveryPoint,
-						carrier.phone,
-					]),
-					widths: [28, 46, 42, 24],
-					yellowHeader: true,
-				},
-				{
-					name: "Bảng cước",
-					headers: [
-						"Nhà xe",
-						"Mã khách hàng",
-						"Khách hàng",
-						...rateExport.specs,
-						"Phí vào cổng",
-					],
-					rows: rateExport.rows,
-					widths: [28, 20, 46, ...rateExport.specs.map(() => 18), 18],
-					moneyColumns: [
-						...rateExport.specs.map((_, index) => index + 3),
-						rateExport.specs.length + 3,
-					],
-					yellowHeader: true,
-				},
-			]);
-		} catch (cause) {
-			setError(errorMessage(cause, "Không xuất được bảng cước Excel."));
-		}
+		await carrierRepository.unassignCustomer(selectedCarrier.id, customer.id);
+		setRemoving(null);
+		if (rateCustomer?.id === customer.id) setRateCustomer(null);
+		await refreshLinks();
 	};
 
+	const customerData = customers.data;
 	// Lỗi tải nhà xe hoặc khách hàng đều phải hiện ra, không treo ở "Đang tải…".
 	if (error && (!carrierData || !customerData))
 		return <Alert tone="error">{error}</Alert>;
@@ -337,321 +147,41 @@ export function CarriersPage() {
 	return (
 		<>
 			{error && <Alert tone="error">{error}</Alert>}
-			<section className="panel customer-import-card carrier-import-card">
-				<div className="customer-import-icon">
-					<Truck size={22} />
-				</div>
-				<div className="customer-import-copy">
-					<h2>Dữ liệu nhà xe</h2>
-					<p>
-						Danh mục nhà xe và khách hàng được phép gửi hàng qua từng nhà xe.
-					</p>
-				</div>
-				<input
-					ref={carrierExcelInputRef}
-					className="visually-hidden"
-					type="file"
-					accept=".xlsx,.xls"
-					onChange={(event) => void handleExcelFile(event, "carriers")}
-				/>
-				<input
-					ref={rateExcelInputRef}
-					className="visually-hidden"
-					type="file"
-					accept=".xlsx,.xls"
-					onChange={(event) => void handleExcelFile(event, "rates")}
-				/>
-				<div className="carrier-excel-actions">
-					<button
-						type="button"
-						className="button secondary"
-						onClick={() => void exportExcel()}
-					>
-						<Download size={16} /> Xuất Excel
-					</button>
-					<button
-						type="button"
-						className="button primary"
-						disabled={isExcelReading}
-						onClick={() => carrierExcelInputRef.current?.click()}
-					>
-						<Upload size={16} />{" "}
-						{isExcelReading ? "Đang đọc file..." : "Nhập nhà xe"}
-					</button>
-					<button
-						type="button"
-						className="button primary"
-						disabled={isExcelReading}
-						onClick={() => rateExcelInputRef.current?.click()}
-					>
-						<Upload size={16} /> Nhập bảng cước
-					</button>
-				</div>
-			</section>
+			<CarrierExcelPanel
+				setError={setError}
+				onImported={async () => {
+					setCheckedIds([]);
+					await refreshLinks();
+				}}
+			/>
 			<section className="carrier-board" aria-label="Gán khách hàng cho nhà xe">
-				<aside className="panel carrier-list-panel">
-					<header className="carrier-panel-head">
-						<div>
-							<span>BƯỚC 1</span>
-							<h2>Chọn nhà xe</h2>
-							<p>Chọn nhà xe để gán khách hàng</p>
-						</div>
-						<button
-							className="button primary carrier-header-add"
-							aria-label="Thêm nhà xe"
-							type="button"
-							onClick={() =>
-								setEditor({ initial: emptyCarrierInput(), editingId: null })
-							}
-						>
-							<Plus size={16} /> <span>Thêm nhà xe</span>
-							<span className="carrier-add-short">Thêm</span>
-						</button>
-					</header>
-					<div className="carrier-toolbar">
-						<label data-focus-frame className="carrier-search">
-							<Search size={16} />
-							<input
-								value={carrierQuery}
-								onChange={(event) => {
-									setCarrierQuery(event.target.value);
-									setCarrierPage(1);
-								}}
-								aria-label="Tìm nhà xe, liên hệ..."
-								placeholder="Tìm nhà xe, liên hệ..."
-							/>
-						</label>
-					</div>
-					<div className="carrier-list">
-						{pagedCarriers.map((carrier) => (
-							<article
-								key={carrier.id}
-								className={`carrier-choice ${carrier.id === selectedCarrierId ? "is-selected" : ""}`}
-							>
-								<button
-									type="button"
-									className="carrier-choice-select"
-									aria-pressed={carrier.id === selectedCarrierId}
-									onClick={() => chooseCarrier(carrier.id)}
-								>
-									<span className="carrier-row-copy">
-										<strong>{carrier.name}</strong>
-										<small>
-											{[carrier.contact, carrier.phone]
-												.filter(Boolean)
-												.join(" · ") || "Chưa có liên hệ"}
-										</small>
-										<small>
-											{!carrier.isActive && "Tạm dừng · "}
-											{carrier.assignedCustomerIds.length} khách hàng
-										</small>
-									</span>
-								</button>
-								<button
-									type="button"
-									className="row-action"
-									title="Xem chi tiết"
-									aria-label={`Xem chi tiết ${carrier.name}`}
-									onClick={() => setDetailCarrier(carrier)}
-								>
-									<SlidersHorizontal size={16} />
-								</button>
-							</article>
-						))}
-						{visibleCarriers.length === 0 && (
-							<p className="carrier-empty">Chưa có nhà xe nào.</p>
-						)}
-					</div>
-					{visibleCarriers.length > CARRIERS_PER_PAGE && (
-						<Pagination
-							range={{
-								total: visibleCarriers.length,
-								size: CARRIERS_PER_PAGE,
-								itemLabel: "",
-							}}
-							label="Phân trang nhà xe"
-							page={currentCarrierPage}
-							pageCount={carrierPageCount}
-							onPageChange={setCarrierPage}
-						/>
-					)}
-				</aside>
-				<section className="panel">
-					<header className="carrier-panel-head">
-						<div>
-							<span>BƯỚC 2</span>
-							<h2>Chọn khách hàng để gán</h2>
-							<p>
-								{selectedCarrier
-									? `Chọn khách gửi qua ${selectedCarrier.name}`
-									: "Hãy chọn nhà xe trước"}
-							</p>
-						</div>
-						<strong>{customerData.resultCount} khách</strong>
-					</header>
-					<div className="carrier-toolbar">
-						<label data-focus-frame className="carrier-search">
-							<Search size={16} />
-							<input
-								value={query}
-								onChange={(event) => {
-									setQuery(event.target.value);
-									setCustomerPage(1);
-								}}
-								aria-label="Tìm tên, mã khách hàng hoặc địa chỉ..."
-								placeholder="Tìm tên, mã khách hàng hoặc địa chỉ..."
-								disabled={!selectedCarrier}
-							/>
-						</label>
-					</div>
-					<div className="carrier-customer-pool">
-						{pagedCustomers.map((customer) => {
-							const assigned = assignedIds.has(customer.id);
-							const checked = checkedIds.includes(customer.id);
-							return (
-								<label
-									key={customer.id}
-									className={`carrier-customer-choice ${assigned ? "is-assigned" : ""} ${checked ? "is-checked" : ""}`}
-								>
-									<input
-										type="checkbox"
-										checked={checked}
-										disabled={
-											assigned || !selectedCarrier || !selectedCarrier.isActive
-										}
-										onChange={() => toggleCustomer(customer.id)}
-									/>
-									<span className="carrier-row-copy">
-										<strong>{customer.customerName}</strong>
-										<small title={customer.address}>
-											{customer.customerCode && `${customer.customerCode} · `}
-											{customer.address || "Chưa có địa chỉ"}
-										</small>
-									</span>
-									<StatusPill
-										icon={<i aria-hidden="true" />}
-										tone={assigned ? "success" : "neutral"}
-									>
-										{assigned ? "Đã gán" : "Sẵn sàng"}
-									</StatusPill>
-								</label>
-							);
-						})}
-						{customerData.resultCount === 0 && (
-							<p className="carrier-empty">
-								Chưa có khách hàng trong danh mục.
-							</p>
-						)}
-					</div>
-					{customerData.pageCount > 1 && (
-						<Pagination
-							range={{
-								total: customerData.resultCount,
-								size: customerData.pageSize,
-								itemLabel: "",
-							}}
-							label="Phân trang khách hàng để gán"
-							page={currentCustomerPage}
-							pageCount={customerPageCount}
-							onPageChange={setCustomerPage}
-						/>
-					)}
-					<footer className="carrier-selection-bar">
-						<span>
-							<ListChecks size={16} />
-							{checkedIds.length
-								? `${checkedIds.length} khách hàng đã chọn`
-								: "Chưa chọn khách hàng nào"}
-						</span>
-						<button
-							className="button primary"
-							type="button"
-							disabled={!checkedIds.length || !selectedCarrier?.isActive}
-							onClick={() => void assignSelected()}
-						>
-							<span>Gán cho {selectedCarrier?.name ?? "nhà xe"}</span>
-							<ArrowRight size={16} />
-						</button>
-					</footer>
-				</section>
-				<aside className="panel carrier-assigned-panel">
-					<header className="carrier-panel-head">
-						<div>
-							<span>ĐÃ GÁN</span>
-							<h2>
-								{selectedCarrier
-									? `Khách hàng của ${selectedCarrier.name}`
-									: "Khách hàng được gán"}
-							</h2>
-						</div>
-						<strong>{visibleAssignedCustomers.length} khách</strong>
-					</header>
-					<div className="carrier-toolbar">
-						<label data-focus-frame className="carrier-search">
-							<Search size={16} />
-							<input
-								value={assignedQuery}
-								onChange={(event) => setAssignedQuery(event.target.value)}
-								aria-label="Tìm tên hoặc mã khách hàng đã gán..."
-								placeholder="Tìm tên hoặc mã khách hàng đã gán..."
-								disabled={!selectedCarrier || !assignedCustomers.length}
-							/>
-						</label>
-					</div>
-					<div className="carrier-assigned-list">
-						{visibleAssignedCustomers.map((customer) => (
-							<article key={customer.id}>
-								<span>
-									<Building2 size={16} />
-								</span>
-								<div className="carrier-row-copy">
-									<strong>{customer.customerName}</strong>
-									<small className="carrier-location">
-										{customer.customerCode && (
-											<span>{customer.customerCode}</span>
-										)}
-										<MapPin size={15} />
-										<span title={customer.address}>
-											{customer.address || "Chưa có địa chỉ"}
-										</span>
-									</small>
-								</div>
-								<div className="carrier-assigned-actions">
-									<button
-										type="button"
-										className="row-action carrier-rate-button"
-										title="Thiết lập bảng cước"
-										aria-label={`Thiết lập bảng cước cho ${customer.customerName}`}
-										onClick={() => setRateCustomer(customer)}
-									>
-										<SlidersHorizontal size={16} />
-									</button>
-									<button
-										type="button"
-										className="row-action carrier-unassign"
-										title="Bỏ gán"
-										aria-label={`Bỏ gán ${customer.customerName}`}
-										onClick={() => setRemoving(customer)}
-									>
-										<UserMinus size={16} />
-									</button>
-								</div>
-							</article>
-						))}
-						{selectedCarrier && !assignedCustomers.length && (
-							<p className="carrier-empty">
-								Nhà xe này chưa được gán khách hàng.
-							</p>
-						)}
-						{selectedCarrier &&
-							assignedCustomers.length > 0 &&
-							visibleAssignedCustomers.length === 0 && (
-								<p className="carrier-empty">
-									Không tìm thấy khách hàng được gán phù hợp.
-								</p>
-							)}
-					</div>
-				</aside>
+				<CarrierListPanel
+					carriers={carrierData.items}
+					selectedCarrierId={selectedCarrierId}
+					onCreate={() =>
+						setEditor({ initial: emptyCarrierInput(), editingId: null })
+					}
+					onSelect={chooseCarrier}
+					onDetail={setDetailCarrier}
+				/>
+				<CarrierCustomerPicker
+					selectedCarrier={selectedCarrier}
+					customerData={customerData}
+					query={query}
+					onSearch={changeSearch}
+					onPageChange={setCustomerPage}
+					checkedIds={checkedIds}
+					onToggle={toggleCustomer}
+					onAssign={assignSelected}
+				/>
+				<AssignedCustomersPanel
+					key={selectedCarrierId}
+					selectedCarrier={selectedCarrier}
+					assignedCustomers={assigned.current ?? []}
+					loading={assigned.loading}
+					onRates={setRateCustomer}
+					onRemove={setRemoving}
+				/>
 			</section>
 			{editor && (
 				<CarrierDialog
@@ -686,26 +216,6 @@ export function CarriersPage() {
 					onClose={() => setRateCustomer(null)}
 				/>
 			)}
-			{excelImporting && (
-				<CarrierExcelImportDialog
-					fileName={excelImporting.fileName}
-					kind={excelImporting.kind}
-					preview={excelImporting.preview}
-					onClose={() => setExcelImporting(null)}
-					onConfirm={async () => {
-						await carrierRepository.excelImport(
-							excelImporting.carriers,
-							excelImporting.rates,
-						);
-						setExcelImporting(null);
-						setCheckedIds([]);
-						await Promise.all([
-							load(),
-							loadAssignedCustomers(selectedCarrierId),
-						]);
-					}}
-				/>
-			)}
 			{removing && (
 				<ConfirmDialog
 					title="Bỏ gán khách hàng"
@@ -721,10 +231,9 @@ export function CarriersPage() {
 					message={`Xóa “${removingCarrier.name}” khỏi danh sách? Các liên kết khách hàng của nhà xe này cũng sẽ được gỡ.`}
 					onConfirm={async () => {
 						await carrierRepository.remove(removingCarrier.id);
-						if (selectedCarrierId === removingCarrier.id)
-							setSelectedCarrierId(null);
+						if (selectedCarrierId === removingCarrier.id) chooseCarrier(null);
 						setRemovingCarrier(null);
-						await load();
+						await carriers.reload();
 					}}
 					onClose={() => setRemovingCarrier(null)}
 				/>

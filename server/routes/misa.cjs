@@ -1,5 +1,7 @@
 'use strict';
 
+const { text } = require('../validation.cjs');
+
 const { misaDedupeKey, normalizeSearchText, transaction } = require('../db.cjs');
 const { writeAudit } = require('../audit.cjs');
 const { IMPORT_MAX_BODY_BYTES, badRequest, isIsoDate } = require('../http.cjs');
@@ -15,14 +17,6 @@ function invalidateDefaultOverview(db) {
   defaultOverviewByDatabase.delete(db);
 }
 
-function text(value, field, max) {
-  const result = String(value ?? '').trim();
-  if (result.length > max) {
-    throw badRequest(`${field} không được dài quá ${max} ký tự.`);
-  }
-  return result;
-}
-
 function readRows(value) {
   if (!Array.isArray(value)) throw badRequest('Dữ liệu xem trước không hợp lệ.');
   if (value.length > MAX_ROWS) {
@@ -32,15 +26,15 @@ function readRows(value) {
 }
 
 function normalizeRow(row) {
-  const documentDate = text(row?.documentDate, 'Ngày chứng từ', 10);
-  const documentCode = text(row?.documentCode, 'Số chứng từ', 100);
-  const customerCode = text(row?.customerCode, 'Mã khách hàng', 100);
-  const customerName = text(row?.customerName, 'Tên khách hàng', 300);
-  const address = text(row?.address, 'Địa chỉ', 600);
-  const productCode = text(row?.productCode, 'Mã hàng', 100);
-  const productName = text(row?.productName, 'Tên mặt hàng', 500);
-  const provinceCity = text(row?.provinceCity, 'Tỉnh/Thành phố', 150);
-  const sourceKey = text(row?.sourceKey, 'Khóa nguồn', 500);
+  const documentDate = text(row?.documentDate, 'Ngày chứng từ', { max: 10 });
+  const documentCode = text(row?.documentCode, 'Số chứng từ', { max: 100 });
+  const customerCode = text(row?.customerCode, 'Mã khách hàng', { max: 100 });
+  const customerName = text(row?.customerName, 'Tên khách hàng', { max: 300 });
+  const address = text(row?.address, 'Địa chỉ', { max: 600 });
+  const productCode = text(row?.productCode, 'Mã hàng', { max: 100 });
+  const productName = text(row?.productName, 'Tên mặt hàng', { max: 500 });
+  const provinceCity = text(row?.provinceCity, 'Tỉnh/Thành phố', { max: 150 });
+  const sourceKey = text(row?.sourceKey, 'Khóa nguồn', { max: 500 });
   const rawQuantity = row?.quantitySold;
   const quantitySold =
     rawQuantity === null || rawQuantity === undefined || rawQuantity === ''
@@ -339,7 +333,7 @@ function register(router) {
     '/api/misa/preview',
     async (c) => {
       c.requirePage(PAGE);
-      const fileName = text(c.body.fileName, 'Tên file', 260);
+      const fileName = text(c.body.fileName, 'Tên file', { max: 260 });
       if (!fileName) throw badRequest('Vui lòng chọn file MISA.');
       return counts(fileName, previewRows(c.db, readRows(c.body.rows)));
     },
@@ -350,7 +344,7 @@ function register(router) {
     '/api/misa/import',
     async (c) => {
       c.requirePage(PAGE);
-      const fileName = text(c.body.fileName, 'Tên file', 260);
+      const fileName = text(c.body.fileName, 'Tên file', { max: 260 });
       const rows = readRows(c.body.rows).map(normalizeRow);
       if (!fileName) throw badRequest('Vui lòng chọn file MISA.');
       if (rows.some((row) => row.status === 'skipped')) {

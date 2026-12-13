@@ -3,7 +3,7 @@
 const XLSX = require('xlsx-js-style');
 const { writeAudit } = require('../audit.cjs');
 const { canSeeEveryone } = require('../permissions.cjs');
-const { badRequest } = require('../http.cjs');
+const { forbidden } = require('../http.cjs');
 const {
   filters,
   reportInputForUser,
@@ -45,7 +45,7 @@ function register(router) {
   });
   router.get('/api/reports/carrier-variance', async (c) => {
     c.requirePage(CARRIER_PAGE);
-    if (!canSeeEveryone(c.user)) throw badRequest('Bạn không có quyền xem báo cáo tổng hợp.');
+    if (!canSeeEveryone(c.user)) throw forbidden('Bạn không có quyền xem báo cáo tổng hợp.');
     const input = filters(c.query, true);
     // Phân trang để bảng không phải hiển thị hàng nghìn dòng một lúc; số liệu
     // tổng hợp vẫn tính trên toàn bộ kết quả. Xuất Excel vẫn đủ mọi dòng.
@@ -73,7 +73,7 @@ function register(router) {
   });
   router.get('/api/reports/carrier-variance/export', async (c) => {
     c.requirePage(CARRIER_PAGE);
-    if (!canSeeEveryone(c.user)) throw badRequest('Bạn không có quyền xuất báo cáo.');
+    if (!canSeeEveryone(c.user)) throw forbidden('Bạn không có quyền xuất báo cáo.');
     const input = filters(c.query, true);
     const items = carrierVariance(c.db, input);
     const workbook = XLSX.utils.book_new();

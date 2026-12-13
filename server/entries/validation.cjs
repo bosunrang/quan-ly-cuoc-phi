@@ -1,19 +1,12 @@
 'use strict';
 
+const { text } = require('../validation.cjs');
+
 const { normalizeSearchText } = require('../db.cjs');
 const { canSeeEveryone, ownEmployee } = require('../permissions.cjs');
 const { badRequest, conflict, isIsoDate } = require('../http.cjs');
 
 const BILL_STATUSES = new Set(['', 'Có bill', 'Không bill']);
-
-function text(value, field, { max = 200, required = false } = {}) {
-  const result = String(value ?? '').trim();
-  if (required && !result) throw badRequest(`Vui lòng nhập ${field}.`);
-  if (result.length > max) {
-    throw badRequest(`${field} không được dài quá ${max} ký tự.`);
-  }
-  return result;
-}
 
 function money(value, field) {
   const result = Number(value ?? 0);
@@ -68,11 +61,11 @@ function readEntryInput(body) {
   return {
     deliveryMethod,
     entryDate,
-    customer: text(body.customer, 'tên khách hàng', { required: true }),
-    carrier: direct ? '' : text(body.carrier, 'nhà xe', { required: true }),
-    recipient: text(body.recipient, 'người nhận'),
+    customer: text(body.customer, 'tên khách hàng', { required: true, max: 200 }),
+    carrier: direct ? '' : text(body.carrier, 'nhà xe', { required: true, max: 200 }),
+    recipient: text(body.recipient, 'người nhận', { max: 200 }),
     address: text(body.address, 'địa chỉ', { max: 400 }),
-    spec: direct ? 'Tất cả' : text(body.spec, 'quy cách', { required: true }),
+    spec: direct ? 'Tất cả' : text(body.spec, 'quy cách', { required: true, max: 200 }),
     quantity,
     transportUnitFee,
     ticketFee: direct ? 0 : money(body.ticketFee, 'Phí vé'),
@@ -150,4 +143,4 @@ function readEmployeeId(db, user, value, currentEmployeeId = null) {
   return id;
 }
 
-module.exports = { money, text, readEntryInput, ensureStaffDuplicateReason, readEmployeeId };
+module.exports = { money, readEntryInput, ensureStaffDuplicateReason, readEmployeeId };

@@ -46,6 +46,10 @@ export function localIsoDate(date: Date): string {
 /** Ngày hôm nay theo múi giờ của máy, dùng cho input[type=date]. */
 export const todayIso = (): string => localIsoDate(new Date());
 
+/** Ngày đầu tháng hiện tại theo múi giờ của máy: "2026-12-13" -> "2026-12-01". */
+export const monthStartIso = (date: Date = new Date()): string =>
+	localIsoDate(new Date(date.getFullYear(), date.getMonth(), 1));
+
 /** "Nguyễn Thị Lan" -> "TL" cho ô avatar. */
 export function initials(name: string): string {
 	return (

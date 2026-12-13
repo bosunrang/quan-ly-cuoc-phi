@@ -43,6 +43,11 @@ test('bốn hồ sơ công ty dùng đúng cổng và tệp dữ liệu riêng',
   assert.equal(databaseFileName(winbio), 'cost-app-winbio.sqlite');
 });
 
+function cleanupEntry(id) {
+  const { updated_at } = app.db.prepare('SELECT updated_at FROM entries WHERE id = ?').get(id);
+  return call('DELETE', `/api/entries/${id}?updatedAt=${updated_at}`, { token: adminToken });
+}
+
 /** Gọi API như một máy trạm thật: qua HTTP, kèm token. */
 async function call(method, path, { token, body } = {}) {
   const response = await fetch(`${baseUrl}${path}`, {
@@ -706,7 +711,12 @@ describe('nhập dữ liệu MISA', () => {
     }
     const editing = await call('PATCH', `/api/entries/${first.data.id}`, {
       token: adminToken,
-      body: { ...input, entryDate: '2026-11-18', generalNote: 'Sửa phiếu đang giữ đơn MISA' },
+      body: {
+        ...input,
+        updatedAt: first.data.updatedAt,
+        entryDate: '2026-11-18',
+        generalNote: 'Sửa phiếu đang giữ đơn MISA',
+      },
     });
     assert.equal(editing.status, 200);
     assert.equal(
@@ -728,8 +738,12 @@ describe('nhập dữ liệu MISA', () => {
     const second = await call('POST', '/api/entries', { token: adminToken, body: secondInput });
     assert.equal(second.status, 200);
     assert.equal(
-      (await call('PATCH', `/api/entries/${second.data.id}`, { token: adminToken, body: input }))
-        .status,
+      (
+        await call('PATCH', `/api/entries/${second.data.id}`, {
+          token: adminToken,
+          body: { ...input, updatedAt: second.data.updatedAt },
+        })
+      ).status,
       409,
     );
     // Đổi đơn của phiếu giải phóng đơn cũ; không phải chỉ xóa phiếu mới mở lại được.
@@ -737,7 +751,7 @@ describe('nhập dữ liệu MISA', () => {
       (
         await call('PATCH', `/api/entries/${first.data.id}`, {
           token: adminToken,
-          body: { ...input, misaDocumentDate: '' },
+          body: { ...input, updatedAt: editing.data.updatedAt, misaDocumentDate: '' },
         })
       ).status,
       200,
@@ -749,10 +763,7 @@ describe('nhập dữ liệu MISA', () => {
     });
     assert.equal(direct.status, 200);
     assert.equal((await list()).find((item) => item.documentDate === '2026-11-15').used, true);
-    assert.equal(
-      (await call('DELETE', `/api/entries/${direct.data.id}`, { token: adminToken })).status,
-      200,
-    );
+    assert.equal((await cleanupEntry(direct.data.id)).status, 200);
     assert.equal((await list()).find((item) => item.documentDate === '2026-11-15').used, false);
     // Đổi tên khách nhưng giữ mã không làm mất khóa đơn đã dùng.
     const renamedName = 'Bệnh viện khóa đơn MISA đổi tên';
@@ -812,10 +823,7 @@ describe('nhập dữ liệu MISA', () => {
       other,
       ...concurrent.filter((result) => result.status === 200),
     ]) {
-      assert.equal(
-        (await call('DELETE', `/api/entries/${entry.data.id}`, { token: adminToken })).status,
-        200,
-      );
+      assert.equal((await cleanupEntry(entry.data.id)).status, 200);
     }
   });
 
@@ -1389,9 +1397,7 @@ describe('bảng cước theo nhà xe và khách hàng', () => {
       }),
     });
     assert.equal(staffConfiguredEntry.status, 200);
-    await call('DELETE', `/api/entries/${staffConfiguredEntry.data.id}`, {
-      token: adminToken,
-    });
+    await cleanupEntry(staffConfiguredEntry.data.id);
 
     const savedFromEntry = await call('POST', '/api/entries', {
       token: adminToken,
@@ -1545,13 +1551,9 @@ describe('bảng cước theo nhà xe và khách hàng', () => {
     });
     assert.equal(atStandard.status, 200);
 
-    const cleanup = await call('DELETE', `/api/entries/${atStandard.data.id}`, {
-      token: adminToken,
-    });
+    const cleanup = await cleanupEntry(atStandard.data.id);
     assert.equal(cleanup.status, 200);
-    const cleanupOffRate = await call('DELETE', `/api/entries/${offRate.data.id}`, {
-      token: adminToken,
-    });
+    const cleanupOffRate = await cleanupEntry(offRate.data.id);
     assert.equal(cleanupOffRate.status, 200);
 
     const updated = await call('PATCH', `${path}/${smallBox.data.id}`, {
@@ -1758,7 +1760,14 @@ test('Admin và nhân viên lưu được giao trực tiếp cước 0; báo cá
     assert.equal(staffCreated.data.totalFee, 0);
     const legacyZero = await call('PATCH', `/api/entries/${staffId}`, {
       token: staffAToken,
-      body: { ...staffInput, transportUnitFee: null, transportFee: 0, quantity: 3, gateFee: 10000 },
+      body: {
+        ...staffInput,
+        updatedAt: staffCreated.data.updatedAt,
+        transportUnitFee: null,
+        transportFee: 0,
+        quantity: 3,
+        gateFee: 10000,
+      },
     });
     assert.equal(legacyZero.status, 200, JSON.stringify(legacyZero.data));
     assert.equal(legacyZero.data.transportFee, 0);
@@ -1769,14 +1778,14 @@ test('Admin và nhân viên lưu được giao trực tiếp cước 0; báo cá
     ]) {
       const rejected = await call('PATCH', `/api/entries/${staffId}`, {
         token: staffAToken,
-        body: { ...staffInput, ...invalid },
+        body: { ...staffInput, updatedAt: legacyZero.data.updatedAt, ...invalid },
       });
       assert.equal(rejected.status, 400);
     }
     // Giá chuẩn 0 vẫn là giá hợp lệ để đối chiếu, không được bỏ qua như chưa có giá.
     const needsReason = await call('PATCH', `/api/entries/${staffId}`, {
       token: staffAToken,
-      body: { ...staffInput, transportUnitFee: 10000 },
+      body: { ...staffInput, updatedAt: legacyZero.data.updatedAt, transportUnitFee: 10000 },
     });
     assert.equal(needsReason.status, 400);
     const range = `from=2026-12-05&to=2026-12-06&employeeId=${staffAEmployeeId}`;
@@ -1835,8 +1844,55 @@ test('Admin và nhân viên lưu được giao trực tiếp cước 0; báo cá
       );
     }
   } finally {
-    if (staffId) await call('DELETE', `/api/entries/${staffId}`, { token: adminToken });
-    await call('DELETE', `/api/entries/${created.data.id}`, { token: adminToken });
+    if (staffId) await cleanupEntry(staffId);
+    await cleanupEntry(created.data.id);
+  }
+});
+
+test('hai người cùng mở phiếu không thể ghi đè hay xóa bản mới của nhau', async () => {
+  const { customer, carrier } = await configureStaffRate('Khách sửa cùng lúc');
+  const input = newEntry({
+    customer: customer.customerName,
+    customerId: customer.id,
+    carrier: carrier.name,
+    carrierId: carrier.id,
+    transportUnitFee: 210000,
+    rateVarianceNote: 'Lý do ban đầu',
+  });
+  const created = await call('POST', '/api/entries', { token: staffAToken, body: input });
+  assert.equal(created.status, 200, JSON.stringify(created.data));
+  const { id, updatedAt } = created.data;
+  const path = `/api/entries/${id}`;
+  const edit = (token, version, generalNote) =>
+    call('PATCH', path, { token, body: { ...input, updatedAt: version, generalNote } });
+  try {
+    const first = await edit(adminToken, updatedAt, 'Admin đã sửa');
+    assert.equal(first.status, 200, JSON.stringify(first.data));
+    assert.notEqual(first.data.updatedAt, updatedAt);
+    for (const result of [
+      await edit(staffAToken, updatedAt, 'Ghi đè'),
+      await edit(adminToken, undefined, 'Thiếu phiên bản'),
+      await call('DELETE', `${path}?updatedAt=${updatedAt}`, { token: adminToken }),
+      await call('PATCH', `${path}/variance-note`, {
+        token: staffAToken,
+        body: { updatedAt, rateVarianceNote: 'Lý do cũ' },
+      }),
+    ]) {
+      assert.equal(result.status, 409);
+      assert.equal(result.data.code, 'ENTRY_CHANGED');
+    }
+    const reason = await call('PATCH', `${path}/variance-note`, {
+      token: staffAToken,
+      body: { updatedAt: first.data.updatedAt, rateVarianceNote: 'Hàng nặng' },
+    });
+    assert.equal(reason.status, 200);
+    assert.equal((await edit(adminToken, first.data.updatedAt, 'Bản cũ')).status, 409);
+    const row = app.db.prepare('SELECT * FROM entries WHERE id = ?').get(id);
+    assert.equal(row.general_note, 'Admin đã sửa');
+    assert.equal(row.rate_variance_note, 'Hàng nặng');
+    assert.equal((await edit(staffAToken, reason.data.updatedAt, 'Đã mở lại')).status, 200);
+  } finally {
+    await cleanupEntry(id);
   }
 });
 
@@ -1887,7 +1943,7 @@ test('chỉ người tạo phiếu và Admin được sửa riêng lý do chênh
       rateVarianceNote: 'Hàng cồng kềnh',
     });
   } finally {
-    for (const id of ids) await call('DELETE', `/api/entries/${id}`, { token: adminToken });
+    for (const id of ids) await cleanupEntry(id);
   }
 });
 
@@ -1957,7 +2013,7 @@ test('nhân viên lập cả hai hình thức cùng ngày; giao trực tiếp kh
       [delivery.carrier.id],
     );
   } finally {
-    for (const id of ids) await call('DELETE', `/api/entries/${id}`, { token: adminToken });
+    for (const id of ids) await cleanupEntry(id);
   }
 });
 
@@ -1987,7 +2043,7 @@ test('tìm phiếu không phân biệt dấu, hoa/thường; ký tự đặc bi�
     const wildcard = await call('GET', '/api/entries?search=zz%25zz', { token: adminToken });
     assert.equal(wildcard.data.count, 0);
   } finally {
-    await call('DELETE', `/api/entries/${created.data.id}`, { token: adminToken });
+    await cleanupEntry(created.data.id);
   }
 });
 
@@ -2002,13 +2058,13 @@ test('số lượng được lưu, sửa, xóa và giữ qua backup; backup cũ 
     for (const quantity of [0, -1, 1.5, 'abc', Number.MAX_SAFE_INTEGER + 1]) {
       const invalid = await call('PATCH', `/api/entries/${id}`, {
         token: adminToken,
-        body: { ...input, quantity },
+        body: { ...input, updatedAt: created.data.updatedAt, quantity },
       });
       assert.equal(invalid.status, 400);
     }
     const updated = await call('PATCH', `/api/entries/${id}`, {
       token: adminToken,
-      body: { ...input, quantity: 7 },
+      body: { ...input, updatedAt: created.data.updatedAt, quantity: 7 },
     });
     assert.equal(updated.status, 200);
     assert.equal(updated.data.quantity, 7);
@@ -2041,12 +2097,12 @@ test('số lượng được lưu, sửa, xóa và giữ qua backup; backup cũ 
 
     const cleared = await call('PATCH', `/api/entries/${id}`, {
       token: adminToken,
-      body: { ...input, quantity: null },
+      body: { ...input, updatedAt: updated.data.updatedAt, quantity: null },
     });
     assert.equal(cleared.status, 200);
     assert.equal(cleared.data.quantity, null);
   } finally {
-    await call('DELETE', `/api/entries/${id}`, { token: adminToken });
+    await cleanupEntry(id);
   }
 });
 
@@ -2176,6 +2232,7 @@ describe('kiểm tra dữ liệu đầu vào', () => {
     const updated = await call('PATCH', `/api/entries/${created.data.id}`, {
       token: staffAToken,
       body: newEntry({
+        updatedAt: created.data.updatedAt,
         entryDate: '2026-09-29',
         customer: delivery.customer.customerName,
         carrier: delivery.carrier.name,
@@ -2209,6 +2266,7 @@ describe('kiểm tra dữ liệu đầu vào', () => {
     const updated = await call('PATCH', `/api/entries/${created.data.id}`, {
       token: staffAToken,
       body: {
+        updatedAt: created.data.updatedAt,
         ...newEntry({
           entryDate: '2026-09-30',
           customer: delivery.customer.customerName,
@@ -2269,13 +2327,17 @@ describe('kiểm tra dữ liệu đầu vào', () => {
 
     const updateWithoutReason = await call('PATCH', `/api/entries/${anotherDay.data.id}`, {
       token: staffAToken,
-      body: firstInput,
+      body: { ...firstInput, updatedAt: anotherDay.data.updatedAt },
     });
     assert.equal(updateWithoutReason.status, 409);
 
     const updateWithReason = await call('PATCH', `/api/entries/${anotherDay.data.id}`, {
       token: staffAToken,
-      body: { ...firstInput, duplicateReason: 'Điều chỉnh ngày cho chuyến giao thứ hai' },
+      body: {
+        ...firstInput,
+        updatedAt: anotherDay.data.updatedAt,
+        duplicateReason: 'Điều chỉnh ngày cho chuyến giao thứ hai',
+      },
     });
     assert.equal(updateWithReason.status, 200);
     assert.equal(updateWithReason.data.duplicateReason, 'Điều chỉnh ngày cho chuyến giao thứ hai');

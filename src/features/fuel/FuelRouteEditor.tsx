@@ -1,7 +1,5 @@
 import { Plus, RefreshCw, Trash2 } from "lucide-react";
 import {
-	decimal,
-	fuelCost,
 	MAX_ROUTE_LEGS,
 	newExtraCost,
 	newLeg,
@@ -16,17 +14,9 @@ import type { useFuelRoute } from "./useFuelRoute";
 interface Props {
 	route: ReturnType<typeof useFuelRoute>;
 	locations: FuelData["locations"];
-	consumption: string;
-	baseKm: string;
-	appliedPrice: number;
+	fees: number[];
 }
-export function FuelRouteEditor({
-	route,
-	locations,
-	consumption,
-	baseKm,
-	appliedPrice,
-}: Props) {
+export function FuelRouteEditor({ route, locations, fees }: Props) {
 	const {
 		legs,
 		origin,
@@ -43,12 +33,6 @@ export function FuelRouteEditor({
 		<div className="fuel-route">
 			{legs.map((leg, index) => {
 				const from = index ? legs[index - 1].destination : origin;
-				const fee = fuelCost(
-					decimal(leg.km),
-					consumption,
-					baseKm,
-					appliedPrice,
-				);
 				return (
 					<div
 						className={`fuel-leg${legs.length > 1 ? " fuel-leg-removable" : ""}`}
@@ -110,7 +94,7 @@ export function FuelRouteEditor({
 						<div className="fuel-leg-fee-field">
 							<span>Tiền xăng</span>
 							<div className="fuel-leg-fee">
-								<strong>{formatMoney(fee)} đ</strong>
+								<strong>{formatMoney(fees[index])} đ</strong>
 							</div>
 						</div>
 						{legs.length > 1 && (

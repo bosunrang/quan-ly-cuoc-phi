@@ -70,7 +70,7 @@ export function LoginPage({ notice, onSuccess }: LoginPageProps) {
 					</div>
 				</div>
 
-				{notice && !error && <Alert tone="info">{notice}</Alert>}
+				{notice && !error && <Alert tone="warning">{notice}</Alert>}
 				{error && <Alert tone="error">{error}</Alert>}
 				{recoveryMessage && <Alert tone="success">{recoveryMessage}</Alert>}
 

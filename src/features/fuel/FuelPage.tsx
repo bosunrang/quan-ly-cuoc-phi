@@ -6,12 +6,14 @@ import {
 	E5_FUEL_TYPE,
 	type FuelRecord,
 	fuelCost,
+	fuelLegCosts,
 	storedFuelPrice,
 } from "../../domain/fuel/fuel.draft";
 import {
 	type FuelData,
 	fuelRepository,
 } from "../../domain/fuel/fuel.repository";
+import { refreshOnConflict } from "../../shared/api/refreshOnConflict";
 import { formatMoney, todayIso } from "../../shared/lib/format";
 import { parsePastedMoney } from "../../shared/lib/money";
 import { Alert } from "../../shared/ui/Alert";
@@ -90,7 +92,21 @@ export function FuelPage() {
 	// `0` là giá hợp lệ khi dùng xe công ty; chỉ chuỗi rỗng mới là chưa nhập giá.
 	const hasFuelPrice = fuelPrice.trim() !== "";
 	const appliedPrice = Number(fuelPrice.replace(/\D/g, ""));
-	const fuelTotal = fuelCost(totalKm, consumption, baseKm, appliedPrice);
+	const consumptionLiters = decimal(consumption);
+	const consumptionBaseKm = decimal(baseKm);
+	const fuelTotal = fuelCost(
+		totalKm,
+		consumptionLiters,
+		consumptionBaseKm,
+		appliedPrice,
+	);
+	const fees = fuelLegCosts(
+		routeLegs,
+		consumptionLiters,
+		consumptionBaseKm,
+		appliedPrice,
+		fuelTotal,
+	);
 	const total = fuelTotal + extraCostTotal;
 	const vehicleProfileLabel = (nextVehicleType: VehicleType) => {
 		if (nextVehicleType === vehicleType) return `${consumption}L / ${baseKm}km`;
@@ -167,8 +183,8 @@ export function FuelPage() {
 			periodFrom,
 			periodTo,
 			employeeId,
-			consumptionLiters: decimal(consumption),
-			consumptionBaseKm: decimal(baseKm),
+			consumptionLiters,
+			consumptionBaseKm,
 			vehicleType,
 			fuelType: DEFAULT_FUEL_TYPE,
 			region: DEFAULT_REGION,
@@ -177,7 +193,10 @@ export function FuelPage() {
 			extraCosts,
 		};
 		if (editingRecord)
-			await fuelRepository.updateRecord(editingRecord.id, input);
+			await refreshOnConflict(
+				() => fuelRepository.updateRecord(editingRecord, input),
+				loadHistory,
+			);
 		else await fuelRepository.saveRecord(input);
 		resetRecordForm();
 		await load();
@@ -260,9 +279,7 @@ export function FuelPage() {
 					<FuelRouteEditor
 						route={route}
 						locations={data.locations}
-						consumption={consumption}
-						baseKm={baseKm}
-						appliedPrice={appliedPrice}
+						fees={fees}
 					/>
 					<div className="fuel-calculator-footer">
 						<div className="fuel-footer-caption">

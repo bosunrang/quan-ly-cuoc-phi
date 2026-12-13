@@ -9,19 +9,16 @@ const {
   cleanText,
   fuelConsumptionInput,
   fuelPriceInput,
-  fuelRecordInput,
   toFuelPrice,
 } = require('../fuel/calculation.cjs');
 const { estimateRoute } = require('../fuel/routes.cjs');
 const { fetchPetrolimexPrices } = require('../fuel/online-prices.cjs');
 const { syncPetrolimexE10PriceWhenDue } = require('../fuel/price-sync.cjs');
 const {
-  activeEmployee,
   consumptionProfiles,
   fuelHistory,
   listFuelData,
   saveFuelRecord,
-  editableRecord,
   deleteFuelRecord,
 } = require('../fuel/records.cjs');
 
@@ -141,25 +138,23 @@ function register(router) {
 
   router.post('/api/fuel/records', async (c) => {
     c.requirePage(PAGE);
-    const isAdmin = canSeeEveryone(c.user);
-    const input = fuelRecordInput(c.body);
-    const employee = activeEmployee(c.db, c.user, isAdmin, c.body.employeeId);
-    return saveFuelRecord(c.db, c.user, input, employee.id);
+    return saveFuelRecord(c.db, c.user, canSeeEveryone(c.user), c.body);
   });
 
   router.patch('/api/fuel/records/:id', async (c) => {
     c.requirePage(PAGE);
-    const id = Number(c.params.id);
-    const isAdmin = canSeeEveryone(c.user);
-    const record = editableRecord(c.db, id, c.user, isAdmin);
-    const input = fuelRecordInput(c.body);
-    const employee = activeEmployee(c.db, c.user, isAdmin, c.body.employeeId, record.employee_id);
-    return saveFuelRecord(c.db, c.user, input, employee.id, id);
+    return saveFuelRecord(c.db, c.user, canSeeEveryone(c.user), c.body, Number(c.params.id));
   });
 
   router.delete('/api/fuel/records/:id', async (c) => {
     c.requirePage(PAGE);
-    return deleteFuelRecord(c.db, Number(c.params.id), c.user, canSeeEveryone(c.user));
+    return deleteFuelRecord(
+      c.db,
+      Number(c.params.id),
+      c.user,
+      canSeeEveryone(c.user),
+      c.query.updatedAt,
+    );
   });
 }
 

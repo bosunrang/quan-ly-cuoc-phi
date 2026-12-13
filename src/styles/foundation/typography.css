@@ -170,8 +170,9 @@ body {
   font-weight: var(--weight-semibold);
 }
 .form-alert {
-  font-size: var(--type-body);
-  line-height: var(--line-compact);
+  font-size: var(--type-body-sm);
+  font-weight: var(--weight-medium);
+  line-height: var(--line-snug);
 }
 .login-brand .brand-copy strong {
   font-size: var(--type-heading-sm);

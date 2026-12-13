@@ -68,6 +68,43 @@ describe("chi tiết chênh lệch cước", () => {
 		updatedAt: "",
 		generalNote: "Ghi chú khác",
 	};
+	it("xóa phiếu duy nhất trên trang 2 thì trở lại trang 1 và giữ bộ lọc nhân viên", async () => {
+		const first = { ...base, id: 1, customer: "Khách trang đầu" };
+		const last = { ...base, id: 26, customer: "Khách trang cuối" };
+		let count = 26;
+		const list = vi
+			.mocked(entryRepository.list)
+			.mockImplementation(async (filters = {}) => ({
+				items: filters.offset === "25" ? (count === 26 ? [last] : []) : [first],
+				count,
+				total: 100000,
+				scope: "all",
+			}));
+		vi.spyOn(entryRepository, "remove").mockImplementation(async () => {
+			count--;
+			return { ok: true };
+		});
+		await act(async () => root.render(createElement(EntriesPage)));
+		const filter = container.querySelector("select");
+		if (!filter) throw new Error("Thiếu bộ lọc nhân viên");
+		await act(async () => {
+			filter.value = "1";
+			filter.dispatchEvent(new Event("change", { bubbles: true }));
+		});
+		const click = (selector: string) =>
+			act(async () =>
+				container.querySelector<HTMLButtonElement>(selector)?.click(),
+			);
+		await click('button[aria-label="Trang sau"]');
+		expect(container.textContent).toContain(last.customer);
+		await click('table button[aria-label="Xóa phiếu"]');
+		await act(async () => button("Xóa").click());
+		expect(list).toHaveBeenLastCalledWith(
+			expect.objectContaining({ offset: "0", employeeId: "1" }),
+		);
+		expect(container.textContent).toContain(first.customer);
+		expect(container.textContent).not.toContain(last.customer);
+	});
 	it.each([
 		["all", 2, true],
 		["own", 1, true],
@@ -174,6 +211,87 @@ describe("chi tiết chênh lệch cước", () => {
 });
 
 describe("hai hình thức giao hàng", () => {
+	it("phiếu đã đổi thì tải lại danh sách, giữ ô đang nhập và không báo trùng", async () => {
+		const entry = {
+			...emptyEntryInput("2026-11-18", "direct"),
+			id: 7,
+			customerId: 1,
+			customer: "Trạm y tế A",
+			employeeId: 1,
+			note: "Hàng cũ",
+			canEdit: true,
+			canDelete: true,
+			standardTransportFee: null,
+			totalFee: 0,
+			createdBy: 1,
+			createdByName: "Admin",
+			createdAt: "2026-11-18T08:00:00.000Z",
+			updatedAt: "2026-11-18T08:01:00.000Z",
+		};
+		const list = { items: [entry], count: 1, total: 0, scope: "all" as const };
+		vi.mocked(entryRepository.list)
+			.mockResolvedValueOnce(list)
+			.mockResolvedValue({
+				...list,
+				items: [
+					{
+						...entry,
+						note: "Hàng đã cập nhật",
+						updatedAt: "2026-11-18T08:02:00.000Z",
+					},
+				],
+			});
+		vi.spyOn(entryRepository, "customerContext").mockResolvedValue({
+			customer: { id: 1, name: "Trạm y tế A", recipient: "", address: "" },
+			carriers: [],
+			recipients: [],
+			defaultCarrierId: null,
+		});
+		vi.spyOn(entryRepository, "misaOrders").mockResolvedValue({ items: [] });
+		const write = vi
+			.spyOn(entryRepository, "update")
+			.mockRejectedValue(
+				new ApiError("Phiếu đã thay đổi.", 409, "ENTRY_CHANGED"),
+			);
+		await act(async () => root.render(createElement(EntriesPage)));
+		await act(async () =>
+			container
+				.querySelector<HTMLButtonElement>(
+					'table button[aria-label="Sửa phiếu"]',
+				)
+				?.click(),
+		);
+		const product = container.querySelector<HTMLTextAreaElement>(
+			".entry-product-textarea",
+		);
+		if (!product) throw new Error("Thiếu ô sản phẩm");
+		await act(async () => {
+			Object.getOwnPropertyDescriptor(
+				HTMLTextAreaElement.prototype,
+				"value",
+			)?.set?.call(product, "Hàng đang nhập");
+			product.dispatchEvent(new Event("input", { bubbles: true }));
+		});
+		await act(async () => {
+			container
+				.querySelector("form")
+				?.dispatchEvent(
+					new Event("submit", { bubbles: true, cancelable: true }),
+				);
+		});
+		expect(write).toHaveBeenCalledWith(
+			entry,
+			expect.objectContaining({ note: "Hàng đang nhập" }),
+		);
+		expect(container.querySelector("table")?.textContent).toContain(
+			"Hàng đã cập nhật",
+		);
+		expect(container.querySelector("form")?.textContent).toContain(
+			"Phiếu đã thay đổi.",
+		);
+		expect(container.textContent).not.toContain("Lý do nhập trùng");
+		expect(product.value).toBe("Hàng đang nhập");
+	});
 	it("khi người khác vừa dùng đơn MISA, tải lại đơn đã khóa và cho chọn đơn khác", async () => {
 		vi.spyOn(entryRepository, "misaOrders").mockResolvedValue({
 			items: [

@@ -357,25 +357,15 @@ button.avatar:hover {
 }
 
 .connection-banner {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 42px;
-  padding: var(--space-label) var(--space-5);
-  border-bottom: var(--border-width) solid var(--status-warning-border);
-  background: var(--status-warning-bg);
-  color: var(--status-warning-text);
-  font-size: var(--type-body-sm);
-  font-weight: var(--weight-semibold);
-}
-.connection-banner > svg {
   flex: none;
+  padding: var(--space-4) var(--space-5) 0;
 }
-.connection-banner span {
-  flex: 1;
+.connection-banner .form-alert {
+  align-items: center;
 }
 .connection-banner button {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: var(--space-label);
   padding: var(--space-1) var(--space-2);

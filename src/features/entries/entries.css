@@ -132,16 +132,12 @@
   color: var(--status-info-text);
 }
 
-.entry-rate-standard,
-.entry-rate-warning {
+.entry-rate-standard {
   width: fit-content;
   max-width: 100%;
   padding: var(--space-2) var(--space-control);
   border-radius: var(--radius-control);
   font-size: var(--type-meta);
-}
-
-.entry-rate-standard {
   border: var(--border-width) solid var(--status-success-border);
   background: var(--status-success-bg);
   color: var(--status-success-text);
@@ -173,20 +169,6 @@
 
 .entry-save-rate-toggle input:disabled {
   cursor: not-allowed;
-}
-
-.entry-rate-warning {
-  display: flex;
-  gap: var(--space-2);
-  align-items: flex-start;
-  border: var(--border-width) solid var(--status-warning-border);
-  background: var(--status-warning-bg);
-  color: var(--status-warning-text);
-}
-
-.entry-rate-warning svg {
-  flex: none;
-  margin-top: var(--space-half);
 }
 
 /* Nhân viên thường tạo phiếu trên điện thoại. Ưu tiên thao tác một tay khi
@@ -254,8 +236,7 @@
     line-height: var(--line-snug);
   }
 
-  .entry-rate-standard,
-  .entry-rate-warning {
+  .entry-rate-standard {
     padding: var(--space-control);
     font-size: var(--type-body-sm);
     line-height: var(--line-snug);

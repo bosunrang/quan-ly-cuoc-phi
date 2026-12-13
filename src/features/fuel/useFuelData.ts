@@ -4,6 +4,7 @@ import {
 	type FuelData,
 	fuelRepository,
 } from "../../domain/fuel/fuel.repository";
+import { usePageCount } from "../../shared/lib/usePageCount";
 
 const HISTORY_PAGE_SIZE = 10;
 export function useFuelData(
@@ -89,9 +90,11 @@ export function useFuelData(
 		}
 	}, [data?.currentEmployee, data?.isAdmin]);
 	const historyRecords = data?.records ?? [];
-	const historyPageCount = Math.max(
-		1,
-		Math.ceil((data?.recordsTotal ?? 0) / HISTORY_PAGE_SIZE),
+	const historyPageCount = usePageCount(
+		data?.recordsTotal ?? 0,
+		HISTORY_PAGE_SIZE,
+		historyPage,
+		setHistoryPage,
 	);
 	function updateProfiles(profiles: FuelData["consumptionProfiles"]) {
 		setData((current) =>

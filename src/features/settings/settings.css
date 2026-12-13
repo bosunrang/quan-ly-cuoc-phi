@@ -201,18 +201,13 @@
 }
 .settings-toast {
   position: fixed;
-  right: 24px;
-  bottom: 24px;
+  right: var(--space-5);
+  bottom: var(--space-5);
   z-index: var(--z-toast);
-  max-width: 420px;
-  padding: var(--space-control) var(--space-dense);
-  border: var(--border-width) solid var(--teal-border);
-  border-radius: var(--radius);
-  background: var(--teal-soft);
-  color: var(--text-accent);
+  max-width: min(420px, 100% - 2 * var(--space-5));
+}
+.settings-toast .form-alert {
   box-shadow: var(--shadow-soft);
-  font-size: var(--type-meta);
-  font-weight: var(--weight-semibold);
 }
 .recovery-code {
   display: block;
@@ -336,9 +331,9 @@
     grid-template-columns: 1fr;
   }
   .settings-toast {
-    left: 14px;
-    right: 14px;
-    bottom: 14px;
+    right: var(--space-dense);
+    bottom: var(--space-dense);
+    max-width: min(420px, 100% - 2 * var(--space-dense));
   }
 }
 @media (max-width: 640px) {

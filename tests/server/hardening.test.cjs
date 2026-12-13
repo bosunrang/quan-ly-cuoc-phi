@@ -344,6 +344,7 @@ test('phiếu lưu mã khách hàng/nhà xe: sửa phiếu cũ sau khi đổi t�
   const edited = await call('PATCH', `/api/entries/${entry.data.id}`, {
     token: adminToken,
     body: {
+      updatedAt: entry.data.updatedAt,
       entryDate: '2026-08-05',
       customer: 'Khách Mã Mới',
       customerId: customer.data.id,
@@ -366,6 +367,7 @@ test('phiếu lưu mã khách hàng/nhà xe: sửa phiếu cũ sau khi đổi t�
   const mismatch = await call('PATCH', `/api/entries/${entry.data.id}`, {
     token: adminToken,
     body: {
+      updatedAt: edited.data.updatedAt,
       entryDate: '2026-08-05',
       customer: 'Khách Khác',
       customerId: customer.data.id,

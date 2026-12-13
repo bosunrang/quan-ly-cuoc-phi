@@ -132,17 +132,21 @@ test('báo cáo gồm nhân viên đã nghỉ và phiếu chưa gán nhân viên
 
   // Sửa lỗi nhập liệu mà vẫn giữ người phụ trách đã nghỉ.
   const edited = await call('PATCH', `/api/entries/${oldEntry.id}`, {
-    body: entryBody({ employeeId: leaving.id, transportFee: 110000 }),
+    body: entryBody({
+      updatedAt: oldEntry.updatedAt,
+      employeeId: leaving.id,
+      transportFee: 110000,
+    }),
   });
   assert.equal(edited.status, 200, JSON.stringify(edited.data));
   assert.equal(edited.data.employeeId, leaving.id);
   // Đã chuyển phiếu sang người khác thì không gán ngược lại cho người đã nghỉ.
   const reassigned = await call('PATCH', `/api/entries/${edited.data.id}`, {
-    body: entryBody({ employeeId: staying.id }),
+    body: entryBody({ updatedAt: edited.data.updatedAt, employeeId: staying.id }),
   });
   assert.equal(reassigned.status, 200);
   const reassignBack = await call('PATCH', `/api/entries/${edited.data.id}`, {
-    body: entryBody({ employeeId: leaving.id }),
+    body: entryBody({ updatedAt: reassigned.data.updatedAt, employeeId: leaving.id }),
   });
   assert.equal(reassignBack.status, 400);
 });
@@ -200,6 +204,7 @@ test('sửa, xóa bảng cước hay xóa nhà xe không đổi chênh lệch c�
   assert.equal(october.standardTransportFee, 120000);
   const editedOld = await call('PATCH', `/api/entries/${september.id}`, {
     body: entryBody({
+      updatedAt: september.updatedAt,
       entryDate: '2026-09-15',
       customer: 'Khách Chênh Lệch',
       carrier: 'Xe Chênh Lệch',
@@ -283,14 +288,16 @@ test('cước theo số lượng khớp giữa phiếu, chênh lệch, Tổng qu
     (await call('GET', `/api/reports/carrier-variance?${range}`)).data.summary.entries,
     0,
   );
-  await call('DELETE', `/api/entries/${legacy.data.id}`);
+  await call('DELETE', `/api/entries/${legacy.data.id}?updatedAt=${legacy.data.updatedAt}`);
 
   const missingReason = await call('PATCH', `/api/entries/${id}`, {
-    body: { ...input, transportUnitFee: 60_000 },
+    body: { ...input, updatedAt: created.data.updatedAt, transportUnitFee: 60_000 },
   });
   assert.equal(missingReason.status, 400);
   const increased = { ...input, transportUnitFee: 60_000, rateVarianceNote: 'Phụ thu mỗi thùng' };
-  const updated = await call('PATCH', `/api/entries/${id}`, { body: increased });
+  const updated = await call('PATCH', `/api/entries/${id}`, {
+    body: { ...increased, updatedAt: created.data.updatedAt },
+  });
   assert.equal(updated.status, 200, JSON.stringify(updated.data));
   assert.equal(updated.data.transportFee, 300_000);
   assert.equal(updated.data.totalFee, 310_000);
@@ -343,11 +350,17 @@ test('cước theo số lượng khớp giữa phiếu, chênh lệch, Tổng qu
   );
 
   const lowerMissingReason = await call('PATCH', `/api/entries/${id}`, {
-    body: { ...input, quantity: 2, transportUnitFee: 40_000 },
+    body: { ...input, updatedAt: updated.data.updatedAt, quantity: 2, transportUnitFee: 40_000 },
   });
   assert.equal(lowerMissingReason.status, 400);
   const decreased = await call('PATCH', `/api/entries/${id}`, {
-    body: { ...input, quantity: 2, transportUnitFee: 40_000, rateVarianceNote: 'Nhà xe giảm giá' },
+    body: {
+      ...input,
+      updatedAt: updated.data.updatedAt,
+      quantity: 2,
+      transportUnitFee: 40_000,
+      rateVarianceNote: 'Nhà xe giảm giá',
+    },
   });
   assert.equal(decreased.status, 200);
   assert.equal(decreased.data.transportFee, 80_000);
@@ -359,7 +372,7 @@ test('cước theo số lượng khớp giữa phiếu, chênh lệch, Tổng qu
 
   // Lưu bảng giá chỉ lưu đơn giá 60k, không lưu thành tiền 300k.
   const savedRate = await call('PATCH', `/api/entries/${id}`, {
-    body: { ...increased, saveCarrierRate: true },
+    body: { ...increased, updatedAt: decreased.data.updatedAt, saveCarrierRate: true },
   });
   assert.equal(savedRate.status, 200);
   assert.equal(savedRate.data.standardTransportFee, 60_000);
@@ -372,7 +385,7 @@ test('cước theo số lượng khớp giữa phiếu, chênh lệch, Tổng qu
     body: { isDefault: true, transportFee: 70_000, gateFee: 10_000 },
   });
   const changedQuantity = await call('PATCH', `/api/entries/${id}`, {
-    body: { ...increased, quantity: 2 },
+    body: { ...increased, updatedAt: savedRate.data.updatedAt, quantity: 2 },
   });
   assert.equal(changedQuantity.status, 200);
   assert.equal(changedQuantity.data.transportFee, 120_000);
@@ -508,6 +521,7 @@ test('kỳ xăng vắt qua hai tháng được tính ở tháng kết thúc, kh�
   await deactivate(employee);
   const edited = await call('PATCH', `/api/fuel/records/${record.data.id}`, {
     body: fuelBody({
+      updatedAt: record.data.updatedAt,
       employeeId: employee.id,
       periodFrom: '2026-09-28',
       periodTo: '2026-10-03',
@@ -668,7 +682,7 @@ test('giao trực tiếp khớp đúng điểm đến trong ngày có cả nhà 
   const afterRestore = await call('GET', `/api/reports/print?${range}&type=daily`);
   assert.deepEqual(afterRestore.data.sheets, printed.data.sheets);
   const converted = await call('PATCH', `/api/entries/${sent.id}`, {
-    body: directInput(units[0], 'Sản phẩm gửi xe'),
+    body: { ...directInput(units[0], 'Sản phẩm gửi xe'), updatedAt: sent.updatedAt },
   });
   assert.equal(converted.status, 200);
   assert.equal(converted.data.deliveryMethod, 'direct');

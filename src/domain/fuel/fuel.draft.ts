@@ -51,13 +51,40 @@ export function legsForRecord(record: FuelRecord): Leg[] {
 
 export function fuelCost(
 	km: number,
-	consumption: string,
-	baseKm: string,
+	consumption: number,
+	baseKm: number,
 	price: number,
 ) {
-	return Math.round(
-		((km * decimal(consumption)) / (decimal(baseKm) || 1)) * price,
-	);
+	return Math.round((km * consumption * price) / (baseKm || 1));
+}
+
+// Tiền mỗi chặng là phần tăng của tổng đã làm tròn. Chặng cuối khớp
+// với số tiền xăng đã chốt, kể cả khi xem lại bản ghi cũ.
+export function fuelLegCosts(
+	legs: readonly { km: number }[],
+	consumption: number,
+	baseKm: number,
+	price: number,
+	fuelTotal: number,
+) {
+	const totalKm = legs.reduce((sum, leg) => sum + leg.km, 0);
+	// Nếu bản cũ chốt theo cách tính khác, phân bổ theo tỷ lệ km của từng chặng.
+	const useSavedTotal =
+		totalKm > 0 && fuelCost(totalKm, consumption, baseKm, price) !== fuelTotal;
+	let distance = 0;
+	let allocated = 0;
+	return legs.map(({ km }, index) => {
+		distance += km;
+		const cumulative =
+			index === legs.length - 1
+				? fuelTotal
+				: useSavedTotal
+					? Math.round((distance / totalKm) * fuelTotal)
+					: fuelCost(distance, consumption, baseKm, price);
+		const amount = cumulative - allocated;
+		allocated = cumulative;
+		return amount;
+	});
 }
 
 export function routeSummary(legs: Leg[], origin: string) {

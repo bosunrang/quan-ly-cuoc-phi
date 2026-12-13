@@ -191,9 +191,9 @@ export function AvatarDialog({ user, onChange, onClose }: AvatarDialogProps) {
 				</button>
 			)}
 			{status && (
-				<span role="status" className="field-hint">
-					{status}
-				</span>
+				<div role="status">
+					<Alert tone={busy ? "info" : "success"}>{status}</Alert>
+				</div>
 			)}
 		</Dialog>
 	);

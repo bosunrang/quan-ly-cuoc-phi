@@ -36,12 +36,14 @@ src/
   features/             Module màn hình độc lập
     auth/               Màn hình đăng nhập và CSS riêng của nó
     entries/            Trang nhập cước
-      components/       Hộp thoại nhập phiếu, danh mục, đơn MISA, nhà xe và phí
+      components/       Bảng và thẻ phiếu, hộp thoại nhập, đơn MISA, nhà xe và phí
+    carriers/           Chọn nhà xe, gán khách hàng, quản lý bảng cước và nhập Excel
     fuel/               Lập tuyến, định mức, lịch sử và chi tiết lần tính xăng
+    reports/            Báo cáo gửi hàng và báo cáo chênh lệch nhà xe
     users/              Trang người dùng
       components/       Hộp thoại tài khoản và đặt lại mật khẩu
     misa/               Chọn file, kiểm tra trùng và xem trước dữ liệu MISA
-    settings/           Thông tin đơn vị, logo và quản trị dữ liệu
+    settings/           Thông tin đơn vị, logo, sao lưu, khôi phục và xóa theo nhóm
   shared/
     api/                HTTP client duy nhất
     lib/                Định dạng tiền, ngày, tên
@@ -53,8 +55,11 @@ src/
     shared/             Style component dùng chung
 server/                 HTTP + SQLite + phân quyền (chạy độc lập được)
   routes/               Đăng ký API, kiểm tra quyền và điều phối giao dịch
+  carriers/             Kiểm tra dữ liệu nhà xe, xử lý Excel và bảng cước
   entries/              Truy vấn phiếu, kiểm tra dữ liệu, bảng cước và đơn MISA
+  fuel/                 Tính xăng, quản lý lịch sử, quãng đường và giá nhiên liệu
   reports/              Dữ liệu báo cáo, chênh lệch, bảng Excel và bản in
+  settings/             Kiểm tra nhận diện, cấu trúc bản sao lưu và khôi phục dữ liệu
 electron/               Vỏ desktop: cửa sổ, khay hệ thống, khởi động server
 ```
 
@@ -107,6 +112,12 @@ electron ──> server          (server không biết gì về Electron)
 
 `server/` phải chạy được bằng `node server/start.cjs` mà không cần Electron, để
 sau này tách ra máy riêng không phải viết lại.
+
+## Đồng bộ danh sách và chỉnh sửa
+
+- `useQuery` giữ kết quả gần nhất trong `data` để duy trì các lựa chọn của bộ lọc. Báo cáo chênh lệch dùng `current` cho bảng, số tổng hợp và nút xuất Excel. Chỉ khi tải thành công đúng bộ lọc thì `current` mới có dữ liệu.
+- `usePageCount` đưa danh sách phiếu cước và lịch sử xăng về trang cuối còn dữ liệu nếu tổng số bản ghi giảm.
+- Khi sửa hoặc xóa phiếu cước và lần tính xăng, gửi `updatedAt` của bản đã mở trong thân yêu cầu PATCH hoặc tham số truy vấn DELETE. Máy chủ kiểm tra quyền và phiên bản trong cùng giao dịch ghi. Khi gặp lỗi 409 với mã `ENTRY_CHANGED` hoặc `FUEL_RECORD_CHANGED`, giao diện tải lại danh sách và giữ nội dung người dùng đang sửa.
 
 ## Hai lớp phân quyền
 

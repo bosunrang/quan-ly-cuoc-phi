@@ -1,7 +1,7 @@
-import { AlertCircle } from "lucide-react";
 import type { EntryRate } from "../../../domain/entries/entry.model";
 import type { entryPricing } from "../../../domain/entries/entry.pricing";
 import { formatMoney } from "../../../shared/lib/format";
+import { Alert } from "../../../shared/ui/Alert";
 import { Field } from "../../../shared/ui/Field";
 import { MoneyInput } from "../../../shared/ui/MoneyInput";
 import type { EntryFields } from "./entryForm";
@@ -109,13 +109,10 @@ export function EntryFeeFields({
 				<strong>{formatMoney(transportTotal)} đ</strong>
 			</div>
 			{requiresVarianceReason && (
-				<div className="entry-rate-warning">
-					<AlertCircle size={17} />
-					<span>
-						Cước vận chuyển {difference > 0 ? "cao hơn" : "thấp hơn"} giá thiết
-						lập {formatMoney(Math.abs(difference))} đ. Vui lòng ghi rõ lý do.
-					</span>
-				</div>
+				<Alert tone="warning">
+					Cước vận chuyển {difference > 0 ? "cao hơn" : "thấp hơn"} giá thiết
+					lập {formatMoney(Math.abs(difference))} đ. Vui lòng ghi rõ lý do.
+				</Alert>
 			)}
 			{requiresVarianceReason && (
 				<Field

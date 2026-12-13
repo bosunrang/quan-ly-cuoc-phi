@@ -53,12 +53,7 @@
     display: none;
   }
   .connection-banner {
-    align-items: flex-start;
-    padding: var(--space-2) var(--space-dense);
-    font-size: var(--type-caption);
-  }
-  .connection-banner button {
-    flex: none;
+    padding: var(--space-3) var(--space-3) 0;
   }
   .page-content {
     overflow: visible;

@@ -101,14 +101,23 @@
 }
 .dash-cost-panel {
   min-height: 0;
+  container: dash-cost / inline-size;
 }
 .dash-cost-overview {
   display: grid;
-  grid-template-columns: 210px minmax(260px, 1fr);
+  /* Cột biểu đồ vừa đúng vòng tròn; phần còn lại dành cho chú thích. */
+  grid-template-columns: auto minmax(0, 1fr);
   justify-content: center;
   align-items: center;
-  gap: var(--space-6);
+  gap: var(--space-5);
   padding: var(--space-4) var(--space-5);
+}
+/* Ô biểu đồ hẹp (cửa sổ khoảng 1000 px): đặt chú thích dưới vòng tròn để tên
+   mục không bị gãy thành nhiều dòng. */
+@container dash-cost (max-width: 480px) {
+  .dash-cost-overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .dash-donut {
   width: 178px;
@@ -140,7 +149,8 @@
 }
 .dash-costs > div {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 58px 130px;
+  /* Tỷ lệ và số tiền co theo nội dung để tên mục không bị gãy thành nhiều dòng. */
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: var(--space-control);
   padding: var(--space-control) 0;
@@ -160,7 +170,7 @@
   text-align: right;
 }
 .dash-costs {
-  padding: var(--space-label) var(--space-4);
+  padding: var(--space-label) 0;
 }
 .dash-costs span {
   display: flex;
@@ -288,8 +298,5 @@
     grid-template-columns: 1fr;
     gap: var(--space-dense);
     padding: var(--space-4);
-  }
-  .dash-costs > div {
-    grid-template-columns: minmax(0, 1fr) 54px 110px;
   }
 }

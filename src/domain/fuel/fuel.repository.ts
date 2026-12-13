@@ -21,6 +21,7 @@ export interface FuelData {
 	distances: Array<{ id: number; from: string; to: string; km: number }>;
 	records: Array<{
 		id: number;
+		updatedAt: string;
 		entryDate: string;
 		periodFrom: string;
 		periodTo: string;
@@ -73,6 +74,9 @@ function historySearch(params?: FuelHistoryParams): string {
 	return search.size ? `?${search}` : "";
 }
 
+type FuelVersion = Pick<FuelData["records"][number], "id" | "updatedAt">;
+type SavedFuelRecord = FuelVersion & { totalFee: number };
+
 export const fuelRepository = {
 	/** Danh mục (địa điểm, giá, quãng đường…) kèm trang lịch sử đầu tiên. */
 	list: (params?: FuelHistoryParams): Promise<FuelData> =>
@@ -104,15 +108,18 @@ export const fuelRepository = {
 		consumptionBaseKm: number;
 	}): Promise<FuelData["consumptionProfiles"]> =>
 		api("PATCH", "/api/fuel/consumption", input),
-	saveRecord: (
-		input: Record<string, unknown>,
-	): Promise<{ id: number; totalFee: number }> =>
+	saveRecord: (input: Record<string, unknown>): Promise<SavedFuelRecord> =>
 		api("POST", "/api/fuel/records", input),
 	updateRecord: (
-		id: number,
+		record: FuelVersion,
 		input: Record<string, unknown>,
-	): Promise<{ id: number; totalFee: number }> =>
-		api("PATCH", `/api/fuel/records/${id}`, input),
-	deleteRecord: (id: number): Promise<{ ok: true }> =>
-		api("DELETE", `/api/fuel/records/${id}`),
+	): Promise<SavedFuelRecord> =>
+		api("PATCH", `/api/fuel/records/${record.id}`, {
+			...input,
+			updatedAt: record.updatedAt,
+		}),
+	deleteRecord: (record: FuelVersion): Promise<{ ok: true }> => {
+		const query = new URLSearchParams({ updatedAt: record.updatedAt });
+		return api("DELETE", `/api/fuel/records/${record.id}?${query}`);
+	},
 };

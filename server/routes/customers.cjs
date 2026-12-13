@@ -1,5 +1,7 @@
 'use strict';
 
+const { text } = require('../validation.cjs');
+
 const { transaction, normalizeSearchText } = require('../db.cjs');
 const { replaceCustomerCarriers, refreshCustomerCarrier } = require('../carrier-links.cjs');
 const { writeAudit } = require('../audit.cjs');
@@ -27,15 +29,6 @@ const linkedCarrierSearchSql = `EXISTS (
   WHERE carrier_customers.customer_id = customers.id
     AND carriers.carrier_key LIKE ?
 )`;
-
-function text(value, field, { max = 300, required = false } = {}) {
-  const result = String(value ?? '').trim();
-  if (required && !result) throw badRequest(`Vui lòng nhập ${field}.`);
-  if (result.length > max) {
-    throw badRequest(`${field} không được dài quá ${max} ký tự.`);
-  }
-  return result;
-}
 
 function readCustomerInput(body) {
   const customerName = text(body.customerName, 'tên khách hàng', { required: true });

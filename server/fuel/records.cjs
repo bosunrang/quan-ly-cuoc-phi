@@ -4,7 +4,8 @@ const { transaction } = require('../db.cjs');
 const { writeAudit } = require('../audit.cjs');
 const { badRequest, notFound } = require('../http.cjs');
 const { ownEmployee } = require('../permissions.cjs');
-const { calculateFuelTotal, toFuelPrice } = require('./calculation.cjs');
+const { requireVersion, nextVersion } = require('../record-version.cjs');
+const { calculateFuelTotal, toFuelPrice, fuelRecordInput } = require('./calculation.cjs');
 const { saveRouteLegs } = require('./routes.cjs');
 
 function consumptionProfiles(db) {
@@ -116,6 +117,7 @@ function fuelHistory(db, user, isAdmin, query) {
   return {
     records: records.map((item) => ({
       id: item.id,
+      updatedAt: item.updated_at,
       entryDate: item.entry_date,
       periodFrom: item.period_from || item.entry_date,
       periodTo: item.period_to || item.entry_date,
@@ -209,19 +211,32 @@ function listFuelData(db, user, isAdmin, query, fuelTypes) {
   };
 }
 
-function saveFuelRecord(db, user, input, employeeId, id = null) {
-  for (const leg of input.legs) {
-    if (
-      leg.toCustomerId &&
-      !db.prepare('SELECT id FROM customers WHERE id = ?').get(leg.toCustomerId)
-    )
-      throw badRequest('Đơn vị nhận hàng không tồn tại.');
-    if (leg.toCarrierId && !db.prepare('SELECT id FROM carriers WHERE id = ?').get(leg.toCarrierId))
-      throw badRequest('Nhà xe tại điểm đến không tồn tại.');
-  }
-  const totalFee = calculateFuelTotal(input);
-  const at = new Date().toISOString();
+function saveFuelRecord(db, user, isAdmin, body, id = null) {
   return transaction(db, () => {
+    const record =
+      id === null ? null : editableRecord(db, id, user, isAdmin, body.updatedAt, 'sửa');
+    const input = fuelRecordInput(body);
+    const { id: employeeId } = activeEmployee(
+      db,
+      user,
+      isAdmin,
+      body.employeeId,
+      record?.employee_id,
+    );
+    for (const leg of input.legs) {
+      if (
+        leg.toCustomerId &&
+        !db.prepare('SELECT id FROM customers WHERE id = ?').get(leg.toCustomerId)
+      )
+        throw badRequest('Đơn vị nhận hàng không tồn tại.');
+      if (
+        leg.toCarrierId &&
+        !db.prepare('SELECT id FROM carriers WHERE id = ?').get(leg.toCarrierId)
+      )
+        throw badRequest('Nhà xe tại điểm đến không tồn tại.');
+    }
+    const totalFee = calculateFuelTotal(input);
+    const at = record ? nextVersion(record) : new Date().toISOString();
     let recordId = id;
     if (recordId === null) {
       const result = db
@@ -286,29 +301,29 @@ function saveFuelRecord(db, user, input, employeeId, id = null) {
       recordId,
       { ...input, employeeId, totalFee },
     );
-    return { id: recordId, totalFee };
+    return { id: recordId, totalFee, updatedAt: at };
   });
 }
 
-function editableRecord(db, id, user, isAdmin) {
+function editableRecord(db, id, user, isAdmin, updatedAt, action) {
   const record = db.prepare('SELECT * FROM fuel_records WHERE id = ?').get(id);
   if (!record) throw notFound('Không tìm thấy lần tính xăng.');
   if (record.status !== 'active') throw badRequest('Lần tính này đã được hủy.');
   if (!isAdmin && record.created_by !== user.id) {
-    throw badRequest('Bạn chỉ được sửa lần tính do mình tạo.');
+    throw badRequest(`Bạn chỉ được ${action} lần tính do mình tạo.`);
   }
+  requireVersion(
+    record,
+    updatedAt,
+    'FUEL_RECORD_CHANGED',
+    'Lần tính xăng đã thay đổi. Hãy mở lại từ lịch sử để xem dữ liệu mới nhất.',
+  );
   return record;
 }
 
-function deleteFuelRecord(db, id, user, isAdmin) {
-  const record = db.prepare('SELECT * FROM fuel_records WHERE id = ?').get(id);
-  if (!record) throw notFound('Không tìm thấy lần tính xăng.');
-  if (record.status !== 'active') throw badRequest('Lần tính này đã được hủy.');
-
-  if (!isAdmin && record.created_by !== user.id) {
-    throw badRequest('Bạn chỉ được xóa lần tính do mình tạo.');
-  }
+function deleteFuelRecord(db, id, user, isAdmin, updatedAt) {
   transaction(db, () => {
+    const record = editableRecord(db, id, user, isAdmin, updatedAt, 'xóa');
     db.prepare('DELETE FROM fuel_records WHERE id = ?').run(id);
     writeAudit(db, user, 'fuel.record.delete', 'fuel_record', id, {
       periodFrom: record.period_from,
@@ -320,11 +335,9 @@ function deleteFuelRecord(db, id, user, isAdmin) {
 }
 
 module.exports = {
-  activeEmployee,
   consumptionProfiles,
   fuelHistory,
   listFuelData,
   saveFuelRecord,
-  editableRecord,
   deleteFuelRecord,
 };

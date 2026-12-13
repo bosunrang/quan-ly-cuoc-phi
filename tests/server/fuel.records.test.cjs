@@ -99,6 +99,7 @@ test('nhân viên tự nhập lít/km và giá xăng khi tạo/sửa lượt c�
     `/api/fuel/records/${created.data.id}`,
     {
       ...input,
+      updatedAt: created.data.updatedAt,
       consumptionLiters: 1.5,
       consumptionBaseKm: 50,
       fuelPrice: 21000,
@@ -164,8 +165,36 @@ test('nhân viên tự nhập lít/km và giá xăng khi tạo/sửa lượt c�
     (await call('PATCH', `/api/fuel/records/${adminRecord.data.id}`, input, staffToken)).status,
     400,
   );
-  for (const record of [created, companyCar, adminRecord]) {
-    assert.equal((await call('DELETE', `/api/fuel/records/${record.data.id}`)).status, 200);
+  // Admin mở cùng lúc với nhân viên. Bản cũ hoặc thiếu phiên bản không được ghi đè.
+  assert.ok(updated.data.updatedAt);
+  assert.notEqual(updated.data.updatedAt, created.data.updatedAt);
+  const path = `/api/fuel/records/${created.data.id}`;
+  const edit = { ...input, employeeId: employee.data.id, updatedAt: created.data.updatedAt };
+  for (const result of [
+    await call('PATCH', path, edit),
+    await call('PATCH', path, input, staffToken),
+    await call('DELETE', path),
+    await call('DELETE', `${path}?updatedAt=${created.data.updatedAt}`, undefined, staffToken),
+  ]) {
+    assert.equal(result.status, 409);
+    assert.equal(result.data.code, 'FUEL_RECORD_CHANGED');
+  }
+  const refreshed = await call('GET', '/api/fuel/records');
+  const current = refreshed.data.records.find((item) => item.id === created.data.id);
+  assert.equal(current.totalFee, 25200);
+  assert.equal(current.updatedAt, updated.data.updatedAt);
+  const corrected = await call('PATCH', path, { ...edit, updatedAt: current.updatedAt });
+  assert.equal(corrected.status, 200);
+  for (const record of [corrected, companyCar, adminRecord]) {
+    assert.equal(
+      (
+        await call(
+          'DELETE',
+          `/api/fuel/records/${record.data.id}?updatedAt=${record.data.updatedAt}`,
+        )
+      ).status,
+      200,
+    );
   }
 });
 
@@ -456,6 +485,7 @@ test('lưu, sửa và xóa kỳ tính xăng vẫn giữ tổng tiền và các c
 
   const updated = await call('PATCH', `/api/fuel/records/${created.data.id}`, {
     ...body,
+    updatedAt: listed.data.records[0].updatedAt,
     legs: [
       { from: 'A', to: 'B', km: 40 },
       { from: 'B', to: 'C', km: 10 },
@@ -510,9 +540,15 @@ test('lưu, sửa và xóa kỳ tính xăng vẫn giữ tổng tiền và các c
   assert.equal(dailySheet.Q12.v, 120_000);
   assert.equal(dailySheet.Q14.v, 48_000);
 
-  const deleted = await call('DELETE', `/api/fuel/records/${created.data.id}`);
+  const deleted = await call(
+    'DELETE',
+    `/api/fuel/records/${created.data.id}?updatedAt=${updated.data.updatedAt}`,
+  );
   assert.deepEqual(deleted.data, { ok: true });
-  const deletedLater = await call('DELETE', `/api/fuel/records/${later.data.id}`);
+  const deletedLater = await call(
+    'DELETE',
+    `/api/fuel/records/${later.data.id}?updatedAt=${later.data.updatedAt}`,
+  );
   assert.deepEqual(deletedLater.data, { ok: true });
 });
 
