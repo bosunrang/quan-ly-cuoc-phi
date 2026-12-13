@@ -156,6 +156,101 @@ it("đổi nhân viên thì thay điểm A tùy chỉnh bằng địa chỉ hồ
 	expect(pointA()?.value).toBe("");
 });
 
+it("chọn điểm B khác thì thay km, tiền xăng và điểm đến theo tuyến đã lưu", async () => {
+	vi.mocked(fuelRepository.list).mockResolvedValue({
+		...data,
+		locations: [
+			...data.locations,
+			{
+				id: 2,
+				type: "carrier",
+				name: "An Bình",
+				address: "",
+				deliveryPoint: "Bến mới",
+			},
+		],
+		distances: [
+			{ id: 1, from: "12 Phố A", to: "Nhà xe, Bến xe", km: 8 },
+			{ id: 2, from: "12 Phố A", to: "Bến mới", km: 15 },
+		],
+	});
+	await act(async () => root.render(createElement(FuelPage)));
+	await fill(".fuel-price-field input", "20000");
+	const destination = 'input[aria-label="Điểm B"]';
+	await fill(destination, "Nhà xe");
+	expect(firstKm()).toBe("8");
+	await fill(destination, "An B");
+	expect(firstKm()).toBe("");
+	const option = document.querySelector<HTMLButtonElement>(
+		'[role="listbox"][aria-label="Điểm B"] button',
+	);
+	if (!option) throw new Error("Thiếu gợi ý điểm B");
+	await act(async () => option.click());
+	expect(firstKm()).toBe("15");
+	expect(container.querySelector(".fuel-leg-fee")?.textContent).toContain(
+		"7.500",
+	);
+	await click("Lưu tính xăng");
+	expect(fuelRepository.saveRecord).toHaveBeenCalledWith(
+		expect.objectContaining({
+			legs: [{ from: "12 Phố A", to: "Bến mới", km: 15, toCarrierId: 2 }],
+		}),
+	);
+});
+
+it("đổi điểm B cập nhật cả hai chặng liền kề, bỏ km khi chưa biết tuyến", async () => {
+	vi.mocked(fuelRepository.list).mockResolvedValue({
+		...data,
+		distances: [
+			{ id: 1, from: "12 Phố A", to: "Kho cũ", km: 8 },
+			{ id: 2, from: "Kho mới", to: "12 Phố A", km: 13 },
+		],
+	});
+	await act(async () => root.render(createElement(FuelPage)));
+	const destination = 'input[aria-label="Điểm B"]';
+	const distances = () =>
+		Array.from(
+			container.querySelectorAll<HTMLInputElement>(
+				'.fuel-leg input[inputmode="decimal"]',
+			),
+			(input) => input.value,
+		);
+	await fill(destination, "Kho cũ");
+	await click("Thêm điểm giao");
+	await fill('input[aria-label="Điểm C"]', "12 Phố A");
+	expect(distances()).toEqual(["8", "8"]);
+	await fill(destination, "Kho mới");
+	expect(distances()).toEqual(["13", "13"]);
+	await fill('.fuel-leg input[inputmode="decimal"]', "16");
+	await fill(destination, "KHO MỚI");
+	expect(firstKm()).toBe("16");
+	await fill(destination, "Kho chưa lưu");
+	expect(distances()).toEqual(["", ""]);
+});
+
+it.each(["Điểm B", "Điểm C"])(
+	"bấm mở %s chọn cả địa chỉ, bấm tiếp giữ con trỏ",
+	async (label) => {
+		await act(async () => root.render(createElement(FuelPage)));
+		await click("Thêm điểm giao");
+		const selector = `input[aria-label="${label}"]:not([readonly])`;
+		const input = container.querySelector<HTMLInputElement>(selector);
+		if (!input) throw new Error(`Thiếu ${label}`);
+		await act(async () => input.focus());
+		await fill(selector, "Địa chỉ giao hàng");
+		await act(async () => input.blur());
+		await act(async () => input.focus());
+		await act(async () => input.click());
+		expect([input.selectionStart, input.selectionEnd]).toEqual([
+			0,
+			input.value.length,
+		]);
+		input.setSelectionRange(4, 4);
+		await act(async () => input.click());
+		expect([input.selectionStart, input.selectionEnd]).toEqual([4, 4]);
+	},
+);
+
 it("bấm mở Điểm A chọn hết địa chỉ, bấm tiếp cho phép đặt con trỏ để sửa", async () => {
 	await act(async () => root.render(createElement(FuelPage)));
 	const input = pointA();

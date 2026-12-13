@@ -1,7 +1,7 @@
 'use strict';
 
 const { normalizeSearchText } = require('../db.cjs');
-const { canSeeEveryone } = require('../permissions.cjs');
+const { canSeeEveryone, ownEmployeeScopeId } = require('../permissions.cjs');
 const { badRequest, notFound, isIsoDate } = require('../http.cjs');
 const { recipientList } = require('./catalog.cjs');
 const { misaOrderUsage, dateOffset, formatQuantity, shortProductName } = require('./misa.cjs');
@@ -19,11 +19,8 @@ function registerEntryQueries(router) {
     // Nhân viên xem mọi phiếu được giao cho hồ sơ nhân viên của mình, kể cả
     // phiếu do Admin nhập hộ. Quyền sửa/xóa vẫn chỉ dựa vào người tạo phiếu.
     if (!canSeeEveryone(c.user)) {
-      const employee = c.db
-        .prepare('SELECT id FROM employees WHERE user_id = ? AND is_active = 1')
-        .get(c.user.id);
       where.push('e.employee_id = ?');
-      params.push(employee?.id ?? -1);
+      params.push(ownEmployeeScopeId(c.db, c.user));
     } else if (c.query.createdBy) {
       where.push('e.created_by = ?');
       params.push(Number(c.query.createdBy));

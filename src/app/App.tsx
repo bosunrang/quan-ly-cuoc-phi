@@ -10,6 +10,7 @@ import { ConnectionBanner } from "./layout/ConnectionBanner";
 import { Header } from "./layout/Header";
 import { Sidebar } from "./layout/Sidebar";
 import { pageConfig } from "./pageConfig";
+import { hashForPage, pageFromHash } from "./pageLocation";
 
 // Mỗi màn hình là một chunk riêng: lần mở đầu chỉ tải màn đăng nhập, còn bộ
 // đọc Excel và các trang nặng chỉ tải khi người dùng mở đúng thẻ đó.
@@ -72,11 +73,31 @@ export function App() {
 	);
 
 	const accept = useCallback((next: Profile) => {
+		const allowed = next.menu.map((item) => item.key);
+		// Tải lại trang thì mở lại đúng thẻ trên địa chỉ, nếu vẫn được cấp thẻ đó.
+		const initial =
+			pageFromHash(window.location.hash, allowed) ?? allowed[0] ?? null;
+		if (initial) window.history.replaceState(null, "", hashForPage(initial));
 		setProfile(next);
-		setPage(next.menu[0]?.key ?? null);
+		setPage(initial);
 		setStatus("ready");
 		setNotice(null);
 	}, []);
+
+	// Nút Back/Forward hoặc sửa tay phần # trên địa chỉ.
+	const menu = profile?.menu;
+	useEffect(() => {
+		if (!menu) return;
+		const allowed = menu.map((item) => item.key);
+		const sync = () => {
+			const next = pageFromHash(window.location.hash, allowed);
+			if (!next) return;
+			setPage(next);
+			setMobileNavOpen(false);
+		};
+		window.addEventListener("popstate", sync);
+		return () => window.removeEventListener("popstate", sync);
+	}, [menu]);
 
 	// Máy chủ báo hết phiên ở bất kỳ yêu cầu nào thì quay về màn đăng nhập.
 	useEffect(() => {
@@ -108,6 +129,9 @@ export function App() {
 
 	const meta = page ? pageConfig[page] : null;
 	const changePage = (nextPage: PageId) => {
+		if (nextPage !== page) {
+			window.history.pushState(null, "", hashForPage(nextPage));
+		}
 		setPage(nextPage);
 		// Chọn thẻ xong thì trả lại toàn bộ màn hình cho nội dung trên điện thoại.
 		setMobileNavOpen(false);

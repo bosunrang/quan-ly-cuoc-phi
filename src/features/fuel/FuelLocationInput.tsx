@@ -22,14 +22,12 @@ export function LocationInput({
 	ariaLabel,
 	placeholder,
 	locations,
-	selectOnOpen = false,
 	onChange,
 }: {
 	value: string;
 	ariaLabel: string;
 	placeholder: string;
 	locations: FuelData["locations"];
-	selectOnOpen?: boolean;
 	onChange: (
 		value: string,
 		allowLegacyRouteMatch?: boolean,
@@ -108,10 +106,10 @@ export function LocationInput({
 				placeholder={placeholder}
 				autoComplete="off"
 				onFocus={() => {
-					if (!selectOnOpen || !value) setOpen(true);
+					if (!value) setOpen(true);
 				}}
 				onClick={(event) => {
-					if (selectOnOpen && !open) event.currentTarget.select();
+					if (!open) event.currentTarget.select();
 					setOpen(true);
 				}}
 				onKeyDown={(event) => {

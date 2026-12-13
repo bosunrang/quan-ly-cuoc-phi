@@ -1,7 +1,7 @@
 'use strict';
 
 const { normalizeSearchText } = require('../db.cjs');
-const { canSeeEveryone } = require('../permissions.cjs');
+const { canSeeEveryone, ownEmployee } = require('../permissions.cjs');
 const { badRequest, conflict, isIsoDate } = require('../http.cjs');
 
 const BILL_STATUSES = new Set(['', 'Có bill', 'Không bill']);
@@ -131,9 +131,7 @@ function ensureStaffDuplicateReason(db, user, input, excludedEntryId = 0) {
 
 function readEmployeeId(db, user, value, currentEmployeeId = null) {
   if (!canSeeEveryone(user)) {
-    const employee = db
-      .prepare('SELECT id FROM employees WHERE user_id = ? AND is_active = 1')
-      .get(user.id);
+    const employee = ownEmployee(db, user);
     if (!employee) {
       throw badRequest('Tài khoản này chưa được liên kết với nhân viên đang hoạt động.');
     }

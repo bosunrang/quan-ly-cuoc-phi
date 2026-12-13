@@ -49,61 +49,54 @@ export const reusableDistance = (
 	allowLegacyRouteMatch = false,
 	skipIndex = -1,
 ) => {
-	const routeLocationMatches = (left: string, right: string) =>
-		sameLocation(left, right) ||
-		(allowLegacyRouteMatch && compatibleLocation(left, right));
-	const liveDirect = rows.find((leg, legIndex) => {
-		const legFrom = legIndex ? rows[legIndex - 1].destination : routeOrigin;
-		return (
-			legIndex !== skipIndex &&
-			decimal(leg.km) > 0 &&
-			routeLocationMatches(legFrom, from) &&
-			routeLocationMatches(leg.destination, destination)
-		);
-	});
-	const liveReverse = rows.find((leg, legIndex) => {
-		const legFrom = legIndex ? rows[legIndex - 1].destination : routeOrigin;
-		return (
-			legIndex !== skipIndex &&
-			decimal(leg.km) > 0 &&
-			routeLocationMatches(legFrom, destination) &&
-			routeLocationMatches(leg.destination, from)
-		);
-	});
-	const saved = distances.find(
-		(item) =>
-			routeLocationMatches(item.from, from) &&
-			routeLocationMatches(item.to, destination),
+	const findRoute = (matches: typeof sameLocation) => {
+		const live = (start: string, end: string) =>
+			rows.find(
+				(leg, i) =>
+					i !== skipIndex &&
+					decimal(leg.km) > 0 &&
+					matches(i ? rows[i - 1].destination : routeOrigin, start) &&
+					matches(leg.destination, end),
+			);
+		const saved = (start: string, end: string) =>
+			distances.find(
+				(item) => matches(item.from, start) && matches(item.to, end),
+			);
+
+		const direct = live(from, destination);
+		if (direct)
+			return { km: direct.km, source: "Chặng vừa nhập trong lộ trình" };
+		const reverse = live(destination, from);
+		if (reverse)
+			return { km: reverse.km, source: "Chặng ngược vừa nhập trong lộ trình" };
+		const stored = saved(from, destination);
+		if (stored)
+			return { km: String(stored.km), source: "Chặng đã lưu trong ứng dụng" };
+		const storedReverse = saved(destination, from);
+		return storedReverse
+			? {
+					km: String(storedReverse.km),
+					source: "Chặng ngược đã lưu trong ứng dụng",
+				}
+			: null;
+	};
+	// Chỉ tìm theo địa chỉ rút gọn của dữ liệu cũ nếu không có tuyến khớp chính xác.
+	return (
+		findRoute(sameLocation) ??
+		(allowLegacyRouteMatch ? findRoute(compatibleLocation) : null)
 	);
-	const reverseSaved = distances.find(
-		(item) =>
-			routeLocationMatches(item.from, destination) &&
-			routeLocationMatches(item.to, from),
-	);
-	const found = liveDirect ?? liveReverse ?? saved ?? reverseSaved;
-	const source = liveDirect
-		? "Chặng vừa nhập trong lộ trình"
-		: liveReverse
-			? "Chặng ngược vừa nhập trong lộ trình"
-			: saved
-				? "Chặng đã lưu trong ứng dụng"
-				: reverseSaved
-					? "Chặng ngược đã lưu trong ứng dụng"
-					: undefined;
-	return found ? { km: String(found.km), source } : null;
 };
 
 /**
- * Điểm đi của chặng `index` vừa đổi (xóa chặng trước, đổi điểm đến chặng
- * trước hoặc đổi điểm xuất phát): km cũ thuộc về tuyến khác nên phải bỏ, rồi
- * dùng lại km đã biết của tuyến mới nếu có; nếu không, để trống cho người
- * dùng nhập hoặc bấm cập nhật km.
+ * Khi đổi một trong hai đầu chặng, bỏ qua km cũ của chính chặng đó.
+ * Chưa có quãng đường phù hợp thì để trống để nhập tay hoặc lấy từ VietMap.
  */
 export const withRecalculatedLeg = (
 	distances: FuelData["distances"],
 	rows: Leg[],
 	index: number,
 	routeOrigin: string,
+	allowLegacyRouteMatch = false,
 ) => {
 	const leg = rows[index];
 	if (!leg) return rows;
@@ -116,7 +109,7 @@ export const withRecalculatedLeg = (
 					routeOrigin,
 					from,
 					leg.destination,
-					false,
+					allowLegacyRouteMatch,
 					index,
 				)
 			: null;

@@ -41,15 +41,6 @@ export function FuelRouteEditor({
 	} = route;
 	return (
 		<div className="fuel-route">
-			<div className="fuel-route-head">
-				<div>
-					<strong>Lộ trình</strong>
-					<span>
-						Tìm theo tên khách hàng, nhà xe hoặc địa chỉ. Hiển thị 20 kết quả
-						phù hợp nhất, ưu tiên khớp tên.
-					</span>
-				</div>
-			</div>
 			{legs.map((leg, index) => {
 				const from = index ? legs[index - 1].destination : origin;
 				const fee = fuelCost(
@@ -73,7 +64,6 @@ export function FuelRouteEditor({
 								<LocationInput
 									value={origin}
 									ariaLabel="Điểm A"
-									selectOnOpen
 									placeholder="Nhập hoặc chọn điểm xuất phát"
 									locations={locations}
 									onChange={(value) => changeOrigin(value)}

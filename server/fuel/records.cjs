@@ -3,6 +3,7 @@
 const { transaction } = require('../db.cjs');
 const { writeAudit } = require('../audit.cjs');
 const { badRequest, notFound } = require('../http.cjs');
+const { ownEmployee } = require('../permissions.cjs');
 const { calculateFuelTotal, toFuelPrice } = require('./calculation.cjs');
 const { saveRouteLegs } = require('./routes.cjs');
 
@@ -35,16 +36,14 @@ function activeEmployee(db, user, isAdmin, requestedEmployeeId, currentEmployeeI
     ? db
         .prepare('SELECT id FROM employees WHERE id = ? AND is_active = 1')
         .get(Number(requestedEmployeeId))
-    : db.prepare('SELECT id FROM employees WHERE user_id = ? AND is_active = 1').get(user.id);
+    : ownEmployee(db, user);
   if (!employee) throw badRequest('Vui lòng chọn nhân viên đang hoạt động.');
   return employee;
 }
 
 function currentEmployee(db, user, isAdmin) {
   if (isAdmin) return null;
-  return db
-    .prepare('SELECT id, full_name FROM employees WHERE user_id = ? AND is_active = 1')
-    .get(user.id);
+  return ownEmployee(db, user);
 }
 
 function extraCosts(value) {

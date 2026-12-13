@@ -17,6 +17,11 @@
   .entry-list-table-wrap {
     flex-grow: 1;
   }
+  /* Màn hình thấp (1366×768): cuộn cả trang để bảng còn khoảng 6–7 dòng,
+     thay vì ép bảng theo mức tối thiểu chung của trang danh mục. */
+  .entry-data-panel:has(> .entry-list-table-wrap) {
+    min-height: 560px;
+  }
 }
 
 .entry-toolbar {
@@ -73,36 +78,41 @@
   scrollbar-gutter: stable;
   scroll-padding-top: var(--table-header-height);
 }
+/* Tổng độ rộng cột khoảng 1.400 px (1.280 px khi không có cột nhân viên):
+   ở 1366×768 chỉ Bill và Ghi chú phải cuộn ngang; cột Thao tác dính mép phải. */
 .entry-list-table {
-  min-width: 1370px;
+  min-width: 1280px;
   table-layout: fixed;
 }
 .entry-col-date {
-  width: 105px;
+  width: 104px;
+}
+.entry-list-table td:first-child {
+  white-space: nowrap;
 }
 .entry-col-employee {
-  width: 143px;
+  width: 128px;
 }
 .entry-col-customer {
-  width: 260px;
-}
-.entry-col-carrier {
-  width: 120px;
-}
-.entry-col-product {
   width: 230px;
 }
+.entry-col-carrier {
+  width: 112px;
+}
+.entry-col-product {
+  width: 210px;
+}
 .entry-col-note {
-  width: 160px;
+  width: 142px;
 }
 .entry-col-short {
-  width: 104px;
+  width: 92px;
 }
 .entry-col-fee {
-  width: 108px;
+  width: 100px;
 }
 .entry-col-actions {
-  width: 104px;
+  width: 96px;
 }
 .entry-list-table td {
   white-space: normal;

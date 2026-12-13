@@ -436,7 +436,10 @@ export function EntriesPage() {
 										<th className="entry-col-note" scope="col">
 											Ghi chú
 										</th>
-										<th className="entry-col-actions entry-center" scope="col">
+										<th
+											className="entry-col-actions entry-center table-sticky-end"
+											scope="col"
+										>
 											Thao tác
 										</th>
 									</tr>
@@ -482,7 +485,7 @@ export function EntriesPage() {
 												)}
 											</td>
 											<td>{entry.generalNote || "—"}</td>
-											<td className="entry-center">
+											<td className="entry-center table-sticky-end">
 												{renderActions(entry, canEdit, canDelete)}
 											</td>
 										</tr>

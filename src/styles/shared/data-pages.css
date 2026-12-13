@@ -72,6 +72,18 @@
 .table-scroll .data-table tbody tr[aria-selected="true"] td {
   background: var(--table-row-selected);
 }
+/* Cột dính mép phải (thường là Thao tác): bảng rộng phải cuộn ngang vẫn luôn
+   thấy nút sửa/xóa. Ô thân nằm dưới đầu bảng khi cuộn dọc; ô đầu cột nằm trên
+   cả hai. Hover và dòng đang chọn vẫn đè màu nền như các ô khác. */
+.table-scroll .data-table .table-sticky-end {
+  position: sticky;
+  right: 0;
+  border-left: var(--border-width) solid var(--line);
+}
+.table-scroll .data-table td.table-sticky-end {
+  z-index: var(--z-raised);
+  background: var(--table-row-bg);
+}
 .table-scroll .data-table .table-number {
   text-align: right;
   font-variant-numeric: tabular-nums;

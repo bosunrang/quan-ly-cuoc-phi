@@ -1,6 +1,6 @@
 'use strict';
 
-const { canSeeEveryone } = require('../permissions.cjs');
+const { canSeeEveryone, ownEmployeeScopeId } = require('../permissions.cjs');
 const { badRequest, isIsoDate } = require('../http.cjs');
 
 function filters(query, allowAll = false) {
@@ -33,10 +33,7 @@ function filters(query, allowAll = false) {
  */
 function reportInputForUser(db, user, input) {
   if (canSeeEveryone(user)) return input;
-  const employee = db
-    .prepare('SELECT id FROM employees WHERE user_id = ? AND is_active = 1')
-    .get(user.id);
-  return { ...input, employeeId: Number(employee?.id ?? -1) };
+  return { ...input, employeeId: ownEmployeeScopeId(db, user) };
 }
 
 /**

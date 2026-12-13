@@ -125,8 +125,29 @@ function canSeeEveryone(user) {
   return Boolean(user.is_admin);
 }
 
+/**
+ * Hồ sơ nhân viên đang làm việc gắn với tài khoản (employees.user_id là
+ * UNIQUE). Đây là gốc của phạm vi "chỉ thấy dữ liệu của mình" ở danh sách
+ * phiếu, tổng quan, báo cáo và tính xăng: mọi nơi phải lấy qua hàm này để
+ * điều kiện (đang hoạt động, đúng tài khoản) không lệch nhau.
+ */
+function ownEmployee(db, user) {
+  return (
+    db
+      .prepare('SELECT id, full_name FROM employees WHERE user_id = ? AND is_active = 1')
+      .get(user.id) ?? null
+  );
+}
+
+/** id hồ sơ nhân viên để lọc dữ liệu; -1 (không khớp dòng nào) nếu chưa liên kết. */
+function ownEmployeeScopeId(db, user) {
+  return Number(ownEmployee(db, user)?.id ?? -1);
+}
+
 module.exports = {
   PAGES,
+  ownEmployee,
+  ownEmployeeScopeId,
   GRANTABLE_PAGES,
   isValidPageKey,
   pagesForUser,

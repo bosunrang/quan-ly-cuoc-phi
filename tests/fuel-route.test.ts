@@ -87,4 +87,26 @@ describe("Tính tiền và dùng lại quãng đường", () => {
 		const legs = [{ ...newLeg(), destination: "B", km: "12" }];
 		expect(reusableDistance(distances, legs, "A", "B", "A")?.km).toBe("12");
 	});
+
+	it("ưu tiên đúng địa chỉ điểm B dù có tuyến rút gọn được lưu gần đây hơn", () => {
+		const address = "Từ Mỗ, Cầu Giấy, Hà Nội";
+		const destination = `Bến giao hàng, ${address}`;
+		const distances = [
+			{ id: 2, from: "Kho", to: address, km: 8 },
+			{ id: 1, from: "Kho", to: destination, km: 15 },
+		];
+		expect(
+			reusableDistance(distances, [], "Kho", "Kho", destination, true)?.km,
+		).toBe("15");
+		expect(
+			reusableDistance(
+				distances.slice(0, 1),
+				[],
+				"Kho",
+				"Kho",
+				destination,
+				true,
+			)?.km,
+		).toBe("8");
+	});
 });

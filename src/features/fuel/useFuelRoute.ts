@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
 	locationType,
-	reusableDistance,
 	sameLocation,
 	withRecalculatedLeg,
 } from "../../domain/fuel/fuel.distance";
@@ -64,34 +63,34 @@ export function useFuelRoute(
 		allowLegacyRouteMatch = false,
 		location?: FuelData["locations"][number],
 	) => {
-		const from = index ? legs[index - 1].destination : origin;
-		const reused = reusableDistance(
-			distances,
-			legs,
-			origin,
-			from,
-			destination,
-			allowLegacyRouteMatch,
-		);
-		const startsNextLeg = !sameLocation(legs[index].destination, destination);
 		setLegs((rows) => {
-			const next = rows.map((row, i) =>
-				i === index
-					? {
-							...row,
-							destination,
-							toCustomerId:
-								location?.type === "customer" ? location.id : undefined,
-							toCarrierId:
-								location?.type === "carrier" ? location.id : undefined,
-							source: reused?.source,
-							...(row.km || !reused ? {} : { km: reused.km }),
-						}
-					: row,
+			const leg = rows[index];
+			if (!leg) return rows;
+			const changed = !sameLocation(leg.destination, destination);
+			const next = rows.slice();
+			next[index] = {
+				...leg,
+				destination,
+				toCustomerId: location?.type === "customer" ? location.id : undefined,
+				toCarrierId: location?.type === "carrier" ? location.id : undefined,
+			};
+			if (!changed && leg.km) return next;
+
+			// Khi đổi B, km cũ của B → C không được dùng ngược cho A → B mới.
+			const following = next[index + 1];
+			if (changed && following) {
+				next[index + 1] = { ...following, km: "", source: undefined };
+			}
+			const updated = withRecalculatedLeg(
+				distances,
+				next,
+				index,
+				origin,
+				allowLegacyRouteMatch,
 			);
-			return startsNextLeg
-				? withRecalculatedLeg(distances, next, index + 1, origin)
-				: next;
+			return changed && following
+				? withRecalculatedLeg(distances, updated, index + 1, origin)
+				: updated;
 		});
 	};
 	const changeOrigin = (value: string | null, id = employeeId) => {

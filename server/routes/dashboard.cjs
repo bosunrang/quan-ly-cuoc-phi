@@ -1,6 +1,6 @@
 'use strict';
 
-const { canSeeEveryone } = require('../permissions.cjs');
+const { canSeeEveryone, ownEmployeeScopeId } = require('../permissions.cjs');
 const { badRequest, isIsoDate, localIsoDate } = require('../http.cjs');
 
 const PAGE = 'dashboard';
@@ -44,10 +44,7 @@ function employeeFilter(db, user, query) {
   // Nhân viên xem số liệu của hồ sơ nhân viên liên kết với tài khoản, kể cả
   // phiếu Admin nhập hộ — cùng phạm vi với Danh sách phiếu và Báo cáo.
   if (!canSeeEveryone(user)) {
-    const employee = db
-      .prepare('SELECT id FROM employees WHERE user_id = ? AND is_active = 1')
-      .get(user.id);
-    return { employeeId: Number(employee?.id ?? -1), ownUserId: null };
+    return { employeeId: ownEmployeeScopeId(db, user), ownUserId: null };
   }
   if (!query.employeeId) return { employeeId: null, ownUserId: null };
   const employeeId = Number(query.employeeId);
