@@ -2,7 +2,7 @@
 .fuel-record-itinerary {
   border: var(--border-width) solid var(--line);
   border-radius: var(--radius);
-  background: var(--panel);
+  background: var(--table-row-bg);
   font-variant-numeric: tabular-nums;
 }
 .fuel-record-amounts {
@@ -70,12 +70,13 @@
   flex: none;
 }
 .fuel-record-itinerary {
-  padding: var(--space-4);
+  overflow: hidden;
 }
 .fuel-record-itinerary > header {
   align-items: center;
   flex-wrap: wrap;
-  padding-bottom: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--panel-head-bg);
   border-bottom: var(--border-width) solid var(--line);
 }
 .fuel-record-itinerary h4 {
@@ -94,11 +95,12 @@
   font-size: var(--type-heading-sm);
 }
 .fuel-record-itinerary p {
-  margin: var(--space-3) 0 0;
+  margin: 0;
+  padding: var(--space-4);
 }
 .fuel-record-route {
-  margin: var(--space-4) 0 0;
-  padding: 0;
+  margin: 0;
+  padding: var(--space-4);
   list-style: none;
 }
 .fuel-record-route li {
@@ -155,7 +157,8 @@
   align-items: baseline;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-icon);
-  background: var(--surface-subtle);
+  background: var(--table-row-bg);
+  border: var(--border-width) solid var(--table-row-divider);
 }
 .fuel-record-distance {
   color: var(--teal-dark);
@@ -181,7 +184,9 @@
   .fuel-record-amounts strong {
     font-size: var(--type-dialog-title);
   }
-  .fuel-record-itinerary,
+  .fuel-record-itinerary > header,
+  .fuel-record-itinerary p,
+  .fuel-record-route,
   .fuel-record-specs,
   .fuel-record-amounts {
     padding: var(--space-3);

@@ -61,7 +61,7 @@ select:hover:not(:disabled, :focus) {
     background: var(--panel);
     box-shadow: var(--shadow-popup);
   }
-  option {
+  option:where(:not([hidden])) {
     display: flex;
     align-items: center;
     min-height: var(--control-height-sm);

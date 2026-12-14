@@ -51,7 +51,6 @@
   height: var(--control-height);
   border: var(--border-width) solid var(--line-strong);
   border-radius: var(--radius-control);
-  background: var(--panel);
   color: var(--text-body);
 }
 .entry-toolbar select {

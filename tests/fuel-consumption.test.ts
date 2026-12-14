@@ -9,7 +9,16 @@ import { FuelPage } from "../src/features/fuel/FuelPage";
 import { ApiError } from "../src/shared/api/client";
 
 const data: FuelData = {
-	prices: [],
+	prices: [
+		{
+			id: 1,
+			effectiveDate: "2020-01-01",
+			fuelType: "Xăng E10",
+			region: "region1",
+			price: 20000,
+			source: "Petrolimex",
+		},
+	],
 	employees: [{ id: 1, name: "Nhân viên A" }],
 	currentEmployee: { id: 1, name: "Nhân viên A" },
 	locations: [
@@ -97,14 +106,29 @@ const firstKm = () =>
 	container.querySelector<HTMLInputElement>(
 		'.fuel-leg input[inputmode="decimal"]',
 	)?.value;
-const selectEmployee = async (id: string) => {
-	const select = container.querySelector<HTMLSelectElement>(
-		".fuel-period-fields select",
-	);
-	if (!select) throw new Error("Thiếu ô nhân viên");
+const getSelect = (selector: string) => {
+	const select = container.querySelector<HTMLSelectElement>(selector);
+	if (!select) throw new Error(`Thiếu ô ${selector}`);
+	return select;
+};
+const selectValue = async (selector: string, value: string) => {
+	const select = getSelect(selector);
 	await act(async () => {
-		select.value = id;
+		select.value = value;
 		select.dispatchEvent(new Event("change", { bubbles: true }));
+	});
+};
+const selectEmployee = (id: string) =>
+	selectValue(".fuel-period-fields select", id);
+const priceSelector = ".fuel-price-field select";
+const priceSelect = () => getSelect(priceSelector);
+const changeEndDate = async (date: string) => {
+	const selector = 'input[aria-label="Đến ngày"]';
+	await fill(selector, date);
+	await act(async () => {
+		container
+			.querySelector(selector)
+			?.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
 	});
 };
 const adminData: FuelData = {
@@ -128,7 +152,70 @@ const adminData: FuelData = {
 	],
 };
 
+it("mặc định lấy giá theo ngày, giữ lựa chọn xe công ty khi đổi ngày và phương tiện", async () => {
+	localStorage.setItem("fuel-period-to", "2026-10-26");
+	vi.mocked(fuelRepository.list).mockResolvedValue({
+		...data,
+		prices: [
+			{ ...data.prices[0], id: 2, effectiveDate: "2026-10-27", price: 18730 },
+			...data.prices,
+		],
+	});
+	await act(async () => root.render(createElement(FuelPage)));
+	expect(priceSelect().value).toBe("auto");
+	expect(
+		Array.from(priceSelect().options, (option) => option.textContent),
+	).toEqual(["Tự động: 20.000", "Xe công ty: 0"]);
+	await fill('input[aria-label="Điểm B"]', "Kho");
+	await fill('.fuel-leg input[inputmode="decimal"]', "40");
+	const fee = () =>
+		container.querySelector(".fuel-leg-fee strong")?.textContent;
+	expect(fee()).toBe("20.000");
+	await changeEndDate("27/10/2026");
+	expect(fee()).toBe("18.730");
+	await click("Ô tô: 7.5L / 100km");
+	expect(fee()).toBe("56.190");
+	await selectValue(priceSelector, "company");
+	await changeEndDate("26/10/2026");
+	await click("Xe máy: 1L / 40km");
+	expect(fee()).toBe("0");
+	await selectValue(priceSelector, "auto");
+	expect(fee()).toBe("20.000");
+});
+
+it("thiếu mốc giá thì chỉ lưu được xe công ty, vẫn tính phí khác và lượt sau trở về tự động", async () => {
+	vi.mocked(fuelRepository.list).mockResolvedValue({ ...data, prices: [] });
+	await act(async () => root.render(createElement(FuelPage)));
+	await fill('input[aria-label="Điểm B"]', "Kho");
+	await fill('.fuel-leg input[inputmode="decimal"]', "10");
+	await click("Lưu tính xăng");
+	expect(fuelRepository.saveRecord).not.toHaveBeenCalled();
+	expect(priceSelect().selectedOptions[0].textContent).toContain("Chưa có giá");
+	await selectValue(priceSelector, "company");
+	await click("Thêm chi phí khác");
+	await fill(".fuel-extra-cost label input", "Gửi xe");
+	await fill(".fuel-extra-cost-field input", "5000");
+	expect(
+		Array.from(
+			container.querySelectorAll(".fuel-footer-metric strong"),
+			(item) => item.textContent,
+		),
+	).toEqual(["10 km", "0", "5.000", "5.000"]);
+	await click("Lưu tính xăng");
+	expect(fuelRepository.saveRecord).toHaveBeenCalledWith(
+		expect.objectContaining({
+			fuelPrice: 0,
+			extraCosts: [{ name: "Gửi xe", amount: 5000, legIndex: 0 }],
+		}),
+	);
+	expect(priceSelect().value).toBe("auto");
+});
+
 it("hiển thị tiền từng chặng khớp tổng và không khôi phục lộ trình chưa lưu khi mở lại", async () => {
+	vi.mocked(fuelRepository.list).mockResolvedValue({
+		...data,
+		prices: [{ ...data.prices[0], price: 24910 }],
+	});
 	await act(async () => root.render(createElement(FuelPage)));
 	await fill('input[aria-label="Điểm A"]', "Kho tạm");
 	await fill('input[aria-label="Điểm B"]', "Bến xe");
@@ -136,7 +223,6 @@ it("hiển thị tiền từng chặng khớp tổng và không khôi phục l�
 	await click("Thêm điểm giao");
 	await fill('input[aria-label="Điểm C"]', "Kho tạm");
 	await fill('.fuel-leg:nth-child(2) input[inputmode="decimal"]', "38");
-	await fill(".fuel-price-field input", "24910");
 	await click("Thêm chi phí khác");
 	await fill(".fuel-extra-cost label input", "Gửi xe");
 	await fill(".fuel-extra-cost-field input", "5000");
@@ -208,7 +294,6 @@ it("chọn điểm B khác thì thay km, tiền xăng và điểm đến theo tu
 		],
 	});
 	await act(async () => root.render(createElement(FuelPage)));
-	await fill(".fuel-price-field input", "20000");
 	const destination = 'input[aria-label="Điểm B"]';
 	await fill(destination, "Nhà xe");
 	expect(firstKm()).toBe("8");
@@ -318,7 +403,6 @@ it("điểm A nhập tay chỉ áp dụng cho lần tính hiện tại, không �
 	expect(firstKm()).toBe("");
 	await fill('input[aria-label="Điểm A"]', "Kho chính");
 	await fill('.fuel-leg input[inputmode="decimal"]', "12");
-	await fill(".fuel-price-field input", "20000");
 	await click("Lưu tính xăng");
 	expect(fuelRepository.saveRecord).toHaveBeenCalledWith(
 		expect.objectContaining({
@@ -382,6 +466,27 @@ const historyData: FuelData = {
 		},
 	],
 };
+
+it.each([0, 24910])(
+	"sửa lịch sử giữ giá đã lưu %i, hủy sửa trở về tự động",
+	async (price) => {
+		vi.mocked(fuelRepository.list).mockResolvedValue({
+			...historyData,
+			records: [
+				{ ...historyData.records[0], fuelPrice: price, totalFee: price / 2 },
+			],
+		});
+		await act(async () => root.render(createElement(FuelPage)));
+		await click("Xem chi tiết");
+		await click("Sửa lần tính");
+		expect(priceSelect().value).toBe(price === 0 ? "company" : "saved");
+		expect(container.querySelector(".fuel-leg-fee strong")?.textContent).toBe(
+			price === 0 ? "0" : "12.455",
+		);
+		await click("Hủy sửa");
+		expect(priceSelect().value).toBe("auto");
+	},
+);
 
 it("xóa lần tính cuối trang 2 thì tự tải lại trang 1", async () => {
 	const first = historyData.records[0];
@@ -568,7 +673,7 @@ describe("định mức nhân viên tự nhập", () => {
 			consumptionLiters: 2,
 			consumptionBaseKm: 50,
 		});
-		expect(container.textContent).toContain("Xe máy · 2L / 50km");
+		expect(container.textContent).toContain("Xe máy: 2L / 50km");
 	});
 	it.each(["20000", "0"])(
 		"lưu đúng định mức riêng và giá xăng %s, không cập nhật cấu hình chung",
@@ -584,16 +689,16 @@ describe("định mức nhân viên tự nhập", () => {
 			);
 			await fill(".fuel-consumption-fields label:last-child input", "60");
 			await click("Lưu định mức");
-			expect(container.textContent).toContain("Xe máy · 1.5L / 60km");
+			expect(container.textContent).toContain("Xe máy: 1.5L / 60km");
 			expect(fuelRepository.saveConsumption).not.toHaveBeenCalled();
-			await click("Ô tô · 7.5L / 100km");
-			await click("Xe máy · 1.5L / 60km");
-			expect(container.textContent).toContain("Xe máy · 1.5L / 60km");
+			await click("Ô tô: 7.5L / 100km");
+			await click("Xe máy: 1.5L / 60km");
+			expect(container.textContent).toContain("Xe máy: 1.5L / 60km");
 			expect(pointA()?.value).toBe("12 Phố A");
 			expect(pointA()?.readOnly).toBe(false);
 			await fill('input[aria-label="Điểm B"]', "Đơn vị");
 			await fill('.fuel-leg input[inputmode="decimal"]', "20");
-			await fill(".fuel-price-field input", price);
+			if (price === "0") await selectValue(priceSelector, "company");
 			await click("Lưu tính xăng");
 			expect(fuelRepository.saveRecord).toHaveBeenCalledWith(
 				expect.objectContaining({
@@ -605,7 +710,7 @@ describe("định mức nhân viên tự nhập", () => {
 				}),
 			);
 			expect(pointA()?.value).toBe("12 Phố A");
-			expect(container.textContent).toContain("Xe máy · 1.5L / 60km");
+			expect(container.textContent).toContain("Xe máy: 1.5L / 60km");
 			expect(fuelRepository.saveConsumption).not.toHaveBeenCalled();
 		},
 	);

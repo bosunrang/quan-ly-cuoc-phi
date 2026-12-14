@@ -23,8 +23,6 @@
 .settings-data-head {
   min-height: var(--layout-settings-head-min);
   padding: var(--space-dense) var(--space-4);
-  background: var(--surface-section);
-  border-bottom: var(--border-width) solid var(--line);
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -111,7 +109,7 @@
   padding: var(--space-2);
   border: var(--border-width) solid var(--line);
   border-radius: var(--radius);
-  background: var(--surface-control);
+  background: var(--panel-subtle-bg);
 }
 .settings-logo-mark {
   width: var(--layout-settings-logo-size);

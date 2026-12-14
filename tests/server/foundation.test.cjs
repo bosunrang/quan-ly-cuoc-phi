@@ -1185,6 +1185,18 @@ describe('bảng cước theo nhà xe và khách hàng', () => {
     assert.equal(reimported.status, 200);
     assert.equal(reimported.data.carriersCreated, 0);
     assert.equal(reimported.data.ratesCreated, 0);
+    const excelCarrier = (
+      await call('GET', '/api/carriers', { token: adminToken })
+    ).data.items.find((row) => row.name === 'Nhà xe Excel');
+    const history = await call(
+      'GET',
+      `/api/carriers/${excelCarrier.id}/customers/${customer.data.id}/rates/history`,
+      { token: adminToken },
+    );
+    assert.equal(history.status, 200);
+    assert.equal(history.data.total, 1);
+    assert.equal(history.data.items[0].source, 'excel');
+    assert.equal(history.data.items[0].after.gateFee, 15000);
 
     const exported = await call('GET', '/api/carriers/excel-export', {
       token: adminToken,
@@ -1573,6 +1585,65 @@ describe('bảng cước theo nhà xe và khách hàng', () => {
       token: adminToken,
     });
     assert.equal(removed.status, 200);
+    const history = await call('GET', `${path}/history`, { token: adminToken });
+    assert.equal(history.status, 200);
+    assert.equal(history.data.total, 6);
+    const [deleted, edited, entryEdit, entryCreate] = history.data.items;
+    assert.equal(deleted.before.spec, 'Tất cả');
+    assert.equal(deleted.after, null);
+    assert.equal(edited.username, 'admin');
+    assert.ok(Date.parse(edited.at));
+    assert.equal(edited.before.transportFee, 50000);
+    assert.equal(edited.after.transportFee, 55000);
+    assert.equal(entryEdit.source, 'entry');
+    assert.equal(entryEdit.before.gateFee, 17000);
+    assert.equal(entryEdit.after.gateFee, 18000);
+    assert.equal(entryCreate.before, null);
+    assert.equal(entryCreate.after.spec, 'Thùng trung');
+    assert.equal((await call('GET', `${path}/history`, { token: staffAToken })).status, 403);
+    assert.equal((await call('GET', `${path}/history`)).status, 401);
+    assert.equal(
+      (await call('DELETE', `${path}/history/${edited.id}`, { token: adminToken })).status,
+      404,
+    );
+  });
+
+  test('lịch sử tách từng đơn vị, nhận diện giá cũ đã xóa, phân trang và bỏ qua lưu không đổi', async () => {
+    const { carrier, customer } = await configureStaffRate('Đơn vị lịch sử');
+    const path = `/api/carriers/${carrier.id}/customers/${customer.id}/rates`;
+    const post = (method, url, body) => call(method, url, { token: adminToken, body });
+    const base = (await post('GET', path)).data.items[0];
+    const after = { ...base, gateFee: 6000 };
+    // Dạng nhật ký cũ chưa có carrierId và customerId khi sửa.
+    app.db
+      .prepare(`INSERT INTO audit_log(at,username,action,entity,entity_id,detail)
+      VALUES (?, 'admin', 'carrier.rate.update', 'carrier_customer_rate', ?, ?)`)
+      .run(new Date().toISOString(), String(base.id), JSON.stringify({ before: base, after }));
+    await post('DELETE', `${path}/${base.id}`);
+    const other = (await post('POST', '/api/customers', { customerName: 'Đơn vị lịch sử khác' }))
+      .data;
+    const secondPath = `/api/carriers/${carrier.id}/customers/${other.id}/rates`;
+    assert.equal((await post('GET', `${secondPath}/history`)).status, 400);
+    await post('PATCH', `/api/carriers/${carrier.id}/customers`, { customerIds: [other.id] });
+    for (let index = 0; index < 11; index++) {
+      const row = await post('POST', secondPath, {
+        spec: `Kiện ${index}`,
+        transportFee: 0,
+        gateFee: index,
+      });
+      assert.equal(row.status, 200);
+      if (index === 0) await post('PATCH', `${secondPath}/${row.data.id}`, row.data);
+    }
+    const firstPage = (await post('GET', `${secondPath}/history`)).data;
+    assert.equal(firstPage.total, 11);
+    assert.equal(firstPage.items.length, 10);
+    assert.equal(firstPage.items[0].after.spec, 'Kiện 10');
+    const secondPage = (await post('GET', `${secondPath}/history?page=2`)).data;
+    assert.equal(secondPage.items.length, 1);
+    assert.equal(secondPage.items[0].after.transportFee, 0);
+    const original = (await post('GET', `${path}/history`)).data;
+    assert.equal(original.total, 3);
+    assert.equal(original.items[1].after.gateFee, 6000);
   });
 });
 

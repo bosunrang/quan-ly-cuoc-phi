@@ -64,6 +64,17 @@ const CONTRACT = {
   '--focus-border-soft': 'var(--color-teal-275)',
   '--line-hover': 'var(--color-teal-350)',
   '--focus-color': 'var(--teal)',
+  '--header-bg': 'var(--color-gray-10)',
+  '--panel-head-bg': 'var(--header-bg)',
+  '--table-title-bg': 'var(--color-white)',
+  '--table-head-bg': 'var(--color-gray-100)',
+  '--table-row-bg': 'var(--panel)',
+  '--filter-bg': 'var(--color-white)',
+  '--table-filter-bg': 'var(--filter-bg)',
+  '--table-search-bg': 'var(--filter-bg)',
+  '--footer-bg': 'var(--color-white)',
+  '--table-footer-bg': 'var(--footer-bg)',
+  '--pagination-footer-bg': 'var(--footer-bg)',
   '--table-row-hover': 'var(--surface-hover-subtle)',
   '--table-head-padding-y': '8px',
   '--table-cell-padding-y': 'var(--space-3)',
@@ -421,13 +432,18 @@ function auditStyles(files, { checkContract = false } = {}) {
       )
         report(node, 'feature không được ghi đè màu nhãn trạng thái');
       if (
-        node.parent.selectors?.some((item) => TABLE_CELL.test(item)) &&
         file.startsWith('src/features/') &&
-        /^(?:height|min-height|font-size|font-weight|letter-spacing|text-transform|line-height|padding(?:-.+)?)$/.test(
-          property,
+        node.parent.selectors?.some((item) => TABLE_CELL.test(item))
+      ) {
+        if (/^background(?:-color|-image)?$/.test(property))
+          report(node, 'nền ô bảng do data-pages.css quản lý');
+        if (
+          /^(?:height|min-height|font-size|font-weight|letter-spacing|text-transform|line-height|padding(?:-.+)?)$/.test(
+            property,
+          )
         )
-      )
-        report(node, 'nhịp bảng và chữ đầu bảng do data-pages.css quản lý');
+          report(node, 'nhịp bảng và chữ đầu bảng do data-pages.css quản lý');
+      }
     });
   }
   for (const { node, report } of localDefinitions)

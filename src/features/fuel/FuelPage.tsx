@@ -15,7 +15,6 @@ import {
 } from "../../domain/fuel/fuel.repository";
 import { refreshOnConflict } from "../../shared/api/refreshOnConflict";
 import { formatMoney, todayIso } from "../../shared/lib/format";
-import { parsePastedMoney } from "../../shared/lib/money";
 import { Alert } from "../../shared/ui/Alert";
 import { DateInput } from "../../shared/ui/DateInput/DateInput";
 import { LoadingState } from "../../shared/ui/Panel";
@@ -50,7 +49,7 @@ export function FuelPage() {
 		[periodTo, setPeriodTo] = useState(() =>
 			savedDateDraft(PERIOD_TO_DRAFT_KEY),
 		),
-		[fuelPrice, setFuelPrice] = useState(""),
+		[priceMode, setPriceMode] = useState<"auto" | "company" | "saved">("auto"),
 		[vehicleType, setVehicleType] = useState<VehicleType>(() =>
 			savedVehicleType(),
 		),
@@ -58,7 +57,7 @@ export function FuelPage() {
 		[baseKm, setBaseKm] = useState("40"),
 		[saving, setSaving] = useState(false);
 	const { data, error, setError, load, loadHistory, history, updateProfiles } =
-		useFuelData(periodTo, setFuelPrice);
+		useFuelData();
 	const route = useFuelRoute(data, editingRecord, setError);
 	const { employeeId, changeEmployee, origin, legs, resetRoute, restoreRoute } =
 		route;
@@ -89,22 +88,28 @@ export function FuelPage() {
 		setConsumption(String(profile.consumptionLiters));
 		setBaseKm(String(profile.consumptionBaseKm));
 	}, [consumptionProfiles, data, editingRecord, vehicleType]);
-	// `0` là giá hợp lệ khi dùng xe công ty; chỉ chuỗi rỗng mới là chưa nhập giá.
-	const hasFuelPrice = fuelPrice.trim() !== "";
-	const appliedPrice = Number(fuelPrice.replace(/\D/g, ""));
+	const autoPrice = storedFuelPrice(data?.prices ?? [], periodTo);
+	// Giữ giá đã chốt khi chỉ sửa lộ trình của lượt cũ.
+	const savedPrice =
+		priceMode === "saved" &&
+		editingRecord &&
+		editingRecord.fuelPrice !== autoPrice
+			? editingRecord.fuelPrice
+			: null;
+	const appliedPrice = priceMode === "company" ? 0 : (savedPrice ?? autoPrice);
 	const consumptionLiters = decimal(consumption);
 	const consumptionBaseKm = decimal(baseKm);
 	const fuelTotal = fuelCost(
 		totalKm,
 		consumptionLiters,
 		consumptionBaseKm,
-		appliedPrice,
+		appliedPrice ?? 0,
 	);
 	const fees = fuelLegCosts(
 		routeLegs,
 		consumptionLiters,
 		consumptionBaseKm,
-		appliedPrice,
+		appliedPrice ?? 0,
 		fuelTotal,
 	);
 	const total = fuelTotal + extraCostTotal;
@@ -122,8 +127,6 @@ export function FuelPage() {
 		setVehicleType(nextVehicleType);
 		setConsumption(String(profile.consumptionLiters));
 		setBaseKm(String(profile.consumptionBaseKm));
-		// Khi chọn Ô tô, áp dụng giá 0 theo quy tắc xe công ty.
-		if (nextVehicleType === "truck") setFuelPrice("0");
 	};
 	const setSavedPeriodFrom = (value: string) => {
 		setPeriodFrom(value);
@@ -132,12 +135,13 @@ export function FuelPage() {
 	const setSavedPeriodTo = (value: string) => {
 		setPeriodTo(value);
 		localStorage.setItem(PERIOD_TO_DRAFT_KEY, value);
-		setFuelPrice(storedFuelPrice(data?.prices ?? [], value));
+		if (value !== periodTo && priceMode === "saved") setPriceMode("auto");
 	};
 	const resetRecordForm = () => {
 		// Thoát chế độ sửa thì quay lại định mức hiện hành.
 		appliedProfileKey.current = "";
 		setEditingRecord(null);
+		setPriceMode("auto");
 		resetRoute();
 	};
 	const editRecord = (record: FuelRecord) => {
@@ -145,7 +149,7 @@ export function FuelPage() {
 		restoreRoute(record);
 		setSavedPeriodFrom(record.periodFrom);
 		setSavedPeriodTo(record.periodTo);
-		setFuelPrice(formatMoney(record.fuelPrice));
+		setPriceMode(record.fuelPrice === 0 ? "company" : "saved");
 		if (record.vehicleType) setVehicleType(record.vehicleType);
 		setConsumption(String(record.consumptionLiters));
 		setBaseKm(String(record.consumptionBaseKm));
@@ -169,7 +173,8 @@ export function FuelPage() {
 	};
 	const save = async () => {
 		if (!employeeId) throw new Error("Vui lòng chọn nhân viên.");
-		if (!hasFuelPrice) throw new Error("Vui lòng nhập giá xăng.");
+		if (appliedPrice === null)
+			throw new Error("Chưa có giá xăng cho ngày đã chọn.");
 		if (!origin.trim()) throw new Error("Vui lòng nhập điểm xuất phát.");
 		if (!totalKm) throw new Error("Vui lòng nhập quãng đường.");
 		if (incompleteRouteLeg)
@@ -253,23 +258,31 @@ export function FuelPage() {
 									</div>
 									<label className="fuel-price-field">
 										Giá xăng (đ/lít)
-										<input
-											value={fuelPrice}
-											inputMode="numeric"
-											placeholder="Nhập 0 nếu xe công ty"
-											onChange={(event) => {
-												const digits = event.target.value.replace(/\D/g, "");
-												setFuelPrice(digits ? formatMoney(Number(digits)) : "");
-											}}
-											onPaste={(event) => {
-												const pasted = parsePastedMoney(
-													event.clipboardData.getData("text"),
-												);
-												if (pasted === null) return;
-												event.preventDefault();
-												setFuelPrice(formatMoney(pasted));
-											}}
-										/>
+										<select
+											value={
+												priceMode === "saved" && savedPrice === null
+													? "auto"
+													: priceMode
+											}
+											onChange={(event) =>
+												setPriceMode(
+													event.target.value === "company" ? "company" : "auto",
+												)
+											}
+										>
+											{savedPrice !== null && (
+												<option value="saved" hidden disabled>
+													Đã lưu · {formatMoney(savedPrice)}
+												</option>
+											)}
+											<option value="auto">
+												Tự động:{" "}
+												{autoPrice === null
+													? "Chưa có giá"
+													: formatMoney(autoPrice)}
+											</option>
+											<option value="company">Xe công ty: 0</option>
+										</select>
 									</label>
 								</div>
 							</div>
@@ -277,20 +290,19 @@ export function FuelPage() {
 						<FuelRouteEditor
 							route={route}
 							locations={data.locations}
-							fees={fees}
+							fees={appliedPrice === null ? null : fees}
 						/>
 					</div>
 					<div className="fuel-calculator-footer">
-						<div className="fuel-footer-caption">
-							<strong>Kết quả dự kiến</strong>
-						</div>
 						<div className="fuel-footer-metric">
 							<span>Tổng quãng đường</span>
 							<strong>{totalKm.toLocaleString("vi-VN")} km</strong>
 						</div>
 						<div className="fuel-footer-metric is-total">
 							<span>{extraCostTotal ? "Tiền xăng" : "Tổng tiền xăng"}</span>
-							<strong>{formatMoney(fuelTotal)}</strong>
+							<strong>
+								{appliedPrice === null ? "—" : formatMoney(fuelTotal)}
+							</strong>
 						</div>
 						{extraCostTotal > 0 && (
 							<>
@@ -300,7 +312,9 @@ export function FuelPage() {
 								</div>
 								<div className="fuel-footer-metric is-total">
 									<span>Tổng chi phí</span>
-									<strong>{formatMoney(total)}</strong>
+									<strong>
+										{appliedPrice === null ? "—" : formatMoney(total)}
+									</strong>
 								</div>
 							</>
 						)}
@@ -318,7 +332,7 @@ export function FuelPage() {
 							type="button"
 							disabled={
 								saving ||
-								!hasFuelPrice ||
+								appliedPrice === null ||
 								!totalKm ||
 								Boolean(incompleteRouteLeg)
 							}
@@ -342,18 +356,12 @@ export function FuelPage() {
 			{priceEditor && (
 				<PriceDialog
 					defaultDate={periodTo}
-					defaultPrice={fuelPrice}
+					defaultPrice={autoPrice === null ? "" : formatMoney(autoPrice)}
 					prices={data.prices}
 					fuelTypes={[DEFAULT_FUEL_TYPE, E5_FUEL_TYPE]}
 					close={() => setPriceEditor(false)}
-					saved={async (savedPrice) => {
+					saved={async () => {
 						setPriceEditor(false);
-						if (
-							savedPrice.fuelType === DEFAULT_FUEL_TYPE &&
-							savedPrice.region === DEFAULT_REGION
-						) {
-							setFuelPrice(formatMoney(savedPrice.price));
-						}
 						await load();
 					}}
 				/>

@@ -123,12 +123,17 @@
 }
 .panel-header {
   min-height: var(--panel-heading-height);
+  background: var(--panel-head-bg);
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
   border-bottom: var(--border-width) solid var(--line);
   padding: var(--space-3) var(--space-4);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+}
+.panel-header:only-child {
+  background: transparent;
 }
 .panel-header h3 {
   margin: 0;

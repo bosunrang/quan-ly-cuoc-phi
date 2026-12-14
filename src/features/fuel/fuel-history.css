@@ -26,11 +26,11 @@
   padding: var(--space-3);
   border: var(--border-width) solid var(--line-soft);
   border-radius: var(--radius);
-  background: var(--panel);
+  background: var(--table-row-bg);
 }
 .fuel-history-list article:hover {
   border-color: var(--teal-border);
-  background: var(--surface-accent-faint);
+  background: var(--table-row-hover);
 }
 .fuel-history-list article.is-voided {
   background: var(--surface-subtle);

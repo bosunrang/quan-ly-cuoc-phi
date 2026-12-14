@@ -3,11 +3,38 @@
 Hai tệp trong `src/styles/foundation/` quản lý giá trị giao diện.
 `tokens.css` chứa màu, kiểu chữ và kích thước thành phần dùng chung.
 `layout-tokens.css` chứa các kích thước bố cục của ứng dụng.
-Các vai trò chữ, màu tương tác, thanh tiêu đề, bảng và dropdown theo app Hợp đồng.
+Các vai trò chữ, màu tương tác, thanh tiêu đề và dropdown theo app Hợp đồng.
+Nền trang theo QC Lab. Thân thẻ dùng nền trắng `--panel`.
+Đầu thẻ dùng màu nền của Cài đặt (`#FBFCFD`). Hàng tên cột dùng nền xám xanh (`#EDF2F4`).
 Bố cục di động giữ các điều chỉnh dành cho thao tác chạm của app Cước phí.
 
 ## Token và cascade
 
+- Đầu thẻ dùng `--panel-head-bg` tham chiếu đến `var(--header-bg)`.
+  Hàng tên cột dùng `--table-head-bg` tham chiếu đến `var(--color-gray-100)`,
+  kể cả trong hộp thoại và lịch sử cước. Giữ màu bộ lọc và chân bảng độc lập với tiêu đề.
+- Dải tên bảng ngay trên hàng tên cột dùng nền trắng `--table-title-bg`.
+  Quy tắc áp dụng tự động cho `header` hoặc `.panel-header` ngay trước
+  `.table-scroll`. Dùng `.table-title` để giữ nền trắng cả khi đang tải hoặc
+  chưa có dữ liệu, như “Bảng cước đã thiết lập”. Tiêu đề biểu mẫu độc lập
+  dùng `.form-title` với `--panel-head-bg` như “Thêm quy cách” và Cài đặt.
+  Cả hai dùng đường kẻ dưới `var(--border-width) solid var(--line)`.
+- Thanh lọc và khung tìm kiếm trên bảng luôn dùng nền trắng. Đặt
+  `--filter-bg` bằng `var(--color-white)`. Thanh lọc dùng `--table-filter-bg`
+  trong `shared/data-pages.css`, khung tìm kiếm dùng `--table-search-bg`
+  trong `shared/forms.css`. Cả hai tham chiếu trực tiếp đến `var(--filter-bg)`.
+  Khi thêm bảng mới, dùng lại `.catalog-toolbar` hoặc đưa thanh lọc vào
+  nhóm quy tắc chung và đánh dấu khung tìm kiếm bằng `data-focus-frame`.
+- Chân bảng luôn dùng nền trắng. Trong `tokens.css`, đặt `--footer-bg` bằng
+  `var(--color-white)`. Cả `--table-footer-bg` và `--pagination-footer-bg`
+  đều tham chiếu trực tiếp đến `var(--footer-bg)`. Dùng `--table-footer-bg`
+  cho dòng tổng, kết quả tính xăng và thanh thao tác dưới bảng, kể cả trong
+  hộp thoại. Dùng `--pagination-footer-bg` cho thanh phân trang.
+- Bảng chi tiết mở rộng và bảng xem trước khi nhập Excel cũng dùng
+  `.table-scroll` và `.data-table`. Nền ô do `shared/data-pages.css` quản lý.
+  Danh sách dạng bảng dùng `--table-row-bg` cho dòng thường, `--table-row-hover`
+  khi rê chuột và `--table-row-selected` khi chọn. Giữ dấu hiệu nhận biết trạng
+  thái riêng cho dòng đã hủy và mục bị vô hiệu hóa.
 - Màu nền tảng `--color-*` chỉ dùng để định nghĩa token vai trò trong
   `tokens.css`. Component dùng vai trò: `--panel`, `--text-body`, `--line`,
   `--status-*`, `--chart-*`, `--sidebar-*`… Không khai màu hex, hàm màu thô
@@ -84,7 +111,7 @@ thể tham chiếu các biến trong hai tệp đó.
 | Field | Nhãn cách ô nhập 6px, giữa các field 16px theo cả hai chiều |
 | Bảng | Mọi bảng có `.data-table` trong `.table-scroll`; header/hàng thường tối thiểu 40/44px, đệm 8×12/12×12px, đầu cột đậm 700 |
 | Bảng gọn | Thêm `.is-compact` cho xem trước Excel: 30/36px, đệm dọc 4px, giữ cùng typography |
-| Phân trang | `Pagination` dùng nền trắng `--pagination-footer-bg` cùng màu với hàng dữ liệu và viền trên 1px. Dòng tổng trong `tfoot` dùng nền nhạt `--table-footer-bg`. |
+| Chân bảng | Dòng tổng trong `tfoot` và thanh thao tác dưới bảng dùng nền trắng `--table-footer-bg`. Thanh phân trang dùng cùng màu qua `--pagination-footer-bg` và giữ viền trên 1px. |
 | Bảng có ô nhập | Thêm `.is-editable`: hàng tối thiểu 52px |
 | Số và tiền | Dùng `.table-number` cho tiêu đề và ô dữ liệu để căn phải, dùng chữ số có độ rộng bằng nhau và giữ số trên một dòng. |
 | Hiển thị tiền | Dùng `formatMoney` để phân cách hàng nghìn, không thêm `đ` sau số tiền. Đặt đơn vị tính trong nhãn như `Giá xăng (đ/lít)`. |
@@ -110,8 +137,9 @@ bộ xuất Excel có đơn vị và bố cục riêng, nằm ngoài hệ CSS gi
 ô `article` hoặc `button` trong `.import-summary`. Dùng viền trái liền 3px
 bo theo góc thẻ, ba cạnh còn lại 1px. Không vẽ thêm dải màu bằng `::before`.
 
-Giữ màu gốc của từng nhóm bằng ba biến cục bộ `--stat-accent` (viền trái),
-`--stat-frame` (ba cạnh còn lại) và `--stat-surface` (nền). Bộ lọc Excel
+Thẻ thống kê dùng nền trắng `--panel` như thẻ nội dung. Phân biệt các nhóm
+bằng `--stat-accent` (viền trái), `--stat-frame` (ba cạnh còn lại) và màu biểu tượng.
+Trong `.import-summary`, `--stat-surface` đặt nền biểu tượng. Bộ lọc Excel
 đang chọn đổi màu khung và giữ nguyên độ dày viền trái. Màn hình mới
 dùng cấu trúc trên và chỉ tùy chỉnh bố cục trong CSS của màn hình.
 Với thẻ một dòng ở Nhập chi phí và Cước chênh lệch, thêm

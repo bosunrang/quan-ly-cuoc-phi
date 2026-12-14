@@ -300,6 +300,15 @@
 .dialog-drawer .dialog-header {
   background: var(--bg);
 }
+/* Bảng xem trước, bảng cước và danh sách chi tiết, kể cả khi chưa có dòng. */
+.dialog:has(.data-table, .carrier-rate-list, .fuel-record-itinerary, .entry-misa-orders)
+.dialog-header {
+  background: var(--panel-head-bg);
+}
+.dialog:has(.data-table, .carrier-rate-list, .fuel-record-itinerary, .entry-misa-orders)
+  .dialog-footer {
+  background: var(--table-footer-bg);
+}
 .dialog-drawer .dialog-header > div {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -342,7 +351,7 @@
 [data-focus-frame]:not(.datebox) {
   padding: 0 var(--space-2);
   color: var(--text-faint);
-  background: var(--panel);
+  background: var(--table-search-bg);
   border: var(--border-width) solid var(--line-strong);
   border-radius: var(--radius-control);
   box-shadow: var(--shadow-control);

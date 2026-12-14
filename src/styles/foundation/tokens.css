@@ -5,9 +5,9 @@
   --color-white: #fff;
   --color-black: #000;
   --color-gray-10: #fbfcfd;
-  --color-gray-25: #f7f9fa;
+  --color-gray-25: #f5f8fa;
   --color-gray-50: #f2f5f7;
-  --color-gray-100: #eef2f4;
+  --color-gray-100: #edf2f4;
   --color-gray-150: #e8edef;
   --color-gray-200: #dde4e8;
   --color-gray-300: #c7d2d8;
@@ -55,7 +55,6 @@
   --color-blue-600: #365f7e;
   --color-blue-900: #08173a;
 
-  --color-amber-50: #fff8eb;
   --color-amber-100: #fbf0db;
   --color-amber-150: #fff0d5;
   --color-amber-200: #efdbb8;
@@ -74,8 +73,23 @@
   --color-purple-400: #9c7ac7;
 
   /* Token ngữ nghĩa — component chỉ sử dụng nhóm này. */
-  --bg: var(--color-gray-50);
+  /* Nền trang QC Lab (#f5f7f9) pha từ thang xám dùng chung. */
+  --bg: color-mix(in srgb, var(--color-gray-50) 80%, var(--color-white));
   --panel: var(--color-white);
+  /* Đầu thẻ theo Cài đặt, dải tên bảng trắng, hàng tên cột xám xanh. */
+  --header-bg: var(--color-gray-10);
+  --panel-head-bg: var(--header-bg);
+  --table-title-bg: var(--color-white);
+  --table-head-bg: var(--color-gray-100);
+  /* Thanh lọc và khung tìm kiếm độc lập với màu tiêu đề. */
+  --filter-bg: var(--color-white);
+  --table-filter-bg: var(--filter-bg);
+  --table-search-bg: var(--filter-bg);
+  /* Chân bảng, thanh thao tác và phân trang luôn có nền trắng. */
+  --footer-bg: var(--color-white);
+  --table-footer-bg: var(--footer-bg);
+  --pagination-footer-bg: var(--footer-bg);
+  --panel-subtle-bg: var(--color-gray-10);
   --on-accent: var(--color-white);
   --ink: var(--color-gray-900);
   --muted: var(--color-gray-600);
@@ -91,14 +105,11 @@
   --red-soft: var(--color-red-100);
   --surface-subtle: var(--color-gray-25);
   --surface-muted: var(--color-gray-100);
-  --table-head-bg: var(--color-gray-100);
   --table-head-text: var(--muted);
   --table-row-bg: var(--panel);
   --table-row-hover: var(--surface-hover-subtle);
   --table-row-selected: var(--teal-soft);
   --table-row-divider: var(--line-soft);
-  --pagination-footer-bg: var(--table-row-bg);
-  --table-footer-bg: var(--color-gray-25);
   --teal-border: var(--color-teal-250);
   --app-overlay: color-mix(in srgb, var(--ink) 48%, transparent);
   --shadow-elevated: 0 20px 54px color-mix(in srgb, var(--ink) 22%, transparent);
@@ -146,22 +157,18 @@
   --status-danger-text: var(--red);
   /* Thẻ số liệu: dùng chung cho các màn hình tổng quan. */
   --stat-neutral-accent: var(--color-blue-350);
-  --stat-neutral-bg: color-mix(in srgb, var(--stat-neutral-icon-bg) 50%, var(--panel));
   --stat-neutral-border: var(--color-gray-200);
   --stat-neutral-icon-bg: var(--color-gray-100);
   --stat-neutral-icon-text: var(--color-blue-550);
   --stat-success-accent: var(--color-teal-400);
-  --stat-success-bg: color-mix(in srgb, var(--stat-success-icon-bg) 50%, var(--panel));
   --stat-success-border: var(--color-teal-150);
   --stat-success-icon-bg: var(--color-teal-50);
   --stat-success-icon-text: var(--color-teal-475);
   --stat-info-accent: var(--color-blue-400);
-  --stat-info-bg: color-mix(in srgb, var(--stat-info-icon-bg) 50%, var(--panel));
   --stat-info-border: var(--color-blue-200);
   --stat-info-icon-bg: var(--color-blue-100);
   --stat-info-icon-text: var(--color-blue-500);
   --stat-warning-accent: var(--color-amber-500);
-  --stat-warning-bg: var(--color-amber-50);
   --stat-warning-border: var(--color-amber-200);
   --stat-warning-icon-bg: var(--color-amber-150);
   --stat-warning-icon-text: var(--color-amber-600);

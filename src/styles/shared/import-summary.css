@@ -36,6 +36,7 @@
 }
 .import-limit {
   margin: 0;
+  background: var(--table-footer-bg);
   color: var(--muted);
   font-size: var(--type-caption);
   text-align: right;

@@ -39,7 +39,7 @@
   overflow-wrap: anywhere;
   border: var(--border-width) solid var(--status-info-border);
   border-radius: var(--radius);
-  background: var(--status-info-bg);
+  background: var(--table-row-bg);
 }
 
 .entry-misa-orders header {
@@ -47,6 +47,8 @@
   align-items: center;
   justify-content: space-between;
   padding: var(--space-2) var(--space-control);
+  background: var(--panel-head-bg);
+  border-bottom: var(--border-width) solid var(--line);
   color: var(--status-info-text);
 }
 
@@ -70,7 +72,7 @@
   max-height: min(35dvh, var(--location-menu-height));
   overflow-y: auto;
   gap: var(--space-1);
-  padding: 0 var(--space-2) var(--space-2);
+  padding: var(--space-2);
 }
 
 .entry-misa-orders button {
@@ -81,7 +83,7 @@
   padding: var(--space-2);
   border: var(--border-width) solid var(--status-info-border);
   border-radius: var(--radius-icon);
-  background: var(--panel);
+  background: var(--table-row-bg);
   color: var(--text-body);
   font: inherit;
   text-align: left;
@@ -90,7 +92,7 @@
 
 .entry-misa-orders button:hover:not(:disabled) {
   border-color: var(--teal-border);
-  background: var(--surface-accent-faint);
+  background: var(--table-row-hover);
 }
 
 .entry-misa-orders button:disabled {
@@ -118,7 +120,7 @@
 
 .entry-misa-orders p {
   margin: 0;
-  padding: 0 var(--space-control) var(--space-control);
+  padding: var(--space-control);
   color: var(--status-info-text);
 }
 

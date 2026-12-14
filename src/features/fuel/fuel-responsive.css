@@ -96,9 +96,6 @@
   .fuel-delete-leg {
     justify-self: end;
   }
-  .fuel-calculator-footer {
-    justify-content: flex-start;
-  }
 }
 /* Khi lịch sử nằm cạnh trình tính xăng, cột này có thể hẹp ngay trên màn hình lớn. */
 @container (max-width: 510px) {
@@ -151,10 +148,11 @@
     gap: var(--space-2);
   }
   .fuel-calculator-footer {
+    justify-content: flex-start;
     gap: var(--space-3);
     padding: var(--space-dense);
   }
-  .fuel-calculator-footer > div + div {
+  .fuel-footer-metric {
     padding-left: 0;
     border-left: 0;
   }
@@ -269,9 +267,6 @@
     justify-content: flex-start;
     gap: var(--space-3);
     padding: var(--space-dense);
-  }
-  .fuel-footer-caption {
-    width: 100%;
   }
   .fuel-footer-metric {
     padding-left: 0;

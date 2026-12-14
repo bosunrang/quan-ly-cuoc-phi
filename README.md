@@ -42,6 +42,13 @@ Giao diện chạy ở `http://localhost:5173` và tự chuyển tiếp `/api` s
 cổng 3100. Lần chạy đầu tiên, đăng nhập bằng `admin` / `admin`; ứng dụng sẽ bắt
 buộc đặt mật khẩu mới trước khi cho phép thao tác dữ liệu.
 
+Nếu bản desktop ở cổng 3100 chưa hỗ trợ lịch sử cước, máy chính có thể đặt
+`LOCAL_CARRIER_DB` trong tệp `.env` thành đường dẫn tuyệt đối tới đúng tệp SQLite
+mà bản desktop đang dùng. Khi đó Vite chỉ nghe trên `127.0.0.1`. API bảng cước,
+lịch sử và nhập Excel nhà xe đọc và ghi trực tiếp vào tệp này bằng quyền của
+phiên đăng nhập hiện tại. Các API khác vẫn chuyển tới cổng 3100. Xóa biến này
+khi đổi công ty hoặc sau khi cập nhật bản desktop.
+
 Khi lập phiếu, số lượng mặc định là 1. **Thành tiền cước = đơn giá vận chuyển ×
 số lượng**; phí vào cổng và phí khác được cộng một lần theo phiếu. Chênh lệch
 đối chiếu thành tiền thực tế với **đơn giá chuẩn đã chốt × số lượng**. Ví dụ,
@@ -53,6 +60,16 @@ chuẩn không cần lý do. Báo cáo chênh lệch trên màn hình hiển th�
 ở trên. File Excel sắp ngày tăng dần và đánh số thứ tự theo ngày. Các phiếu
 cùng ngày được nhóm theo nhân viên, sau đó theo nhà xe. Mỗi phiếu giữ một
 dòng riêng cho khách hàng, quy cách, tiền cước và ghi chú.
+
+Trong **Nhà xe → Bảng cước đơn vị**, thẻ **Lịch sử thay đổi cước** chỉ hiển thị
+thay đổi của nhà xe và khách hàng đang chọn. Mỗi dòng cho biết tổng chuẩn,
+mức chênh lệch khi sửa, người thực hiện và thời điểm. Mở dòng để xem nguồn
+cập nhật và các trường đã thay đổi. Khi thêm hoặc xóa, dòng chi tiết hiển thị
+các khoản cước của quy cách đó. Lịch sử
+chỉ đọc, gồm thao tác trực tiếp, lưu giá từ phiếu gửi hàng và nhập mới từ Excel.
+Những lần nhập Excel cũ chỉ có số lượng tổng hợp nên không có chi tiết từng dòng.
+Khi khôi phục dữ liệu, lịch sử hiển thị từ lần khôi phục gần nhất để tránh ghép
+nhầm mã nhà xe hoặc khách hàng giữa hai bộ dữ liệu.
 
 Hai nút **Gửi nhà xe** và **Giao trực tiếp** mở biểu mẫu tương ứng. Giao trực
 tiếp không cần nhà xe hoặc bảng giá: nhập đơn vị nhận hàng và sản phẩm;
@@ -80,9 +97,10 @@ chính xác, đầu tên và phần tên có chứa từ khóa trước kết qu
 Hỗ trợ gõ tiếng Việt không dấu và tìm theo điểm giao của nhà xe.
 
 Nhân viên được sửa định mức lít/km bằng nút bút chì ở **Xe máy** hoặc **Ô tô**
-và nhập giá xăng cho lượt tính của mình (giá 0 vẫn hợp lệ cho xe công ty).
-Định mức và giá đã nhập được lưu trên từng lượt tính; mức chung của Admin chỉ
-là gợi ý ban đầu. Thay đổi của nhân viên không ghi đè cấu hình chung.
+và chọn giá xăng cho từng lượt. **Tự động** là mặc định, dùng giá E10 vùng 1
+có hiệu lực vào **Đến ngày**. Chọn **Xe công ty: 0** để chỉ tính các chi phí
+khác. Khi sửa một lượt cũ, ứng dụng giữ giá đã lưu cho đến khi đổi lựa chọn
+giá hoặc đổi ngày kết thúc. Thay đổi của nhân viên không ghi đè cấu hình chung.
 
 Muốn chạy như bản thật (một cổng duy nhất):
 
@@ -147,12 +165,12 @@ Mã nguồn và các bộ cài được phát hành tại
 Trước khi phát hành, kiểm tra phiên bản trong `package.json` và
 `package-lock.json`, chạy `npm run check` và commit các thay đổi. Đẩy
 nhánh `main` trước, sau đó chỉ đẩy tag của phiên bản cần phát hành.
-Với phiên bản 4.0.9, chạy lần lượt các lệnh sau.
+Với phiên bản 4.1.0, chạy lần lượt các lệnh sau.
 
 ```bash
 git push origin main
-git tag -a v4.0.9 -m "v4.0.9"
-git push origin refs/tags/v4.0.9
+git tag -a v4.1.0 -m "v4.1.0"
+git push origin refs/tags/v4.1.0
 ```
 
 GitHub Actions sẽ kiểm tra lại mã nguồn, đóng gói Windows và tạo GitHub

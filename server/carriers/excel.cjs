@@ -119,7 +119,7 @@ function registerExcelRoutes(router, page) {
             carrierIds.set(rate.carrierKey, carrierId);
           }
           assign.run(carrierId, rate.customerId, at);
-          upsertRate.run(
+          const inserted = upsertRate.run(
             carrierId,
             rate.customerId,
             rate.spec,
@@ -131,6 +131,21 @@ function registerExcelRoutes(router, page) {
             at,
             at,
           );
+          if (inserted.changes) {
+            const { spec, isDefault, transportFee, gateFee, note } = rate;
+            writeAudit(
+              c.db,
+              c.user,
+              'carrier.rate.create_from_excel',
+              'carrier_customer_rate',
+              inserted.lastInsertRowid,
+              {
+                carrierId,
+                customerId: rate.customerId,
+                rate: { spec, isDefault, transportFee, gateFee, note, createdAt: at },
+              },
+            );
+          }
           refreshedCustomers.add(rate.customerId);
         }
         for (const customerId of refreshedCustomers) refreshCustomerCarrier(c.db, customerId, at);

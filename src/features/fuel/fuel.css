@@ -19,7 +19,7 @@
   gap: var(--space-4);
   padding: var(--space-3) var(--space-4);
   border-bottom: var(--border-width) solid var(--line-soft);
-  background: linear-gradient(110deg, var(--panel), var(--surface-subtle));
+  background: var(--panel-head-bg);
 }
 .fuel-calculator-tools {
   display: flex;
@@ -128,6 +128,10 @@
 .fuel-period-fields select {
   width: 100%;
 }
+.fuel-price-field {
+  justify-self: start;
+  min-width: var(--layout-fuel-price-min);
+}
 .fuel-period-fields .manage-date {
   height: var(--control-height);
 }
@@ -136,9 +140,6 @@
 }
 .fuel-period-fields .manage-date .datepick {
   min-height: 100%;
-}
-.fuel-price-field input {
-  text-align: center;
 }
 .fuel-section-icon {
   display: grid;

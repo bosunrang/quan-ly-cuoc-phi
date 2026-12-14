@@ -149,6 +149,20 @@ test('JSX chấp nhận token và hình học dựa trên dữ liệu', () => {
   );
 });
 
+test('giữ màu nền ô tiêu đề, dữ liệu và dòng tổng trong CSS dùng chung', () => {
+  for (const rule of [
+    '.orders thead th { background: transparent }',
+    '.orders tbody td.amount { background-color: inherit }',
+    '.orders tfoot td { background-image: none }',
+  ]) {
+    assert.ok(
+      cssErrors(rule).some((error) => error.includes('nền ô bảng')),
+      rule,
+    );
+  }
+  assert.deepEqual(cssErrors('.orders td .badge { background: transparent }'), []);
+});
+
 test('bảng JSX yêu cầu data-table và scope của đầu cột', () => {
   assert.ok(auditUi('src/Example.tsx', '<table className="old-data-table" />').length);
   assert.ok(cssErrors('.report th.table-number { padding: 0 }').length);

@@ -1,4 +1,3 @@
-import { formatMoney } from "../../shared/lib/format";
 import type { FuelData, FuelPrice } from "./fuel.repository";
 
 type ExtraCost = { id: string; name: string; amount: number };
@@ -114,5 +113,5 @@ export function storedFuelPrice(prices: FuelPrice[], date: string) {
 			item.region === DEFAULT_REGION &&
 			item.effectiveDate <= date,
 	);
-	return stored ? formatMoney(stored.price) : "";
+	return stored?.price ?? null;
 }

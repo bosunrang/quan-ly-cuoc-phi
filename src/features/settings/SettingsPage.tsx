@@ -83,7 +83,7 @@ export function SettingsPage({
 						);
 					}}
 				>
-					<div className="settings-form-head">
+					<div className="settings-form-head form-title">
 						<h2>Thông tin doanh nghiệp</h2>
 					</div>
 					<div className="settings-form-body">
@@ -124,7 +124,7 @@ export function SettingsPage({
 						);
 					}}
 				>
-					<div className="settings-form-head">
+					<div className="settings-form-head form-title">
 						<h2>Logo &amp; tên phần mềm</h2>
 					</div>
 					<div className="settings-brand-body">
@@ -214,10 +214,7 @@ export function SettingsPage({
 								</button>
 								<span>{fileName}</span>
 							</div>
-							<p>
-								Nên dùng ảnh vuông PNG/JPG, dung lượng nhỏ. Logo được lưu trên
-								máy chính và dùng chung cho mọi máy.
-							</p>
+							<p>Nên dùng ảnh vuông PNG/JPG, dung lượng nhỏ.</p>
 						</div>
 					</div>
 				</form>

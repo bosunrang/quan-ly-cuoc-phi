@@ -85,13 +85,38 @@ describe("hệ thống giao diện dùng chung", () => {
 		expect(resolveToken("table-row-hover")).toBe("#fbfcfd");
 	});
 
-	it("phân trang cùng nền với bảng, dòng tổng giữ nền nhạt riêng", () => {
-		expect(resolveToken("pagination-footer-bg")).toBe(
-			resolveToken("table-row-bg"),
+	it("phân biệt tiêu đề biểu mẫu, dải tên bảng và hàng tên cột", () => {
+		expect(resolveToken("panel")).toBe("#fff");
+		expect(resolveToken("panel-subtle-bg")).toBe("#fbfcfd");
+		const header = resolveToken("header-bg");
+		expect(header).toBe("#fbfcfd");
+		expect(resolveToken("panel-head-bg")).toBe(header);
+		expect(resolveToken("table-title-bg")).toBe("#fff");
+		expect(resolveToken("table-head-bg")).toBe("#edf2f4");
+		const pages = readFileSync(
+			resolve("src/styles/shared/data-pages.css"),
+			"utf8",
 		);
-		expect(resolveToken("table-footer-bg")).toBe(
-			resolveToken("surface-subtle"),
+		expect(pages).toMatch(
+			/\.form-title\s*\{[^}]*background:\s*var\(--panel-head-bg\)/,
 		);
+		expect(pages).toMatch(
+			/\.table-title,[^{]*:has\(\+ \.table-scroll\)\s*\{[^}]*background:\s*var\(--table-title-bg\)/,
+		);
+	});
+
+	it("dùng chung nền trắng cho thanh lọc và khung tìm kiếm trên bảng", () => {
+		const filter = resolveToken("filter-bg");
+		expect(filter).toBe("#fff");
+		expect(resolveToken("table-filter-bg")).toBe(filter);
+		expect(resolveToken("table-search-bg")).toBe(filter);
+	});
+
+	it("dùng chung nền trắng cho chân bảng và thanh phân trang", () => {
+		const footer = resolveToken("footer-bg");
+		expect(footer).toBe("#fff");
+		expect(resolveToken("table-footer-bg")).toBe(footer);
+		expect(resolveToken("pagination-footer-bg")).toBe(footer);
 		expect(components).toMatch(
 			/\.pagination-footer\s*\{[^}]*background:\s*var\(--pagination-footer-bg\)/,
 		);

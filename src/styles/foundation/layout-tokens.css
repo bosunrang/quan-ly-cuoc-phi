@@ -138,7 +138,8 @@
   --layout-fuel-footer-min: 76px;
   --layout-fuel-footer-action: 142px;
   --layout-fuel-footer-metric: 132px;
-  --layout-fuel-period-columns: minmax(190px, 1.6fr) repeat(3, minmax(116px, 1fr));
+  --layout-fuel-price-min: 164px;
+  --layout-fuel-period-columns: minmax(190px, 1.6fr) repeat(2, minmax(116px, 1fr)) auto;
 
   /* Dữ liệu và xem trước MISA */
   --layout-misa-table-min: 1040px;

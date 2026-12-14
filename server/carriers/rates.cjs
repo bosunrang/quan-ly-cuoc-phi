@@ -4,6 +4,7 @@ const { transaction } = require('../db.cjs');
 const { writeAudit } = require('../audit.cjs');
 const { badRequest, notFound } = require('../http.cjs');
 const { load, readRateInput } = require('./validation.cjs');
+const { listRateHistory } = require('./rate-history.cjs');
 
 function ensureAssignment(db, carrierId, customerId) {
   const row = db
@@ -30,6 +31,14 @@ function isUniqueConstraint(error) {
 }
 
 function registerRateRoutes(router, page) {
+  router.get('/api/carriers/:id/customers/:customerId/rates/history', async (c) => {
+    c.requirePage(page);
+    const carrier = load(c.db, Number(c.params.id));
+    const customerId = Number(c.params.customerId);
+    ensureAssignment(c.db, carrier.id, customerId);
+    return listRateHistory(c.db, carrier.id, customerId, Number(c.query.page));
+  });
+
   router.get('/api/carriers/:id/customers/:customerId/rates', async (c) => {
     c.requirePage(page);
     const carrier = load(c.db, Number(c.params.id));
@@ -122,6 +131,8 @@ function registerRateRoutes(router, page) {
           .prepare('SELECT * FROM carrier_customer_rates WHERE id = ?')
           .get(before.id);
         writeAudit(c.db, c.user, 'carrier.rate.update', 'carrier_customer_rate', before.id, {
+          carrierId: carrier.id,
+          customerId,
           before: toRateApi(before),
           after: toRateApi(after),
         });
@@ -146,13 +157,15 @@ function registerRateRoutes(router, page) {
       )
       .get(Number(c.params.rateId), carrier.id, customerId);
     if (!before) throw notFound('Không tìm thấy mức cước.');
-    c.db.prepare('DELETE FROM carrier_customer_rates WHERE id = ?').run(before.id);
-    writeAudit(c.db, c.user, 'carrier.rate.delete', 'carrier_customer_rate', before.id, {
-      carrierId: carrier.id,
-      customerId,
-      rate: toRateApi(before),
+    return transaction(c.db, () => {
+      c.db.prepare('DELETE FROM carrier_customer_rates WHERE id = ?').run(before.id);
+      writeAudit(c.db, c.user, 'carrier.rate.delete', 'carrier_customer_rate', before.id, {
+        carrierId: carrier.id,
+        customerId,
+        rate: toRateApi(before),
+      });
+      return { ok: true };
     });
-    return { ok: true };
   });
 }
 

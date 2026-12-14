@@ -50,6 +50,15 @@ export interface CarrierCustomerRateInput {
 	note: string;
 }
 
+export interface CarrierRateChange {
+	id: number;
+	at: string;
+	username: string;
+	source: "rates" | "entry" | "excel";
+	before: CarrierCustomerRateInput | null;
+	after: CarrierCustomerRateInput | null;
+}
+
 export interface CarrierExcelCarrierInput extends CarrierInput {
 	rowNumber: number;
 }

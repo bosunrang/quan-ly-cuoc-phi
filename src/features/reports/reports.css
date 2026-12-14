@@ -37,7 +37,7 @@
   margin-top: auto;
   padding: var(--space-3) var(--space-4);
   border-top: var(--border-width) solid var(--line);
-  background: var(--surface-subtle);
+  background: var(--table-footer-bg);
 }
 .report-card-footer > span {
   display: flex;

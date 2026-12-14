@@ -4,7 +4,10 @@
   border: var(--border-width) solid var(--stat-frame, var(--line));
   border-left: var(--border-stat-width) solid var(--stat-accent, var(--stat-neutral-accent));
   border-radius: var(--radius);
-  background: linear-gradient(135deg, var(--panel), var(--stat-surface, var(--surface-subtle)));
+  background: var(--panel);
+}
+.import-summary > button {
+  background: var(--table-filter-bg);
 }
 
 .stat-overview {
@@ -32,22 +35,18 @@
 .stat-overview > article:nth-child(1) {
   --stat-accent: var(--stat-neutral-accent);
   --stat-frame: var(--stat-neutral-border);
-  --stat-surface: var(--stat-neutral-bg);
 }
 .stat-overview > article:nth-child(2) {
   --stat-accent: var(--stat-success-accent);
   --stat-frame: var(--stat-success-border);
-  --stat-surface: var(--stat-success-bg);
 }
 .stat-overview > article:nth-child(3) {
   --stat-accent: var(--stat-info-accent);
   --stat-frame: var(--stat-info-border);
-  --stat-surface: var(--stat-info-bg);
 }
 .stat-overview > article:nth-child(4) {
   --stat-accent: var(--stat-warning-accent);
   --stat-frame: var(--stat-warning-border);
-  --stat-surface: var(--stat-warning-bg);
 }
 .stat-overview article:hover {
   transform: translateY(var(--button-hover-lift));

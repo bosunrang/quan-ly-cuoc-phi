@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { storedFuelPrice } from "../../domain/fuel/fuel.draft";
 import {
 	type FuelData,
 	fuelRepository,
@@ -7,16 +6,11 @@ import {
 import { usePageCount } from "../../shared/lib/usePageCount";
 
 const HISTORY_PAGE_SIZE = 10;
-export function useFuelData(
-	periodTo: string,
-	setFuelPrice: (value: string) => void,
-) {
+export function useFuelData() {
 	const [data, setData] = useState<FuelData | null>(null),
 		[error, setError] = useState<string | null>(null),
 		[historyEmployeeId, setHistoryEmployeeId] = useState(""),
 		[historyPage, setHistoryPage] = useState(1);
-	const initialPeriodTo = useRef(periodTo);
-	const hasLoadedInitialPrice = useRef(false);
 	// Danh mục (địa điểm, giá, quãng đường) khá nặng và hiếm khi đổi: chỉ tải
 	// khi mở trang hoặc sau thao tác làm đổi danh mục. Chuyển trang/lọc lịch sử
 	// chỉ tải lại phần lịch sử.
@@ -37,10 +31,6 @@ export function useFuelData(
 		recordsRequest.current = requestId;
 		try {
 			const next = await fuelRepository.list(historyParamsRef.current);
-			if (!hasLoadedInitialPrice.current) {
-				setFuelPrice(storedFuelPrice(next.prices, initialPeriodTo.current));
-				hasLoadedInitialPrice.current = true;
-			}
 			setData((current) =>
 				recordsRequest.current === requestId || !current
 					? next
@@ -56,7 +46,7 @@ export function useFuelData(
 				cause instanceof Error ? cause.message : "Không tải được dữ liệu.",
 			);
 		}
-	}, [setFuelPrice]);
+	}, []);
 	const loadHistory = useCallback(async () => {
 		const requestId = recordsRequest.current + 1;
 		recordsRequest.current = requestId;

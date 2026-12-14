@@ -2,6 +2,17 @@
   overflow: hidden;
 }
 
+/* Giữ dải tên bảng trắng cả lúc đang tải hoặc bảng trống. */
+.form-title {
+  background: var(--panel-head-bg);
+  border-bottom: var(--border-width) solid var(--line);
+}
+.table-title,
+:is(.panel-header, header):has(+ .table-scroll) {
+  background: var(--table-title-bg);
+  border-bottom: var(--border-width) solid var(--line);
+}
+
 /* Mọi bảng giao diện dùng data-table. Chiều cao ô là mức tối thiểu,
    cho phép nội dung dài và cỡ chữ do người dùng chọn làm hàng giãn ra. */
 .table-scroll {
@@ -143,6 +154,18 @@
 /* Khung bảng dùng chung cho các trang danh mục, Nhập chi phí và Cước chênh lệch. */
 .catalog-panel {
   overflow: hidden;
+}
+.catalog-toolbar,
+.entry-toolbar,
+.entry-mobile-table-toggle,
+.carrier-toolbar,
+.user-toolbar,
+.dashboard-filters,
+.report-form,
+.report-variance-filters,
+.fuel-history-filter,
+.import-summary:has(> button) {
+  background: var(--table-filter-bg);
 }
 .catalog-toolbar {
   min-height: var(--filter-toolbar-height);

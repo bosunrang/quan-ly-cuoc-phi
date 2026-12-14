@@ -44,7 +44,7 @@ export function FuelVehicleHeader({
 								>
 									<Icon size={17} />
 									<span>
-										{label} · {vehicleProfileLabel(type)}
+										{label}: {vehicleProfileLabel(type)}
 									</span>
 								</button>
 								<button

@@ -15,7 +15,7 @@ import type { useFuelRoute } from "./useFuelRoute";
 interface Props {
 	route: ReturnType<typeof useFuelRoute>;
 	locations: FuelData["locations"];
-	fees: number[];
+	fees: number[] | null;
 }
 export function FuelRouteEditor({ route, locations, fees }: Props) {
 	const {
@@ -101,7 +101,7 @@ export function FuelRouteEditor({ route, locations, fees }: Props) {
 						<div className="fuel-leg-fee-field">
 							<span>Tiền xăng</span>
 							<div className="fuel-leg-fee">
-								<strong>{formatMoney(fees[index])}</strong>
+								<strong>{fees ? formatMoney(fees[index]) : "—"}</strong>
 							</div>
 						</div>
 						{legs.length > 1 && (

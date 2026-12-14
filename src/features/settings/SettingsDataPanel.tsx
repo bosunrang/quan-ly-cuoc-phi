@@ -68,7 +68,7 @@ export function SettingsDataPanel({ schemaVersion, showNotice }: Props) {
 	return (
 		<>
 			<section className="panel settings-data-panel">
-				<div className="settings-data-head">
+				<div className="settings-data-head form-title">
 					<DatabaseBackup size={18} />
 					<h2>Quản trị dữ liệu</h2>
 					<div className="settings-database-status">

@@ -5,7 +5,7 @@
   padding: var(--space-panel);
   border: 0;
   border-radius: 0;
-  background: linear-gradient(135deg, var(--surface-subtle), var(--panel));
+  background: var(--panel);
 }
 .fuel-leg {
   position: relative;
@@ -27,7 +27,7 @@
   padding-inline: var(--space-label);
 }
 .fuel-leg input[readonly] {
-  background: var(--surface-subtle);
+  background: var(--panel);
   color: var(--muted);
 }
 .fuel-location-picker {
@@ -66,7 +66,7 @@
   padding: var(--space-control);
   border: var(--border-width) dashed var(--line);
   border-radius: var(--radius);
-  background: var(--surface-subtle);
+  background: var(--panel);
 }
 .fuel-extra-cost {
   display: grid;
@@ -113,7 +113,7 @@
   padding: 0 var(--space-label);
   border: var(--border-width) solid var(--status-success-border);
   border-radius: var(--radius-control);
-  background: var(--status-success-bg);
+  background: var(--panel);
   color: var(--status-success-text);
   box-shadow: none;
 }
@@ -136,32 +136,24 @@
   flex-wrap: wrap;
   min-height: var(--layout-fuel-footer-min);
   align-items: center;
+  justify-content: flex-end;
   gap: var(--space-4);
   padding: var(--space-dense) var(--space-panel);
   border-top: var(--border-width) solid var(--line-soft);
-  background: linear-gradient(100deg, var(--surface-subtle), var(--teal-soft));
+  background: var(--table-footer-bg);
 }
-.fuel-footer-caption,
 .fuel-footer-metric {
   display: grid;
   align-content: center;
   gap: var(--space-half);
   color: var(--muted);
   font-size: var(--type-caption);
-}
-.fuel-footer-caption {
-  min-width: var(--layout-fuel-footer-action);
-  margin-right: auto;
-}
-.fuel-footer-caption strong {
-  color: var(--ink);
-  font-size: var(--type-meta);
-}
-.fuel-footer-metric {
   min-width: var(--layout-fuel-footer-metric);
   padding-left: var(--space-4);
-  border-left: var(--border-width) solid var(--line);
   text-align: center;
+}
+:where(.fuel-footer-metric) + .fuel-footer-metric {
+  border-left: var(--border-width) solid var(--line);
 }
 .fuel-footer-metric strong {
   color: var(--ink);

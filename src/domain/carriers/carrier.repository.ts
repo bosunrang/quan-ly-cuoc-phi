@@ -10,6 +10,7 @@ import type {
 	CarrierExcelRateInput,
 	CarrierInput,
 	CarrierListResult,
+	CarrierRateChange,
 } from "./carrier.model";
 
 export const carrierRepository = {
@@ -31,6 +32,21 @@ export const carrierRepository = {
 		customerId: number,
 	): Promise<{ items: CarrierCustomerRate[] }> =>
 		api("GET", `/api/carriers/${carrierId}/customers/${customerId}/rates`),
+	rateHistory: (
+		carrierId: number,
+		customerId: number,
+		page: number,
+	): Promise<{
+		items: CarrierRateChange[];
+		total: number;
+		page: number;
+		pageCount: number;
+		pageSize: number;
+	}> =>
+		api(
+			"GET",
+			`/api/carriers/${carrierId}/customers/${customerId}/rates/history?page=${page}`,
+		),
 	createCustomerRate: (
 		carrierId: number,
 		customerId: number,
