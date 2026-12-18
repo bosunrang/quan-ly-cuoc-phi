@@ -1,15 +1,27 @@
 .fuel-history-content {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   min-height: 0;
 }
 .fuel-history-filter {
-  width: var(--layout-filter-employee-compact);
-  min-width: 0;
-  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-control);
+  padding: var(--space-4) var(--space-3);
+  border-bottom: var(--border-width) solid var(--line-soft);
 }
-.fuel-history-filter select {
-  width: 100%;
+.fuel-history-filter > .field {
+  flex: 1 1 var(--layout-filter-search-min);
+}
+.fuel-history-dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-control);
+  flex: 1.25 1 calc(2 * var(--layout-filter-date-min) + var(--space-control));
+  min-width: 0;
+}
+.fuel-history-dates .datebox input.date-text {
+  padding-inline: var(--space-1);
 }
 .fuel-history-list {
   display: grid;

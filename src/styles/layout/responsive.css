@@ -60,6 +60,7 @@
     padding: var(--space-3);
   }
   .topbar-actions {
+    flex-shrink: 0;
     gap: var(--space-1);
   }
   .profile-menu {

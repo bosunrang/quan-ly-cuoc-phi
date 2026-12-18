@@ -1,0 +1,49 @@
+/* Các cột địa chỉ nhận toàn bộ chiều rộng còn lại của bảng. */
+.crm-table {
+  table-layout: fixed;
+  min-width: var(--layout-misa-table-min);
+}
+.crm-preview-table {
+  min-width: var(--layout-crm-preview-min);
+}
+.crm-table .crm-row {
+  width: var(--layout-misa-row);
+}
+.crm-table .crm-date {
+  width: var(--layout-misa-date);
+}
+.crm-table .crm-code {
+  width: var(--layout-col-date);
+}
+.crm-table .crm-name {
+  width: var(--layout-filter-employee-compact);
+}
+.table-scroll .crm-table .crm-time {
+  width: var(--layout-crm-time);
+  white-space: nowrap;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.crm-table .crm-status {
+  width: var(--layout-misa-status);
+}
+.table-scroll .crm-preview-table :is(th, td):not(.crm-address) {
+  text-align: center;
+}
+
+.catalog-toolbar.crm-toolbar:has(select) {
+  grid-template-columns: minmax(0, var(--layout-filter-search)) minmax(
+      0,
+      var(--layout-filter-employee)
+    ) var(--layout-filter-date-range);
+}
+@media (max-width: 900px) {
+  .catalog-toolbar.crm-toolbar:has(select) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .catalog-toolbar.crm-toolbar:has(select) {
+    grid-template-columns: 1fr;
+  }
+}

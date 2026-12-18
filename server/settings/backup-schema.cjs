@@ -137,6 +137,41 @@ const BACKUP_TABLES = {
       'standard_transport_fee',
     ],
   },
+  employeeProfiles: {
+    table: 'employee_profiles',
+    columns: ['employee_id', 'crm_code', 'department', 'vehicle'],
+  },
+  crm: {
+    table: 'crm_visits',
+    columns: [
+      'id',
+      'crm_code',
+      'full_name',
+      'visit_date',
+      'visit_time',
+      'address',
+      'activity',
+      'checkout_at',
+      'checkout_address',
+      'source_file',
+      'imported_at',
+      'imported_by',
+    ],
+  },
+  salesFuel: {
+    table: 'sales_fuel',
+    columns: [
+      'id',
+      'entry_date',
+      'crm_code',
+      'full_name',
+      'home',
+      'vehicle',
+      'detail',
+      'created_by',
+      'created_at',
+    ],
+  },
   fuelPrices: {
     table: 'fuel_prices',
     columns: [
@@ -213,11 +248,16 @@ const GROUPS = {
   misa: ['misa'],
   customers: ['customers'],
   carriers: ['carriers'],
-  employees: ['employees'],
+  employees: ['employeeProfiles', 'employees'],
+  crm: ['crm'],
   fuel: ['fuelLegs', 'fuelRecords'],
+  salesFuel: ['salesFuel'],
 };
 
 const CLEAR_ORDER = [
+  'employeeProfiles',
+  'crm',
+  'salesFuel',
   'fuelLegs',
   'fuelRecords',
   'fuelPrices',

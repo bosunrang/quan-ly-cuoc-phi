@@ -10,6 +10,7 @@
       "tests/**/*.ts",
       "tests/**/*.cjs",
       "server/**/*.cjs",
+      "shared/**/*",
       "electron/**/*.cjs",
       "tools/**/*.cjs",
       "vite.config.ts",

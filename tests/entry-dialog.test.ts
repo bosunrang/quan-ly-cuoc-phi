@@ -68,6 +68,33 @@ describe("chi tiết chênh lệch cước", () => {
 		updatedAt: "",
 		generalNote: "Ghi chú khác",
 	};
+	it("đổi nhãn khi mở bảng đầy đủ và giữ chi tiết phiếu khi thu gọn", async () => {
+		vi.mocked(entryRepository.list).mockResolvedValue({
+			items: [{ ...base, id: 1 }],
+			count: 1,
+			total: base.totalFee,
+			scope: "all",
+		});
+		await act(async () => root.render(createElement(EntriesPage)));
+		const cards = container.querySelector<HTMLElement>(".entry-mobile-results");
+		const details = cards?.querySelector("details");
+		const toggle = button("Bảng đầy đủ");
+		const table = document.getElementById(
+			toggle.getAttribute("aria-controls") ?? "",
+		);
+		expect(toggle.getAttribute("aria-expanded")).toBe("false");
+		expect(cards?.hidden).toBe(false);
+		await act(async () => details?.querySelector("summary")?.click());
+		await act(async () => toggle.click());
+		expect(button("Bảng thu gọn").getAttribute("aria-expanded")).toBe("true");
+		expect(cards?.hidden).toBe(true);
+		expect(table?.classList.contains("is-mobile-visible")).toBe(true);
+		await act(async () => button("Bảng thu gọn").click());
+		expect(button("Bảng đầy đủ").getAttribute("aria-expanded")).toBe("false");
+		expect(table?.classList.contains("is-mobile-visible")).toBe(false);
+		expect(cards?.hidden).toBe(false);
+		expect(details?.open).toBe(true);
+	});
 	it("đối chiếu cước và phí cổng, giữ phí cũ trong chi tiết phiếu", async () => {
 		vi.mocked(entryRepository.list).mockResolvedValue({
 			items: [

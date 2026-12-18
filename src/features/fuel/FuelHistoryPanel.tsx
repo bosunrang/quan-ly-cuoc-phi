@@ -9,6 +9,7 @@ import { refreshOnConflict } from "../../shared/api/refreshOnConflict";
 import { formatDate, formatMoney } from "../../shared/lib/format";
 import { Dialog } from "../../shared/ui/Dialog";
 import { Pagination } from "../../shared/ui/Pagination";
+import { FuelHistoryLayout } from "./FuelHistoryLayout";
 import { FuelRecordDetailDialog } from "./FuelRecordDetailDialog";
 import type { useFuelData } from "./useFuelData";
 
@@ -44,110 +45,109 @@ export function FuelHistoryPanel({
 	};
 	return (
 		<>
-			<section className="panel fuel-history-panel">
-				<div className="fuel-section-head">
-					<div className="fuel-section-title">
-						<span className="fuel-section-icon history">
-							<ClipboardList size={19} />
-						</span>
-						<strong>Lịch sử</strong>
-					</div>
-					<div className="fuel-history-filter">
-						<select
-							aria-label="Lọc lịch sử theo nhân viên"
-							value={historyEmployeeId}
-							disabled={!data.isAdmin}
-							onChange={(event) => {
-								setHistoryEmployeeId(event.target.value);
-								setHistoryPage(1);
-							}}
-						>
-							{data.isAdmin && <option value="">Tất cả nhân viên</option>}
-							{data.employees.map((employee) => (
-								<option value={employee.id} key={employee.id}>
-									{employee.name}
-								</option>
-							))}
-						</select>
-					</div>
-				</div>
-				<div className="fuel-history-content">
-					{historyRecords.length ? (
-						<div
-							className="fuel-history-list"
-							key={`${historyEmployeeId}-${historyPage}`}
-						>
-							{historyRecords.map((item) => {
-								return (
-									<article
-										key={item.id}
-										className={item.status === "voided" ? "is-voided" : ""}
-									>
-										<div className="fuel-history-main">
-											<strong>
-												{item.employeeName ?? "Chưa gán nhân viên"}
-											</strong>
-											<span>
-												{formatDate(item.periodFrom)} –{" "}
-												{formatDate(item.periodTo)}
+			<FuelHistoryLayout
+				label="Lịch sử xăng giao hàng"
+				range={history.historyRange}
+				onRangeChange={(range) => {
+					history.setHistoryRange(range);
+					setHistoryPage(1);
+				}}
+				employee={historyEmployeeId}
+				employeeLocked={!data.isAdmin}
+				onEmployeeChange={(value) => {
+					setHistoryEmployeeId(value);
+					setHistoryPage(1);
+				}}
+				employeeOptions={
+					<>
+						{data.isAdmin && <option value="">Tất cả nhân viên</option>}
+						{data.employees.map((employee) => (
+							<option value={employee.id} key={employee.id}>
+								{employee.name}
+							</option>
+						))}
+					</>
+				}
+			>
+				{historyRecords.length ? (
+					<div
+						className="fuel-history-list"
+						key={`${historyEmployeeId}-${historyPage}-${history.historyRange.from}-${history.historyRange.to}`}
+					>
+						{historyRecords.map((item) => {
+							return (
+								<article
+									key={item.id}
+									className={item.status === "voided" ? "is-voided" : ""}
+								>
+									<div className="fuel-history-main">
+										<strong>{item.employeeName ?? "Chưa gán nhân viên"}</strong>
+										<span>
+											{formatDate(item.periodFrom)} –{" "}
+											{formatDate(item.periodTo)}
+										</span>
+										{item.status === "voided" && (
+											<span className="fuel-history-status">
+												Đã hủy: {item.voidReason}
 											</span>
-											{item.status === "voided" && (
-												<span className="fuel-history-status">
-													Đã hủy: {item.voidReason}
-												</span>
-											)}
+										)}
+									</div>
+									<div className="fuel-history-metrics">
+										<div className="fuel-history-metric">
+											<span>Quãng đường</span>
+											<strong>
+												{item.distanceKm.toLocaleString("vi-VN")} km
+											</strong>
 										</div>
-										<div className="fuel-history-metrics">
-											<div className="fuel-history-metric">
-												<span>Quãng đường</span>
-												<strong>
-													{item.distanceKm.toLocaleString("vi-VN")} km
-												</strong>
-											</div>
-											<div className="fuel-history-metric">
-												<span>Giá xăng</span>
-												<strong>{formatMoney(item.fuelPrice)}</strong>
-											</div>
-											<div className="fuel-history-metric is-total">
-												<span>Tổng tiền</span>
-												<strong>{formatMoney(item.totalFee)}</strong>
-											</div>
+										<div className="fuel-history-metric">
+											<span>Giá xăng</span>
+											<strong>{formatMoney(item.fuelPrice)}</strong>
 										</div>
-										<div className="fuel-history-actions">
-											<button
-												className="row-action"
-												type="button"
-												title="Xem chi tiết"
-												aria-label="Xem chi tiết"
-												onClick={() => setDetailRecord(item)}
-											>
-												<SlidersHorizontal size={16} />
-											</button>
+										<div className="fuel-history-metric is-total">
+											<span>Tổng tiền</span>
+											<strong>{formatMoney(item.totalFee)}</strong>
 										</div>
-									</article>
-								);
-							})}
-						</div>
-					) : (
-						<div className="fuel-history-empty">
-							<ClipboardList size={24} />
-							<strong>Chưa có dữ liệu tính xăng</strong>
-							<span>Chọn nhân viên khác hoặc lưu lần tính đầu tiên.</span>
-						</div>
-					)}
-					<Pagination
-						label="Phân trang lịch sử tính xăng"
-						page={historyPage}
-						pageCount={historyPageCount}
-						onPageChange={setHistoryPage}
-						range={{
-							total: data.recordsTotal,
-							size: historyPageSize,
-							itemLabel: "lần tính",
-						}}
-					/>
-				</div>
-			</section>
+									</div>
+									<div className="fuel-history-actions">
+										<button
+											className="row-action"
+											type="button"
+											title="Xem chi tiết"
+											aria-label="Xem chi tiết"
+											onClick={() => setDetailRecord(item)}
+										>
+											<SlidersHorizontal size={16} />
+										</button>
+									</div>
+								</article>
+							);
+						})}
+					</div>
+				) : (
+					<div className="fuel-history-empty">
+						<ClipboardList size={24} />
+						{history.historyRange.from || history.historyRange.to ? (
+							<strong>Không có lần tính xăng trong khoảng ngày đã chọn.</strong>
+						) : (
+							<>
+								<strong>Chưa có dữ liệu tính xăng</strong>
+								<span>Chọn nhân viên khác hoặc lưu lần tính đầu tiên.</span>
+							</>
+						)}
+					</div>
+				)}
+				<Pagination
+					label="Phân trang lịch sử tính xăng"
+					page={historyPage}
+					pageCount={historyPageCount}
+					onPageChange={setHistoryPage}
+					range={{
+						total: data.recordsTotal,
+						size: historyPageSize,
+						itemLabel: "lần tính",
+					}}
+				/>
+			</FuelHistoryLayout>
 			{deletingRecord && (
 				<DeleteFuelRecordDialog
 					record={deletingRecord}

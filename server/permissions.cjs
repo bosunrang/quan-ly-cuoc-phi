@@ -1,10 +1,12 @@
 'use strict';
 
+const pageLabels = require('../shared/page-labels.json');
+
 /**
  * Danh sách thẻ (màn hình) của ứng dụng.
  *
  * Phải khớp với PageId trong src/types.ts và navGroups trong src/app/navigation.ts.
- * Ô tick trong màn hình Cài đặt được sinh tự động từ danh sách này.
+ * Ô tick trong màn hình Người dùng được sinh tự động từ danh sách này.
  *
  *   adminOnly: true  -> chỉ Admin, không cấp cho nhân viên được
  *   ownScope:  true  -> nhân viên chỉ thấy dữ liệu do chính mình tạo
@@ -12,56 +14,70 @@
 const PAGES = [
   {
     key: 'dashboard',
-    label: 'Tổng quan',
+    label: pageLabels.dashboard,
     description: 'Xem nhanh tình hình cước phí và hoạt động gần đây.',
     adminOnly: false,
     ownScope: true,
   },
   {
     key: 'entries',
-    label: 'Nhập chi phí gửi hàng',
+    label: pageLabels.entries,
     description: 'Nhập và sửa phiếu cước của chính mình.',
     adminOnly: false,
     ownScope: true,
   },
   {
     key: 'misa',
-    label: 'Dữ liệu MISA',
+    label: pageLabels.misa,
     description: 'Nhập và đối chiếu dữ liệu từ phần mềm MISA.',
     adminOnly: true,
     ownScope: false,
   },
   {
+    key: 'crm',
+    label: pageLabels.crm,
+    description: 'Nhập, kiểm tra và tra cứu lịch sử check-in của nhân viên kinh doanh.',
+    adminOnly: true,
+    ownScope: false,
+  },
+  {
     key: 'employees',
-    label: 'Danh sách nhân viên',
-    description: 'Hồ sơ nhân viên phụ trách gửi hàng.',
+    label: pageLabels.employees,
+    description: 'Hồ sơ nhân viên giao hàng.',
     adminOnly: true,
     ownScope: false,
   },
   {
     key: 'customers',
-    label: 'Danh sách khách hàng',
+    label: pageLabels.customers,
     description: 'Danh mục khách hàng dùng chung.',
     adminOnly: true,
     ownScope: false,
   },
   {
     key: 'carriers',
-    label: 'Danh sách nhà xe',
+    label: pageLabels.carriers,
     description: 'Chành xe, địa chỉ, liên hệ và giờ xe chạy.',
     adminOnly: true,
     ownScope: false,
   },
   {
     key: 'fuel',
-    label: 'Tính giá xăng',
+    label: pageLabels.fuel,
     description: 'Quy đổi chi phí nhiên liệu theo quãng đường.',
     adminOnly: false,
     ownScope: true,
   },
   {
+    key: 'sales_fuel',
+    label: pageLabels.sales_fuel,
+    description: 'Tính xăng giữa các điểm check-in CRM của từng nhân viên theo ngày.',
+    adminOnly: true,
+    ownScope: false,
+  },
+  {
     key: 'reports_employee',
-    label: 'Báo cáo cước gửi hàng',
+    label: pageLabels.reports_employee,
     description: 'Tổng hợp cước phí giao hàng theo nhân viên và kỳ báo cáo.',
     // Có thể cấp cho máy trạm. Các route báo cáo vẫn ép nhân viên chỉ thấy
     // dữ liệu thuộc hồ sơ liên kết với tài khoản của họ.
@@ -70,21 +86,21 @@ const PAGES = [
   },
   {
     key: 'reports_carrier',
-    label: 'Báo cáo cước nhà xe',
+    label: pageLabels.reports_carrier,
     description: 'Đối chiếu giá thiết lập với cước thực tế theo nhà xe.',
     adminOnly: true,
     ownScope: false,
   },
   {
     key: 'users',
-    label: 'Người dùng',
+    label: pageLabels.users,
     description: 'Tài khoản và thẻ truy cập của từng nhân viên.',
     adminOnly: true,
     ownScope: false,
   },
   {
     key: 'settings',
-    label: 'Cài đặt',
+    label: pageLabels.settings,
     description: 'Cấu hình dữ liệu, sao lưu và hiển thị hệ thống.',
     adminOnly: true,
     ownScope: false,
@@ -93,7 +109,7 @@ const PAGES = [
 
 const PAGE_KEYS = new Set(PAGES.map((page) => page.key));
 
-/** Các thẻ có thể cấp cho nhân viên qua màn hình Cài đặt. */
+/** Các thẻ có thể cấp cho nhân viên qua màn hình Người dùng. */
 const GRANTABLE_PAGES = PAGES.filter((page) => !page.adminOnly);
 
 function isValidPageKey(key) {

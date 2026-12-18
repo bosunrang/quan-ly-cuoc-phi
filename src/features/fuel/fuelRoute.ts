@@ -1,4 +1,18 @@
 import type { FuelData } from "../../domain/fuel/fuel.repository";
+import { formatMoney } from "../../shared/lib/format";
+
+export function hasDistance(km: string | number | undefined) {
+	if (km === undefined || (typeof km === "string" && !km.trim())) return false;
+	const distance = typeof km === "string" ? Number(km.replace(",", ".")) : km;
+	return Number.isFinite(distance) && distance >= 0;
+}
+
+export function formatLegFee(km: string | number | undefined, fee?: number) {
+	return fee !== undefined && Number.isFinite(fee) && hasDistance(km)
+		? formatMoney(fee)
+		: "—";
+}
+
 export type VehicleType = Exclude<
 	FuelData["records"][number]["vehicleType"],
 	""

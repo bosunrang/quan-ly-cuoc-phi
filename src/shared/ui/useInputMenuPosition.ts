@@ -1,8 +1,10 @@
 import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
 
 // Đo theo vùng màn hình còn thấy được khi mở bàn phím hoặc cuộn hộp thoại.
-export function useInputMenuPosition(open: boolean) {
-	const inputRef = useRef<HTMLInputElement>(null);
+export function useInputMenuPosition<
+	T extends HTMLInputElement | HTMLTextAreaElement = HTMLInputElement,
+>(open: boolean) {
+	const inputRef = useRef<T>(null);
 	const menuRef = useRef<HTMLDivElement>(null);
 	const [position, setPosition] = useState<CSSProperties>({});
 

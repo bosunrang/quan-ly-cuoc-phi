@@ -244,13 +244,18 @@
     flex: 1;
     min-height: var(--control-height-touch);
   }
-  .entry-toolbar,
-  .entry-toolbar:has(.entry-employee-field) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .entry-toolbar {
+    display: flex;
+    flex-wrap: wrap;
   }
-  .entry-search-field,
-  .entry-employee-field {
-    grid-column: 1 / -1;
+  .entry-toolbar label {
+    flex: 1 1 var(--layout-filter-date-compact);
+  }
+  .entry-toolbar :is(.entry-search-field, .entry-employee-field) {
+    flex-basis: 100%;
+  }
+  .entry-toolbar .datebox input.date-text {
+    padding-inline: var(--space-1);
   }
   .entry-toolbar .datebox,
   .entry-search-field > div {
@@ -266,7 +271,10 @@
     color: var(--muted);
     font-size: var(--type-note);
   }
-  .entry-mobile-table-toggle > button[aria-pressed="true"] {
+  .entry-mobile-table-toggle > button {
+    min-height: var(--control-height-touch);
+  }
+  .entry-mobile-table-toggle > button[aria-expanded="true"] {
     background: var(--table-row-selected);
     border-color: var(--teal);
     color: var(--text-accent);
@@ -281,7 +289,11 @@
   }
   .entry-data-panel > .entry-list-table-wrap {
     max-height: clamp(var(--layout-entry-scroll-min), 50dvh, var(--layout-entry-scroll-max));
+    overscroll-behavior-y: auto;
     border-top: var(--border-width) solid var(--line);
+  }
+  .entry-list-table .entry-col-actions {
+    width: calc(2 * var(--control-height-touch) + 2 * var(--space-2) + var(--border-width));
   }
   .entry-mobile-card {
     min-width: 0;
@@ -338,7 +350,7 @@
     margin: 0;
     overflow-wrap: anywhere;
   }
-  .entry-mobile-detail .row-action {
+  .entry-row-actions .row-action {
     width: var(--control-height-touch);
     height: var(--control-height-touch);
   }

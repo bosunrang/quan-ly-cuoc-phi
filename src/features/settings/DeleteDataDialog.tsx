@@ -7,9 +7,15 @@ import { Dialog } from "../../shared/ui/Dialog";
 const groups = [
 	["entries", "Phiếu cước", "Các phiếu giao hàng đã lập"],
 	["misa", "Dữ liệu MISA", "Các dòng đã nhập từ MISA"],
+	["crm", "Dữ liệu CRM", "Các lượt check-in đã nhập, giữ lịch sử tính xăng"],
 	["customers", "Khách hàng", "Danh mục và liên kết khách hàng"],
 	["carriers", "Nhà xe & bảng cước", "Nhà xe, liên kết và bảng cước"],
 	["employees", "Nhân viên", "Danh sách nhân viên phụ trách"],
+	[
+		"salesFuel",
+		"Xăng kinh doanh",
+		"Lịch sử lộ trình CRM và địa chỉ nhà đã lưu",
+	],
 	[
 		"fuel",
 		"Lịch sử tính xăng",

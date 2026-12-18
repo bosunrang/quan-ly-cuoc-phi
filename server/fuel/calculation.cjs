@@ -31,11 +31,14 @@ function fuelPriceInput(body) {
   const region = cleanText(body.region);
   if (!FUEL_REGIONS.has(region)) throw badRequest('Khu vực giá không hợp lệ.');
 
+  const price = nonNegativeNumber(body.price, 'Giá xăng', true);
+  if (!Number.isSafeInteger(price) || price === 0)
+    throw badRequest('Giá xăng phải là số nguyên lớn hơn 0.');
   return {
     effectiveDate,
     fuelType,
     region,
-    price: nonNegativeNumber(body.price, 'Giá xăng', true),
+    price,
     source: cleanText(body.source, 150) || 'Nhập tay',
   };
 }

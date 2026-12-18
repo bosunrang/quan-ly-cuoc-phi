@@ -35,7 +35,7 @@ describe("Người dùng và phân quyền", () => {
 		root = createRoot(container);
 		vi.spyOn(userRepository, "grantablePages").mockResolvedValue([
 			{ key: "entries", label: "Nhập chi phí gửi hàng", description: "" },
-			{ key: "fuel", label: "Tính giá xăng", description: "" },
+			{ key: "fuel", label: "Tính xăng giao hàng", description: "" },
 		]);
 	});
 
@@ -88,7 +88,7 @@ describe("Người dùng và phân quyền", () => {
 		fill('input[type="search"]', "DO HONG");
 		expect(container.textContent).toContain("1–1 / 1 người dùng");
 		expect(container.textContent).toContain(
-			"Nhập chi phí gửi hàng, Tính giá xăng",
+			"Nhập chi phí gửi hàng, Tính xăng giao hàng",
 		);
 		const filter = container.querySelector("select");
 		if (!filter) throw new Error("Thiếu bộ lọc");

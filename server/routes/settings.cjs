@@ -9,6 +9,8 @@ const { createSafetyBackup, listAutomaticBackups } = require('../automatic-backu
 const { RESTORE_MAX_BODY_BYTES, badRequest } = require('../http.cjs');
 const { invalidateDefaultOverview } = require('./misa.cjs');
 const { readSettings, toApi } = require('../settings/identity.cjs');
+const { readVietMapKey } = require('../settings/vietmap.cjs');
+const { checkVietMapConnection } = require('../fuel/routes.cjs');
 const { GROUPS, CLEAR_ORDER } = require('../settings/backup-schema.cjs');
 const {
   clearTables,
@@ -28,7 +30,7 @@ async function safetyBackup(c) {
 }
 
 function register(router) {
-  // Mọi người dùng đã đăng nhập đều đọc được nhận diện chung của ứng dụng.
+  // Nhận diện chung được dùng cả ở màn đăng nhập. Tách riêng cấu hình VietMap.
   router.get('/api/settings', async (c) =>
     toApi(c.db.prepare('SELECT * FROM app_settings WHERE id = 1').get()),
   );
@@ -63,6 +65,33 @@ function register(router) {
       });
     },
     { page: PAGE, maxBodyBytes: 4 * 1024 * 1024 },
+  );
+
+  router.get('/api/settings/vietmap', async (c) => {
+    c.requirePage(PAGE);
+    return c.vietmap.status();
+  });
+
+  router.post(
+    '/api/settings/vietmap/check',
+    async (c) => {
+      c.requirePage(PAGE);
+      const key = c.body.key === undefined ? await c.vietmap.get() : readVietMapKey(c.body.key);
+      if (!key) throw badRequest('Không có khóa VietMap khả dụng. Hãy nhập khóa để kiểm tra.');
+      return checkVietMapConnection(key);
+    },
+    { page: PAGE, maxBodyBytes: 4096 },
+  );
+
+  router.patch(
+    '/api/settings/vietmap',
+    async (c) => {
+      c.requirePage(PAGE);
+      await c.vietmap.save(c.body.key);
+      writeAudit(c.db, c.user, 'settings.vietmap_update', 'settings', 1);
+      return { source: 'saved' };
+    },
+    { page: PAGE, maxBodyBytes: 4096 },
   );
 
   // Mã chỉ hiện đúng một lần để người quản trị cất ở nơi an toàn.

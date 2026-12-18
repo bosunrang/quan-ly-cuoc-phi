@@ -12,6 +12,7 @@ import {
 	User,
 	Users,
 } from "lucide-react";
+import pageLabels from "../../shared/page-labels.json";
 import type { PageId } from "../types";
 
 export interface NavItem {
@@ -21,7 +22,7 @@ export interface NavItem {
 }
 
 export interface NavGroup {
-	label: string;
+	label?: string;
 	items: NavItem[];
 }
 
@@ -34,38 +35,46 @@ export interface NavGroup {
  */
 export const navGroups: NavGroup[] = [
 	{
-		label: "Theo dõi & vận hành",
-		items: [
-			{ id: "dashboard", label: "Tổng quan", icon: LayoutGrid },
-			{ id: "entries", label: "Nhập chi phí gửi hàng", icon: ClipboardPenLine },
-			{ id: "fuel", label: "Tính giá xăng", icon: Fuel },
-		],
+		items: [{ id: "dashboard", label: pageLabels.dashboard, icon: LayoutGrid }],
 	},
 	{
-		label: "Dữ liệu",
+		label: "Vận hành",
 		items: [
-			{ id: "misa", label: "Dữ liệu MISA", icon: Database },
-			{ id: "customers", label: "Khách hàng", icon: Building2 },
-			{ id: "employees", label: "Nhân viên", icon: User },
-			{ id: "carriers", label: "Nhà xe", icon: Truck },
+			{ id: "entries", label: pageLabels.entries, icon: ClipboardPenLine },
+			{ id: "fuel", label: pageLabels.fuel, icon: Fuel },
+			{ id: "sales_fuel", label: pageLabels.sales_fuel, icon: Fuel },
 		],
 	},
 	{
 		label: "Báo cáo",
 		items: [
-			{ id: "reports_employee", label: "Cước gửi hàng", icon: Boxes },
+			{
+				id: "reports_employee",
+				label: pageLabels.reports_employee,
+				icon: Boxes,
+			},
 			{
 				id: "reports_carrier",
-				label: "Cước chênh lệch",
+				label: pageLabels.reports_carrier,
 				icon: ArrowUpDown,
 			},
 		],
 	},
 	{
+		label: "Danh mục",
+		items: [
+			{ id: "customers", label: pageLabels.customers, icon: Building2 },
+			{ id: "carriers", label: pageLabels.carriers, icon: Truck },
+			{ id: "employees", label: pageLabels.employees, icon: User },
+			{ id: "misa", label: pageLabels.misa, icon: Database },
+			{ id: "crm", label: pageLabels.crm, icon: Database },
+		],
+	},
+	{
 		label: "Hệ thống",
 		items: [
-			{ id: "users", label: "Người dùng", icon: Users },
-			{ id: "settings", label: "Cài đặt", icon: Settings },
+			{ id: "users", label: pageLabels.users, icon: Users },
+			{ id: "settings", label: pageLabels.settings, icon: Settings },
 		],
 	},
 ];

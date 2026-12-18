@@ -4,7 +4,7 @@ const { DatabaseSync } = require('node:sqlite');
 const { mkdirSync } = require('node:fs');
 const { dirname } = require('node:path');
 
-const SCHEMA_VERSION = 48;
+const SCHEMA_VERSION = 50;
 
 /** Chuẩn hóa tiếng Việt để tìm kiếm không phân biệt dấu, hoa/thường và Đ/đ. */
 function normalizeSearchText(value) {
@@ -102,9 +102,15 @@ function backfillStandardTransportFees(db) {
  * Migration chạy tuần tự theo PRAGMA user_version.
  * Quy tắc: đã phát hành thì không sửa, chỉ thêm bước mới vào cuối.
  */
-function migrate(db) {
+function migrate(db, sharedDesktop) {
   const row = db.prepare('PRAGMA user_version').get();
   const current = Number(row?.user_version ?? 0);
+  // Bước 49 và 50 chỉ thêm bảng. Giữ nguyên phiên bản tệp dùng chung
+  // để desktop cũ vẫn có thể mở lại dữ liệu sau khi chạy web.
+  const keepVersion = sharedDesktop && [48, 49].includes(current) && SCHEMA_VERSION === 50;
+  if (sharedDesktop && current !== SCHEMA_VERSION && !keepVersion) {
+    throw new Error('Dữ liệu máy chủ không khớp phiên bản.');
+  }
 
   if (current > SCHEMA_VERSION) {
     throw new Error(
@@ -905,7 +911,50 @@ function migrate(db) {
       `);
     }
 
-    db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
+    if (current < 49) {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS sales_fuel (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          entry_date TEXT NOT NULL,
+          crm_code TEXT NOT NULL,
+          full_name TEXT NOT NULL,
+          home TEXT NOT NULL,
+          vehicle TEXT NOT NULL,
+          detail TEXT NOT NULL CHECK (json_valid(detail)),
+          created_by INTEGER REFERENCES users(id),
+          created_at TEXT NOT NULL,
+          UNIQUE(entry_date, crm_code)
+        );
+        CREATE INDEX IF NOT EXISTS sales_fuel_code_idx ON sales_fuel(crm_code, entry_date DESC);
+      `);
+    }
+    if (current < 50) {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS employee_profiles (
+          employee_id INTEGER PRIMARY KEY REFERENCES employees(id) ON DELETE CASCADE,
+          crm_code TEXT UNIQUE,
+          department TEXT NOT NULL CHECK(department IN ('delivery','sales')),
+          vehicle TEXT NOT NULL CHECK(vehicle IN ('motorcycle','truck'))
+        );
+        CREATE TABLE IF NOT EXISTS crm_visits (
+          id INTEGER PRIMARY KEY,
+          crm_code TEXT NOT NULL,
+          full_name TEXT NOT NULL,
+          visit_date TEXT NOT NULL,
+          visit_time TEXT NOT NULL,
+          address TEXT NOT NULL,
+          activity TEXT NOT NULL,
+          checkout_at TEXT NOT NULL,
+          checkout_address TEXT NOT NULL,
+          source_file TEXT NOT NULL,
+          imported_at TEXT NOT NULL,
+          imported_by INTEGER REFERENCES users(id),
+          UNIQUE(crm_code, visit_date, visit_time, address)
+        );
+        CREATE INDEX IF NOT EXISTS crm_visit_date_idx ON crm_visits(visit_date,visit_time);
+      `);
+    }
+    if (!keepVersion) db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
     db.exec('COMMIT');
   } catch (error) {
     db.exec('ROLLBACK');
@@ -933,7 +982,7 @@ function ensureCustomerCodeUniqueIndex(db) {
   return true;
 }
 
-function openDatabase(file) {
+function openDatabase(file, { sharedDesktop = false } = {}) {
   mkdirSync(dirname(file), { recursive: true });
   const db = new DatabaseSync(file);
   try {
@@ -945,7 +994,7 @@ function openDatabase(file) {
       // giúp nhập MISA/khôi phục backup lớn không phải ghi tràn bộ đệm liên tục.
       'PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000; PRAGMA journal_size_limit = 16777216; PRAGMA cache_size = -32768;',
     );
-    migrate(db);
+    migrate(db, sharedDesktop);
     ensureCustomerCodeUniqueIndex(db);
     return db;
   } catch (error) {

@@ -1,10 +1,6 @@
-export interface Employee {
+export interface Employee extends EmployeeInput {
 	id: number;
-	fullName: string;
-	address: string;
-	userId: number | null;
 	linkedUsername: string;
-	isActive: boolean;
 	createdAt: string;
 	updatedAt: string;
 }

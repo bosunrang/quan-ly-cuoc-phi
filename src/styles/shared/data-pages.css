@@ -95,6 +95,11 @@
   z-index: var(--z-raised);
   background: var(--table-row-bg);
 }
+@media (max-width: 640px) {
+  .table-scroll .entry-list-table td.table-sticky-end {
+    padding: var(--table-cell-padding-y-compact) var(--space-1);
+  }
+}
 .table-scroll .data-table .table-order {
   width: var(--layout-col-order);
   min-width: var(--layout-col-order);

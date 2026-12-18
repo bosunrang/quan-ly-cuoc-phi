@@ -207,6 +207,7 @@ export function DateInput({
 								<div className="vn-date-head">
 									<button
 										type="button"
+										aria-label="Năm trước"
 										onClick={() => setView(new Date(year - 1, month, 1))}
 									>
 										‹
@@ -220,6 +221,7 @@ export function DateInput({
 									</button>
 									<button
 										type="button"
+										aria-label="Năm sau"
 										onClick={() => setView(new Date(year + 1, month, 1))}
 									>
 										›

@@ -65,10 +65,11 @@ export function EntryResults({
 				<button
 					type="button"
 					className="button secondary"
-					aria-pressed={showFullTable}
+					aria-expanded={showFullTable}
+					aria-controls="entry-full-table"
 					onClick={() => setShowFullTable((current) => !current)}
 				>
-					Bảng đầy đủ
+					{showFullTable ? "Bảng thu gọn" : "Bảng đầy đủ"}
 				</button>
 				{showFullTable && <span>Vuốt ngang để xem thêm cột.</span>}
 			</div>
@@ -155,6 +156,7 @@ export function EntryResults({
 				))}
 			</div>
 			<section
+				id="entry-full-table"
 				className={`table-scroll entry-list-table-wrap${showFullTable ? " is-mobile-visible" : ""}`}
 				aria-label="Bảng phiếu cước"
 				// biome-ignore lint/a11y/noNoninteractiveTabindex: đặt focus để cuộn bảng bằng phím mũi tên.

@@ -162,6 +162,12 @@ it("mặc định lấy giá theo ngày, giữ lựa chọn xe công ty khi đ�
 		],
 	});
 	await act(async () => root.render(createElement(FuelPage)));
+	const totals = () =>
+		Array.from(
+			container.querySelectorAll(".fuel-footer-metric strong"),
+			(el) => el.textContent,
+		);
+	expect(totals()).toEqual(["—", "—"]);
 	expect(priceSelect().value).toBe("auto");
 	expect(
 		Array.from(priceSelect().options, (option) => option.textContent),
@@ -179,8 +185,11 @@ it("mặc định lấy giá theo ngày, giữ lựa chọn xe công ty khi đ�
 	await changeEndDate("26/10/2026");
 	await click("Xe máy: 1L / 40km");
 	expect(fee()).toBe("0");
+	expect(totals()).toEqual(["40 km", "0"]);
 	await selectValue(priceSelector, "auto");
 	expect(fee()).toBe("20.000");
+	await fill('.fuel-leg input[inputmode="decimal"]', "");
+	expect(totals()).toEqual(["—", "—"]);
 });
 
 it("thiếu mốc giá thì chỉ lưu được xe công ty, vẫn tính phí khác và lượt sau trở về tự động", async () => {
@@ -487,6 +496,43 @@ it.each([0, 24910])(
 		expect(priceSelect().value).toBe("auto");
 	},
 );
+
+it("lọc ngày lịch sử độc lập với kỳ tính xăng, xóa lọc ngày vẫn giữ nhân viên", async () => {
+	vi.mocked(fuelRepository.list).mockResolvedValue(adminData);
+	await act(async () => root.render(createElement(FuelPage)));
+	const period = () =>
+		container.querySelector<HTMLInputElement>('[aria-label="Từ ngày"]')?.value;
+	const original = period();
+	const setDate = async (label: string, value: string) => {
+		const selector = `[aria-label="${label}"]`;
+		await fill(selector, value);
+		await act(async () => {
+			container
+				.querySelector(selector)
+				?.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+		});
+	};
+	await setDate("Lịch sử từ ngày", "01/12/2026");
+	await setDate("Lịch sử đến ngày", "12/12/2026");
+	await selectValue(".fuel-history-filter select", "2");
+	expect(fuelRepository.history).toHaveBeenLastCalledWith(
+		expect.objectContaining({
+			employeeId: "2",
+			offset: 0,
+			from: "2026-12-01",
+			to: "2026-12-12",
+		}),
+	);
+	await setDate("Lịch sử từ ngày", "15/12/2026");
+	expect(fuelRepository.history).toHaveBeenLastCalledWith(
+		expect.objectContaining({ from: "2026-12-15", to: "2026-12-15" }),
+	);
+	await click("Xóa lọc ngày");
+	expect(fuelRepository.history).toHaveBeenLastCalledWith(
+		expect.objectContaining({ employeeId: "2", from: "", to: "" }),
+	);
+	expect(period()).toBe(original);
+});
 
 it("xóa lần tính cuối trang 2 thì tự tải lại trang 1", async () => {
 	const first = historyData.records[0];

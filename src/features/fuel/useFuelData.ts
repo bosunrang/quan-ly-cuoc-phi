@@ -10,6 +10,7 @@ export function useFuelData() {
 	const [data, setData] = useState<FuelData | null>(null),
 		[error, setError] = useState<string | null>(null),
 		[historyEmployeeId, setHistoryEmployeeId] = useState(""),
+		[historyRange, setHistoryRange] = useState({ from: "", to: "" }),
 		[historyPage, setHistoryPage] = useState(1);
 	// Danh mục (địa điểm, giá, quãng đường) khá nặng và hiếm khi đổi: chỉ tải
 	// khi mở trang hoặc sau thao tác làm đổi danh mục. Chuyển trang/lọc lịch sử
@@ -19,8 +20,9 @@ export function useFuelData() {
 			limit: HISTORY_PAGE_SIZE,
 			offset: (historyPage - 1) * HISTORY_PAGE_SIZE,
 			employeeId: historyEmployeeId,
+			...historyRange,
 		}),
-		[historyEmployeeId, historyPage],
+		[historyEmployeeId, historyPage, historyRange],
 	);
 	const historyParamsRef = useRef(historyParams);
 	historyParamsRef.current = historyParams;
@@ -99,6 +101,8 @@ export function useFuelData() {
 		loadHistory,
 		updateProfiles,
 		history: {
+			historyRange,
+			setHistoryRange,
 			historyEmployeeId,
 			setHistoryEmployeeId,
 			historyPage,

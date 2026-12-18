@@ -4,6 +4,7 @@ const { transaction } = require('../db.cjs');
 const { writeAudit } = require('../audit.cjs');
 const { badRequest, notFound } = require('../http.cjs');
 const { ownEmployee } = require('../permissions.cjs');
+const { dates } = require('../validation.cjs');
 const { requireVersion, nextVersion } = require('../record-version.cjs');
 const { calculateFuelTotal, toFuelPrice, fuelRecordInput } = require('./calculation.cjs');
 const { saveRouteLegs } = require('./routes.cjs');
@@ -76,6 +77,13 @@ function fuelHistory(db, user, isAdmin, query) {
   if (requestedEmployeeId) {
     conditions.push('f.employee_id = ?');
     params.push(requestedEmployeeId);
+  }
+  // Lấy cả kỳ giao hàng chỉ trùng một phần khoảng lọc và các phiếu cũ chỉ có entry_date.
+  if (query.from || query.to) {
+    const [from, to] = dates(query);
+    conditions.push("COALESCE(NULLIF(f.period_to, ''), f.entry_date) >= ?");
+    conditions.push("COALESCE(NULLIF(f.period_from, ''), f.entry_date) <= ?");
+    params.push(from, to);
   }
   const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
   const recordsTotal = Number(

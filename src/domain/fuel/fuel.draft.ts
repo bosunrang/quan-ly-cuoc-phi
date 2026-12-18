@@ -106,12 +106,16 @@ export function routeSummary(legs: Leg[], origin: string) {
 	return { routeLegs, incompleteRouteLeg, totalKm, extraCostTotal };
 }
 
-export function storedFuelPrice(prices: FuelPrice[], date: string) {
+export function storedFuelPrice(
+	prices: FuelPrice[],
+	date: string,
+	region: FuelPrice["region"] = DEFAULT_REGION,
+) {
 	const stored = prices.find(
 		(item) =>
 			item.fuelType === DEFAULT_FUEL_TYPE &&
-			item.region === DEFAULT_REGION &&
+			item.region === region &&
 			item.effectiveDate <= date,
 	);
-	return stored?.price ?? null;
+	return stored && stored.price > 0 ? stored.price : null;
 }

@@ -42,6 +42,10 @@ const EntriesPage = lazy(() =>
 const FuelPage = lazy(() =>
 	import("../features/fuel/FuelPage").then((m) => ({ default: m.FuelPage })),
 );
+const SalesFuelPage = lazy(
+	() => import("../features/sales-fuel/SalesFuelPage"),
+);
+const CrmPage = lazy(() => import("../features/crm/CrmPage"));
 const MisaPage = lazy(() =>
 	import("../features/misa/MisaPage").then((m) => ({ default: m.MisaPage })),
 );
@@ -144,6 +148,8 @@ export function App() {
 				return <EntriesPage />;
 			case "misa":
 				return <MisaPage />;
+			case "crm":
+				return <CrmPage />;
 			case "employees":
 				return <EmployeesPage />;
 			case "customers":
@@ -152,6 +158,8 @@ export function App() {
 				return <CarriersPage />;
 			case "fuel":
 				return <FuelPage />;
+			case "sales_fuel":
+				return <SalesFuelPage />;
 			case "reports_employee":
 				return <ReportsPage section="employee" />;
 			case "reports_carrier":

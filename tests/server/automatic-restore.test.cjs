@@ -9,6 +9,7 @@ const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 
 const { createApp } = require('../../server/index.cjs');
+const { openDatabase } = require('../../server/db.cjs');
 const { createAutomaticBackup } = require('../../server/automatic-backup.cjs');
 
 let app;
@@ -58,6 +59,27 @@ before(async () => {
 after(async () => {
   await app.close();
   rmSync(workDir, { recursive: true, force: true });
+});
+
+test('web thêm lịch sử kinh doanh mà desktop 48 vẫn mở được, sau đó nâng lên 50 giữ lịch sử', () => {
+  const file = join(workDir, 'web-desktop.sqlite');
+  const old = openDatabase(file);
+  old.exec(
+    'DROP TABLE sales_fuel; DROP TABLE employee_profiles; DROP TABLE crm_visits; PRAGMA user_version = 48',
+  );
+  old.close();
+  const web = openDatabase(file, { sharedDesktop: true });
+  assert.equal(web.prepare('PRAGMA user_version').get().user_version, 48);
+  web.exec(`INSERT INTO sales_fuel(entry_date,crm_code,full_name,home,vehicle,detail,created_at)
+    VALUES ('2026-12-18','TEST','Thử','Nhà','motorcycle','{}','2026-12-18')`);
+  web.close();
+  for (const sharedDesktop of [true, false]) {
+    const db = openDatabase(file, { sharedDesktop });
+    assert.equal(db.prepare('PRAGMA user_version').get().user_version, sharedDesktop ? 48 : 50);
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM crm_visits').get().n, 0);
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM sales_fuel').get().n, 1);
+    db.close();
+  }
 });
 
 test('khôi phục bản sao lưu tự động, có bản chụp an toàn để hoàn tác', async () => {

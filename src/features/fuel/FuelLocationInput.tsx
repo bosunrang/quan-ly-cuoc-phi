@@ -9,17 +9,21 @@ import {
 	exactFuelLocations,
 	searchFuelLocations,
 } from "../../domain/fuel/location.search";
+import {
+	MobileSearchField,
+	useMobileSearch,
+} from "../../shared/ui/MobileSearchField";
 import { useInputMenuPosition } from "../../shared/ui/useInputMenuPosition";
 
 export function LocationInput({
 	value,
-	ariaLabel,
+	point,
 	placeholder,
 	locations,
 	onChange,
 }: {
 	value: string;
-	ariaLabel: string;
+	point: string;
 	placeholder: string;
 	locations: FuelData["locations"];
 	onChange: (
@@ -28,6 +32,8 @@ export function LocationInput({
 		location?: FuelData["locations"][number],
 	) => void;
 }) {
+	const mobile = useMobileSearch();
+	const ariaLabel = `Điểm ${point}`;
 	const [open, setOpen] = useState(false);
 	const { inputRef, menuRef, position } = useInputMenuPosition(open);
 	const menuId = useId();
@@ -43,6 +49,25 @@ export function LocationInput({
 			exact.length === 1 ? exact[0] : undefined,
 		);
 	};
+	if (mobile) {
+		return (
+			<MobileSearchField
+				label={point === "A" ? "Điểm đi (A)" : `Điểm đến (${point})`}
+				placeholder="Tên hoặc địa chỉ"
+				value={value}
+				onUseAddress={type}
+				onClear={() => onChange("")}
+				search={(query) =>
+					searchFuelLocations(locations, query).map((item) => ({
+						key: `${item.type}-${item.id}`,
+						title: item.name,
+						description: `${locationType[item.type]} · ${item.deliveryPoint || item.address || "Chưa có địa chỉ"}`,
+						select: () => onChange(locationRouteText(item), true, item),
+					}))
+				}
+			/>
+		);
+	}
 	return (
 		<div className="fuel-location-picker">
 			<input

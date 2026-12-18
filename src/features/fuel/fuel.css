@@ -90,6 +90,9 @@
   padding: var(--space-4) var(--space-panel);
   border-bottom: var(--border-width) solid var(--line-soft);
 }
+.fuel-calculator-body > .fuel-settings:only-child .fuel-settings-group:last-child {
+  border-bottom: 0;
+}
 .fuel-period-fields {
   display: grid;
   grid-template-columns: var(--layout-fuel-period-columns);

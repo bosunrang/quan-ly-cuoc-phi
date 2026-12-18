@@ -154,6 +154,37 @@
   display: grid;
   place-items: center;
 }
+.page-error .panel-header {
+  padding: var(--space-4) var(--space-panel);
+  border-bottom: 0;
+}
+.page-error .panel-heading-with-icon {
+  gap: var(--space-3);
+}
+.page-error .panel-header-icon {
+  width: var(--icon-box-lg);
+  height: var(--icon-box-lg);
+  background: var(--status-danger-bg);
+  color: var(--status-danger-text);
+}
+.page-error .panel-header-icon svg {
+  width: var(--intro-icon-size);
+  height: var(--intro-icon-size);
+}
+.page-error .inline-actions {
+  gap: var(--space-2);
+}
+@media (max-width: 640px) {
+  .page-error .panel-header {
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--space-dense);
+  }
+  .page-error .inline-actions .button {
+    flex: 1 0 auto;
+    height: var(--control-height-touch);
+  }
+}
 .status-pill {
   min-height: var(--badge-height);
   width: max-content;

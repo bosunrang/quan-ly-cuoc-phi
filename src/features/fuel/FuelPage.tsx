@@ -22,7 +22,7 @@ import { ConsumptionDialog, PriceDialog } from "./FuelDialogs";
 import { FuelHistoryPanel } from "./FuelHistoryPanel";
 import { FuelRouteEditor } from "./FuelRouteEditor";
 import { FuelVehicleHeader } from "./FuelVehicleHeader";
-import type { VehicleType } from "./fuelRoute";
+import { hasDistance, type VehicleType } from "./fuelRoute";
 import { useFuelData } from "./useFuelData";
 import { useFuelRoute } from "./useFuelRoute";
 
@@ -63,6 +63,7 @@ export function FuelPage() {
 		route;
 	const { routeLegs, incompleteRouteLeg, totalKm, extraCostTotal } =
 		route.summary;
+	const hasKm = legs.some((leg) => hasDistance(leg.km)) && hasDistance(totalKm);
 	const [draftProfiles, setDraftProfiles] = useState<
 		Partial<FuelData["consumptionProfiles"]>
 	>({});
@@ -296,12 +297,14 @@ export function FuelPage() {
 					<div className="fuel-calculator-footer">
 						<div className="fuel-footer-metric">
 							<span>Tổng quãng đường</span>
-							<strong>{totalKm.toLocaleString("vi-VN")} km</strong>
+							<strong>
+								{hasKm ? `${totalKm.toLocaleString("vi-VN")} km` : "—"}
+							</strong>
 						</div>
 						<div className="fuel-footer-metric is-total">
 							<span>{extraCostTotal ? "Tiền xăng" : "Tổng tiền xăng"}</span>
 							<strong>
-								{appliedPrice === null ? "—" : formatMoney(fuelTotal)}
+								{hasKm && appliedPrice !== null ? formatMoney(fuelTotal) : "—"}
 							</strong>
 						</div>
 						{extraCostTotal > 0 && (

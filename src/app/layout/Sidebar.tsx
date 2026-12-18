@@ -56,8 +56,10 @@ export function Sidebar({
 			</div>
 			<nav className="nav-groups" aria-label="Điều hướng chính">
 				{groups.map((group) => (
-					<div className="nav-group" key={group.label}>
-						{!collapsed && <div className="nav-group-label">{group.label}</div>}
+					<div className="nav-group" key={group.label ?? group.items[0].id}>
+						{!collapsed && group.label && (
+							<div className="nav-group-label">{group.label}</div>
+						)}
 						<div className="nav-group-items">
 							{group.items.map((item) => {
 								const Icon = item.icon;

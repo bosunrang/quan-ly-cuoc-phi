@@ -64,6 +64,8 @@ export interface FuelHistoryParams {
 	limit?: number;
 	offset?: number;
 	employeeId?: string;
+	from?: string;
+	to?: string;
 }
 
 function historySearch(params?: FuelHistoryParams): string {
@@ -71,6 +73,8 @@ function historySearch(params?: FuelHistoryParams): string {
 	if (params?.limit) search.set("limit", String(params.limit));
 	if (params?.offset) search.set("offset", String(params.offset));
 	if (params?.employeeId) search.set("employeeId", params.employeeId);
+	if (params?.from) search.set("from", params.from);
+	if (params?.to) search.set("to", params.to);
 	return search.size ? `?${search}` : "";
 }
 

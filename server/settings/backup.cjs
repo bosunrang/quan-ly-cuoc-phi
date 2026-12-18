@@ -51,6 +51,50 @@ function rowsForBackup(db) {
   );
 }
 
+// SQLite chỉ kiểm tra JSON hợp lệ. Kiểm tra cả cấu trúc lộ trình để lịch sử
+// vẫn mở được sau khi khôi phục, kể cả bản cũ có thêm hai chặng đi và về.
+function validateSalesFuel(row) {
+  let trip;
+  try {
+    trip = JSON.parse(row.detail);
+  } catch {
+    throw badRequest('Không đọc được chi tiết lộ trình xăng kinh doanh trong bản sao lưu.');
+  }
+  const nonNegative = (n) => Number.isFinite(n) && n >= 0;
+  const points = Array.isArray(trip?.visits) ? trip.visits.filter((v) => !v?.skipped).length : 0;
+  if (
+    !['motorcycle', 'truck'].includes(row.vehicle) ||
+    !Array.isArray(trip?.visits) ||
+    !trip.visits.length ||
+    trip.visits.some(
+      (visit) =>
+        typeof visit?.address !== 'string' ||
+        typeof visit.time !== 'string' ||
+        (visit.skipped !== undefined && typeof visit.skipped !== 'boolean'),
+    ) ||
+    !Array.isArray(trip.distances) ||
+    (points === trip.visits.length
+      ? ![points - 1, points + 1].includes(trip.distances.length)
+      : points < 2 || trip.distances.length !== points - 1) ||
+    !trip.distances.every(nonNegative) ||
+    (trip.manualZeroLegs !== undefined &&
+      (!Array.isArray(trip.manualZeroLegs) ||
+        trip.manualZeroLegs.some(
+          (index) => !Number.isInteger(index) || trip.distances[index] !== 0,
+        ))) ||
+    ![
+      trip.distanceKm,
+      trip.totalFee,
+      trip.fuelPrice,
+      trip.consumptionLiters,
+      trip.consumptionBaseKm,
+    ].every(nonNegative) ||
+    (trip.region != null && !['region1', 'region2'].includes(trip.region))
+  ) {
+    throw badRequest('Bản sao lưu có lộ trình xăng kinh doanh thiếu hoặc sai dữ liệu.');
+  }
+}
+
 function importRows(db, name, rows, userId, knownUserIds) {
   if (!Array.isArray(rows)) throw badRequest(`Backup thiếu dữ liệu ${name}.`);
   if (rows.length > 500_000) throw badRequest(`Dữ liệu ${name} quá lớn.`);
@@ -64,6 +108,7 @@ function importRows(db, name, rows, userId, knownUserIds) {
       throw badRequest(`Dòng dữ liệu ${name} không hợp lệ.`);
     }
     const value = { ...row };
+    if (name === 'salesFuel') validateSalesFuel(value);
     // Backup từ máy khác vẫn nhập được, không tham chiếu một tài khoản đã không có.
     // Các cột chốt/hủy cũng là khóa ngoại tới users, dù không phải lúc nào cũng có giá trị.
     for (const column of ['created_by', 'imported_by', 'finalized_by', 'voided_by']) {
@@ -155,6 +200,9 @@ function restoreData(db, user, data, auditAction, auditDetail) {
   const restoredSettings = settingsRows[0];
   const settings = readSettings(toApi(restoredSettings));
   const normalized = {
+    salesFuel: [],
+    crm: [],
+    employeeProfiles: [],
     ...data,
     settings: [
       {
@@ -185,10 +233,13 @@ function restoreData(db, user, data, auditAction, auditDetail) {
         'carrierCustomers',
         'carrierRates',
         'employees',
+        'employeeProfiles',
+        'crm',
         'misa',
         'entries',
         'fuelPrices',
         'fuelRecords',
+        'salesFuel',
         'routeDistances',
         'fuelLegs',
       ]) {

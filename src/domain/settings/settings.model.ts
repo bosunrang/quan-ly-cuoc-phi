@@ -17,10 +17,12 @@ export const defaultSettings: AppSettings = {
 export type DataGroup =
 	| "entries"
 	| "misa"
+	| "crm"
 	| "customers"
 	| "carriers"
 	| "employees"
-	| "fuel";
+	| "fuel"
+	| "salesFuel";
 
 export interface SettingsBackup {
 	format: "cuocphi-backup";

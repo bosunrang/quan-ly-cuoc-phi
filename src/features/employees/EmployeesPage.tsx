@@ -110,7 +110,7 @@ export function EmployeesPage() {
 							<input
 								value={searchInput}
 								onChange={(event) => setSearchInput(event.target.value)}
-								placeholder="Nhập họ tên hoặc khu vực..."
+								placeholder="Nhập họ tên hoặc địa chỉ..."
 							/>
 						</div>
 					</label>

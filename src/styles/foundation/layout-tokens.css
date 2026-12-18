@@ -143,6 +143,8 @@
 
   /* Dữ liệu và xem trước MISA */
   --layout-misa-table-min: 1040px;
+  --layout-crm-preview-min: 960px;
+  --layout-crm-time: 92px;
   --layout-misa-preview-height: 820px;
   --layout-misa-preview-scroll: max(160px, min(500px, calc(100dvh - 300px)));
   --layout-misa-preview-min: 1630px;

@@ -2,7 +2,121 @@
 
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { estimateRoute, saveRouteLegs } = require('../../server/fuel/routes.cjs');
+const {
+  checkVietMapConnection,
+  estimateRoute,
+  salesAddressSuggestions,
+  salesRouteDistance,
+  saveRouteLegs,
+} = require('../../server/fuel/routes.cjs');
+
+test('kiểm tra VietMap luôn gọi trực tiếp, nhận diện lỗi định tuyến, hạn mức và mất mạng', async (t) => {
+  const requests = [];
+  let mode = 'ok';
+  t.mock.method(global, 'fetch', async (url) => {
+    requests.push(url.pathname);
+    assert.equal(url.searchParams.get('apikey'), 'test-check');
+    if (mode === 'offline') throw new TypeError('test-check');
+    if (mode === 'timeout') throw new DOMException('test-check', 'TimeoutError');
+    if (mode === 'limit') return new Response('test-check', { status: 429 });
+    if (mode === 'empty') return json([]);
+    if (url.pathname === '/api/autocomplete/v4')
+      return json([{ display: 'Chợ Bến Thành', ref_id: 'auto:cho' }]);
+    if (url.pathname === '/api/search/v4') return json([{ ref_id: 'geocode:cho' }]);
+    if (url.pathname === '/api/place/v4') return json({ lat: 10.77, lng: 106.69 });
+    assert.equal(url.pathname, '/api/route/v4');
+    return json({
+      code: mode === 'bad-route' ? 'ZERO_RESULTS' : 'OK',
+      paths: [{ distance: 1500 }],
+    });
+  });
+  const check = () => checkVietMapConnection('test-check');
+  const paths = ['/api/autocomplete/v4', '/api/search/v4', '/api/place/v4', '/api/route/v4'];
+  assert.deepEqual(await check(), { ok: true });
+  assert.deepEqual(requests.splice(0), paths);
+  for (const [state, pattern] of [
+    ['bad-route', /quãng đường/],
+    ['limit', /429/],
+    ['offline', /mạng/],
+    ['timeout', /quá lâu/],
+    ['empty', /gợi ý/],
+  ]) {
+    mode = state;
+    const result = await check();
+    assert.equal(result.ok, false);
+    assert.match(result.message, pattern);
+    assert.doesNotMatch(result.message, /test-check/);
+    assert.deepEqual(requests.splice(0), mode === 'bad-route' ? paths : paths.slice(0, 1));
+  }
+});
+
+test('gợi ý VietMap lọc kết quả lỗi, loại trùng và giữ đúng mã đã chọn giữa hai chặng', async (t) => {
+  const calls = [];
+  const options = Array.from({ length: 7 }, (_, i) => ({
+    ref_id: 'auto:abc+' + i,
+    display: 'Điểm ' + i,
+    ignored: 'không trả về',
+  }));
+  t.mock.method(global, 'fetch', async (url) => {
+    calls.push(url.pathname);
+    const params = url.searchParams;
+    assert.equal(params.get('apikey'), 'test-only');
+    if (url.pathname === '/api/autocomplete/v4') {
+      assert.equal(params.get('text'), 'Cầu');
+      assert.equal(params.get('display_type'), '5');
+      return json([null, {}, { display: 'Thiếu mã' }, options[0], ...options]);
+    }
+    if (url.pathname === '/api/place/v4') {
+      const index = options.findIndex((o) => o.ref_id === params.get('refid'));
+      assert.notEqual(index, -1);
+      return json({ lat: 10 + index, lng: 106 });
+    }
+    assert.equal(url.pathname, '/api/route/v4');
+    const [a, b] = params.getAll('point');
+    return json({ paths: [{ distance: (parseInt(a, 10) * 10 + parseInt(b, 10)) * 1000 }] });
+  });
+  assert.deepEqual(await salesAddressSuggestions('Cầ', 'test-only'), []);
+  assert.equal(calls.length, 0);
+  const matches = await salesAddressSuggestions('Cầu', 'test-only');
+  assert.deepEqual(
+    matches,
+    options.slice(0, 5).map(({ display, ref_id }) => ({ address: display, refId: ref_id })),
+  );
+  const leg = (i, j) =>
+    salesRouteDistance('Cùng tên', 'Cùng tên', 'test-only', 'car', {
+      fromRef: matches[i].refId,
+      toRef: matches[j].refId,
+    });
+  const results = await Promise.all([leg(0, 1), leg(1, 2)]);
+  assert.deepEqual(
+    results.map((r) => r.km),
+    [111, 122],
+  );
+  assert.equal((await leg(0, 1)).km, 111);
+  assert.equal(calls.filter((path) => path === '/api/place/v4').length, 3);
+  assert.equal(calls.filter((path) => path === '/api/route/v4').length, 2);
+});
+
+test('kinh doanh tra đúng chiều và phương tiện, dùng lại đúng chặng', async (t) => {
+  const requests = [];
+  t.mock.method(global, 'fetch', async (url) => {
+    if (url.pathname.includes('search')) return json([{ ref_id: url.searchParams.get('text') }]);
+    if (url.pathname.includes('place'))
+      return json({ lat: url.searchParams.get('refid') === 'Nhà KD' ? 10 : 11, lng: 106 });
+    requests.push([url.searchParams.get('vehicle'), ...url.searchParams.getAll('point')]);
+    return json({ paths: [{ distance: requests.length * 1000 }] });
+  });
+  const get = (a, b, vehicle = 'motorcycle') => salesRouteDistance(a, b, 'test', vehicle);
+  assert.equal((await get('Nhà KD', 'Khách KD')).km, 1);
+  assert.equal((await get('Khách KD', 'Nhà KD')).km, 2);
+  assert.equal((await get('Nhà KD', 'Khách KD', 'car')).km, 3);
+  assert.equal((await get('Nhà KD', 'Khách KD')).km, 1);
+  assert.deepEqual(requests, [
+    ['motorcycle', '10,106', '11,106'],
+    ['motorcycle', '11,106', '10,106'],
+    ['car', '10,106', '11,106'],
+  ]);
+});
 
 function emptyRouteDatabase() {
   return { prepare: () => ({ get: () => undefined, run: () => undefined }) };

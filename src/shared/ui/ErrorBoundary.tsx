@@ -1,5 +1,6 @@
+import { CircleAlert } from "lucide-react";
 import { Component, type ErrorInfo, type ReactNode } from "react";
-import { Alert } from "./Alert";
+import { PanelHeader } from "./Panel";
 
 interface Props {
 	children: ReactNode;
@@ -29,27 +30,31 @@ export class ErrorBoundary extends Component<Props, State> {
 		const { error } = this.state;
 		if (!error) return this.props.children;
 		return (
-			<section className="panel data-panel">
-				<Alert tone="error">
-					Màn hình này gặp lỗi khi hiển thị. Dữ liệu đã lưu không bị ảnh hưởng.
-				</Alert>
-				<div className="inline-actions">
-					<button
-						type="button"
-						className="button primary"
-						onClick={() => this.setState({ error: null })}
-					>
-						Thử lại
-					</button>
-					<button
-						type="button"
-						className="button secondary"
-						onClick={() => window.location.reload()}
-					>
-						Tải lại ứng dụng
-					</button>
-				</div>
-			</section>
+			<div className="panel page-error" role="alert">
+				<PanelHeader
+					icon={<CircleAlert aria-hidden="true" />}
+					title="Không thể hiển thị trang này"
+					description="Dữ liệu đã lưu không bị ảnh hưởng."
+					actions={
+						<>
+							<button
+								type="button"
+								className="button primary"
+								onClick={() => this.setState({ error: null })}
+							>
+								Thử lại
+							</button>
+							<button
+								type="button"
+								className="button secondary"
+								onClick={() => window.location.reload()}
+							>
+								Tải lại ứng dụng
+							</button>
+						</>
+					}
+				/>
+			</div>
 		);
 	}
 }

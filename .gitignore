@@ -10,4 +10,6 @@ electron-framework-*/
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal
+*.vietmap.key
+*.vietmap.key.*.key
 .env

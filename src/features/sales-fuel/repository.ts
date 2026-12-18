@@ -1,0 +1,56 @@
+import { api } from "../../shared/api/client";
+import type {
+	AddressSuggestion,
+	Result,
+	Saved,
+	Segment,
+	Settings,
+} from "./sales";
+
+export interface HistoryPage {
+	items: Saved[];
+	members: Pick<Saved, "code" | "name">[];
+	count: number;
+	page: number;
+	pageSize: number;
+}
+
+export const salesRepository = {
+	settings: (from: string, to: string, code: string) =>
+		api<Settings>(
+			"GET",
+			"/api/sales-fuel?" + new URLSearchParams({ from, to, code }),
+		),
+	update: (row: Saved, result: Result) =>
+		api<{ saved: number }>("PATCH", "/api/sales-fuel/" + row.id, {
+			...result,
+			createdAt: row.createdAt,
+		}),
+	suggest: (text: string) =>
+		api<AddressSuggestion[]>("POST", "/api/sales-fuel/suggestions", { text }),
+	estimate: ({ from, to, fromRef, toRef, vehicle }: Segment) =>
+		api<{ km: number }>(
+			"POST",
+			"/api/sales-fuel/distance",
+			{ from, to, fromRef, toRef, vehicle },
+			{ timeoutMs: 50_000 },
+		),
+	save: (rows: Result[]) =>
+		api<{ saved: number }>("POST", "/api/sales-fuel", { rows }),
+	savedOn: (code: string, date: string) =>
+		api<Saved>(
+			"GET",
+			"/api/sales-fuel/history?" + new URLSearchParams({ code, date }),
+		),
+	history: (page: number, code: string, range: { from: string; to: string }) =>
+		api<HistoryPage>(
+			"GET",
+			"/api/sales-fuel/history?" +
+				new URLSearchParams({ page: String(page), code, ...range }),
+		),
+	remove: (row: Saved) =>
+		api(
+			"DELETE",
+			`/api/sales-fuel/${row.id}?createdAt=${encodeURIComponent(row.createdAt)}`,
+		),
+};

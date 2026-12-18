@@ -25,6 +25,7 @@
 .fuel-leg > label > input[inputmode="decimal"] {
   min-width: 0;
   padding-inline: var(--space-label);
+  text-align: center;
 }
 .fuel-leg input[readonly] {
   background: var(--panel);
@@ -118,6 +119,7 @@
   box-shadow: none;
 }
 .fuel-leg-fee strong {
+  text-align: center;
   font-size: var(--type-body-sm);
   font-variant-numeric: tabular-nums;
 }

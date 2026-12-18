@@ -1,0 +1,15 @@
+{
+	"dashboard": "Tổng quan",
+	"entries": "Nhập chi phí gửi hàng",
+	"fuel": "Tính xăng giao hàng",
+	"sales_fuel": "Tính xăng kinh doanh",
+	"reports_employee": "Cước gửi hàng",
+	"reports_carrier": "Cước chênh lệch",
+	"customers": "Khách hàng",
+	"carriers": "Nhà xe",
+	"employees": "Nhân viên",
+	"misa": "Dữ liệu MISA",
+	"crm": "Dữ liệu CRM",
+	"users": "Người dùng",
+	"settings": "Cài đặt"
+}

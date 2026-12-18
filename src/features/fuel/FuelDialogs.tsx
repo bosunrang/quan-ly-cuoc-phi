@@ -9,7 +9,7 @@ import {
 	type FuelPrice,
 	fuelRepository,
 } from "../../domain/fuel/fuel.repository";
-import { formatMoney } from "../../shared/lib/format";
+import { formatDate, formatMoney } from "../../shared/lib/format";
 import { parsePastedMoney } from "../../shared/lib/money";
 import { Alert } from "../../shared/ui/Alert";
 import { DateInput } from "../../shared/ui/DateInput/DateInput";
@@ -18,6 +18,7 @@ import { type VehicleType, vehicleLabels } from "./fuelRoute";
 
 type OnlineFuelPrice = {
 	name: string;
+	priceDate: string;
 	region1: number;
 	region2: number;
 	source: string;
@@ -78,6 +79,7 @@ export function ConsumptionDialog({
 	);
 }
 export function PriceDialog({
+	defaultRegion = DEFAULT_REGION,
 	defaultDate,
 	defaultPrice,
 	prices,
@@ -85,6 +87,7 @@ export function PriceDialog({
 	close,
 	saved,
 }: {
+	defaultRegion?: FuelPrice["region"];
 	defaultDate: string;
 	defaultPrice: string;
 	prices: FuelPrice[];
@@ -95,7 +98,7 @@ export function PriceDialog({
 	const [date, setDate] = useState(defaultDate),
 		[price, setPrice] = useState(defaultPrice),
 		[fuelType, setFuelType] = useState(DEFAULT_FUEL_TYPE),
-		[region, setRegion] = useState<FuelPrice["region"]>(DEFAULT_REGION),
+		[region, setRegion] = useState<FuelPrice["region"]>(defaultRegion),
 		[source, setSource] = useState("Nhập tay"),
 		[online, setOnline] = useState<OnlineFuelPrice[]>([]),
 		[onlineError, setOnlineError] = useState<string | null>(null),
@@ -112,7 +115,7 @@ export function PriceDialog({
 				item.effectiveDate <= nextDate,
 		);
 		setPrice(stored ? formatMoney(stored.price) : "");
-		setSource(stored?.source ?? "Nhập tay");
+		setSource(stored?.effectiveDate === nextDate ? stored.source : "Nhập tay");
 	};
 	const selectDate = (nextDate: string) => {
 		setDate(nextDate);
@@ -130,27 +133,34 @@ export function PriceDialog({
 		item: OnlineFuelPrice,
 		nextRegion: FuelPrice["region"],
 	) => {
-		selectFuelType(item.name.includes("E5") ? E5_FUEL_TYPE : DEFAULT_FUEL_TYPE);
+		setFuelType(item.name.includes("E5") ? E5_FUEL_TYPE : DEFAULT_FUEL_TYPE);
+		setDate(item.priceDate);
 		setRegion(nextRegion);
 		setPrice(formatMoney(item[nextRegion]));
 		setSource(item.source);
 	};
-	const onlineChoices = online.filter(
-		(item) => item.name.includes("E10") || item.name.includes("E5"),
+	const onlineChoices = online.filter((item) =>
+		fuelTypes.length === 1 && fuelTypes[0] === DEFAULT_FUEL_TYPE
+			? item.name === "Xăng E10 RON 95-III"
+			: item.name.includes("E10") || item.name.includes("E5"),
 	);
 	return (
 		<Dialog
 			className="fuel-price-dialog"
 			title="Cập nhật giá xăng"
-			subtitle="Chọn ngày và khu vực để xem hoặc cập nhật mốc giá; giá online chỉ là gợi ý."
+			subtitle="Chọn ngày và khu vực để xem hoặc cập nhật mốc giá."
 			onClose={close}
 			confirmLabel="Lưu mốc giá"
+			confirmDisabled={onlineLoading}
 			onConfirm={async () => {
+				const amount = Number(price.replace(/\D/g, ""));
+				if (!Number.isSafeInteger(amount) || amount <= 0)
+					throw new Error("Giá xăng phải là số nguyên lớn hơn 0.");
 				const savedPrice = await fuelRepository.savePrice({
 					effectiveDate: date,
 					fuelType,
 					region,
-					price: Number(price.replace(/\D/g, "")),
+					price: amount,
 					source,
 				});
 				await saved(savedPrice);
@@ -197,6 +207,7 @@ export function PriceDialog({
 						inputMode="numeric"
 						onChange={(event) => {
 							const digits = event.target.value.replace(/\D/g, "");
+							setSource("Nhập tay");
 							setPrice(digits ? formatMoney(Number(digits)) : "");
 						}}
 						onPaste={(event) => {
@@ -205,6 +216,7 @@ export function PriceDialog({
 							);
 							if (pasted === null) return;
 							event.preventDefault();
+							setSource("Nhập tay");
 							setPrice(formatMoney(pasted));
 						}}
 					/>
@@ -223,14 +235,19 @@ export function PriceDialog({
 				disabled={onlineLoading}
 				onClick={async () => {
 					setOnlineError(null);
+					setOnline([]);
 					setOnlineLoading(true);
 					try {
 						const next = await fuelRepository.online();
+						if (!next.priceDate)
+							throw new Error("Bảng giá online thiếu ngày hiệu lực.");
 						setOnline(
-							next.items.map((item) => ({ ...item, source: next.source })),
+							next.items.map((item) => ({
+								...item,
+								source: next.source,
+								priceDate: next.priceDate,
+							})),
 						);
-						setSource(next.source);
-						if (next.priceDate) setDate(next.priceDate);
 					} catch (cause) {
 						setOnlineError(
 							cause instanceof Error
@@ -249,7 +266,9 @@ export function PriceDialog({
 				<div className="fuel-online-choices">
 					{onlineChoices.map((item) => (
 						<div className="fuel-online-group" key={item.name}>
-							<strong>{item.name}</strong>
+							<strong>
+								{item.name} · {formatDate(item.priceDate)}
+							</strong>
 							<button
 								className="fuel-online-choice"
 								type="button"

@@ -7,6 +7,7 @@ const CACHE_LIMIT = 500;
 const VIETMAP_TIMEOUT_MS = 15_000;
 const vietmapRouteCache = new Map();
 const vietmapPlaceCache = new Map();
+const pendingPlaces = new Map();
 
 function cacheResult(cache, key, value) {
   if (cache.size >= CACHE_LIMIT) cache.delete(cache.keys().next().value);
@@ -30,24 +31,68 @@ function vietmapUrl(path, params) {
   return url;
 }
 
-async function vietmapJson(url, failureMessage) {
-  const response = await fetch(url, { signal: AbortSignal.timeout(VIETMAP_TIMEOUT_MS) });
+async function vietmapJson(url, failureMessage, signal = AbortSignal.timeout(VIETMAP_TIMEOUT_MS)) {
+  const response = await fetch(url, { signal });
   const payload = await response.json().catch(() => null);
   if (!response.ok) {
     const detail = cleanText(
       Array.isArray(payload?.messages) ? payload.messages.join(', ') : payload?.message,
       300,
     );
-    throw new Error(detail || failureMessage);
+    throw Object.assign(new Error(detail || failureMessage), { providerStatus: response.status });
   }
   return payload;
 }
 
-async function vietmapCoordinates(address, apiKey) {
-  const key = normalizeSearchText(address);
+async function salesAddressSuggestions(text, apiKey, signal) {
+  if (text.length < 3) return [];
+  if (!apiKey) throw new Error('Chưa cấu hình VietMap.');
+  const matches = await vietmapJson(
+    vietmapUrl('/api/autocomplete/v4', [
+      ['apikey', apiKey],
+      ['text', text],
+      ['display_type', '5'],
+    ]),
+    'Không lấy được gợi ý từ VietMap.',
+    signal,
+  );
+  if (!Array.isArray(matches)) throw new Error('Phản hồi VietMap không hợp lệ.');
+  const suggestions = new Map();
+  for (const match of matches) {
+    const address = typeof match?.display === 'string' ? match.display.trim() : '';
+    const refId = match?.ref_id;
+    if (
+      !address ||
+      address.length > 500 ||
+      typeof refId !== 'string' ||
+      !refId.trim() ||
+      refId.length > 4096
+    )
+      continue;
+    suggestions.set(refId, { address, refId });
+    if (suggestions.size === 5) break;
+  }
+  return [...suggestions.values()];
+}
+
+async function vietmapCoordinates(address, apiKey, refId) {
+  const key = refId
+    ? JSON.stringify(['ref', refId])
+    : JSON.stringify(['text', address.trim().toLowerCase()]);
   const cached = vietmapPlaceCache.get(key);
   if (cached) return cached;
+  // Hai chặng liên tiếp chỉ cần tra tọa độ điểm chung một lần.
+  if (pendingPlaces.has(key)) return pendingPlaces.get(key);
+  const request = refId ? resolvePlace(refId, apiKey) : lookupPlace(address, apiKey);
+  pendingPlaces.set(key, request);
+  try {
+    return cacheResult(vietmapPlaceCache, key, await request);
+  } finally {
+    pendingPlaces.delete(key);
+  }
+}
 
+async function searchRef(address, apiKey, signal) {
   const matches = await vietmapJson(
     vietmapUrl('/api/search/v4', [
       ['apikey', apiKey],
@@ -55,43 +100,73 @@ async function vietmapCoordinates(address, apiKey) {
       ['display_type', '5'],
     ]),
     'VietMap không tìm được địa chỉ',
+    signal,
   );
   const refId = cleanText(Array.isArray(matches) ? matches[0]?.ref_id : '', 1000);
   if (!refId) throw new Error('VietMap không tìm được địa chỉ');
+  return refId;
+}
 
+async function lookupPlace(address, apiKey) {
+  return resolvePlace(await searchRef(address, apiKey), apiKey);
+}
+
+async function resolvePlace(refId, apiKey, signal) {
   const place = await vietmapJson(
     vietmapUrl('/api/place/v4', [
       ['apikey', apiKey],
       ['refid', refId],
     ]),
     'VietMap không lấy được tọa độ địa chỉ',
+    signal,
   );
-  const lat = Number(place?.lat);
-  const lng = Number(place?.lng);
-  if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+  const lat = Number(place?.lat ?? Number.NaN);
+  const lng = Number(place?.lng ?? Number.NaN);
+  if (!Number.isFinite(lat) || Math.abs(lat) > 90 || !Number.isFinite(lng) || Math.abs(lng) > 180) {
     throw new Error('VietMap không lấy được tọa độ địa chỉ');
   }
-  return cacheResult(vietmapPlaceCache, key, { lat, lng });
+  return { lat, lng };
 }
 
-async function vietmapRouteDistance(from, to, apiKey, forceRefresh = false) {
-  const key = routeKey(from, to);
+async function vietmapRouteDistance(
+  from,
+  to,
+  apiKey,
+  forceRefresh = false,
+  vehicle = 'car',
+  sales = null,
+) {
+  const key = sales
+    ? JSON.stringify([vehicle, from, to, sales.fromRef, sales.toRef])
+    : routeKey(from, to);
   const cached = vietmapRouteCache.get(key);
   if (cached && !forceRefresh) return cached;
 
   const [origin, destination] = await Promise.all([
-    vietmapCoordinates(from, apiKey),
-    vietmapCoordinates(to, apiKey),
+    vietmapCoordinates(from, apiKey, sales?.fromRef),
+    vietmapCoordinates(to, apiKey, sales?.toRef),
   ]);
+  const meters = await routeMeters(origin, destination, apiKey, vehicle);
+  const km = sales && meters === 0 ? 0 : roundedKilometers(meters);
+  if (km === null || (!sales && !km)) throw new Error('VietMap không trả về quãng đường');
+  return cacheResult(vietmapRouteCache, key, {
+    km,
+    source: 'VietMap',
+    estimated: false,
+  });
+}
+
+async function routeMeters(origin, destination, apiKey, vehicle, signal) {
   const payload = await vietmapJson(
     vietmapUrl('/api/route/v4', [
       ['apikey', apiKey],
       ['point', `${origin.lat},${origin.lng}`],
       ['point', `${destination.lat},${destination.lng}`],
-      ['vehicle', 'car'],
+      ['vehicle', vehicle],
       ['points_encoded', 'true'],
     ]),
     'VietMap không thể tính tuyến đường',
+    signal,
   );
   const detail = cleanText(
     Array.isArray(payload?.messages) ? payload.messages.join(', ') : payload?.messages,
@@ -100,13 +175,46 @@ async function vietmapRouteDistance(from, to, apiKey, forceRefresh = false) {
   if (payload?.code && payload.code !== 'OK') {
     throw new Error(detail || 'VietMap không thể tính tuyến đường');
   }
-  const km = roundedKilometers(payload?.paths?.[0]?.distance);
-  if (!km) throw new Error('VietMap không trả về quãng đường');
-  return cacheResult(vietmapRouteCache, key, {
-    km,
-    source: 'VietMap',
-    estimated: false,
-  });
+  return payload?.paths?.[0]?.distance;
+}
+
+// Thử trực tiếp từng dịch vụ bằng địa điểm công cộng, không đọc hoặc ghi bộ nhớ đệm.
+async function checkVietMapConnection(apiKey) {
+  const signal = AbortSignal.timeout(VIETMAP_TIMEOUT_MS);
+  const address = 'Chợ Bến Thành, Hồ Chí Minh';
+  let step = 'gợi ý địa chỉ';
+  try {
+    const suggestions = await salesAddressSuggestions(address, apiKey, signal);
+    if (!suggestions.length) throw new Error();
+    step = 'tìm địa chỉ';
+    const ref = await searchRef(address, apiKey, signal);
+    step = 'lấy tọa độ';
+    const origin = await resolvePlace(ref, apiKey, signal);
+    step = 'tính quãng đường';
+    const meters = await routeMeters(origin, { lat: 10.7798, lng: 106.699 }, apiKey, 'car', signal);
+    if (!Number.isFinite(meters) || meters <= 0) throw new Error();
+    return { ok: true };
+  } catch (error) {
+    // Chỉ trả thông báo đã định sẵn, không gửi lỗi gốc có thể chứa khóa.
+    const status = error.providerStatus;
+    if (status === 401)
+      return { ok: false, message: 'VietMap từ chối khóa (401). Hãy kiểm tra lại khóa API.' };
+    if (status === 403 || status === 423)
+      return {
+        ok: false,
+        message: `VietMap từ chối yêu cầu ${step} (${status}). Hãy kiểm tra quyền và hạn mức của khóa.`,
+      };
+    if (status === 429)
+      return {
+        ok: false,
+        message: 'VietMap đang giới hạn số yêu cầu (429). Vui lòng thử lại sau.',
+      };
+    if (signal.aborted || error.name === 'TimeoutError')
+      return { ok: false, message: 'VietMap phản hồi quá lâu. Vui lòng thử lại.' };
+    if (error instanceof TypeError)
+      return { ok: false, message: 'Không kết nối được với VietMap. Hãy kiểm tra mạng máy chủ.' };
+    return { ok: false, message: `VietMap chưa trả về kết quả khi ${step}. Vui lòng thử lại sau.` };
+  }
 }
 
 function saveRouteLegs(db, recordId, legs, at) {
@@ -193,4 +301,16 @@ async function estimateRoute({ db, from, to, vietmapApiKey, forceRefresh = false
   return result;
 }
 
-module.exports = { estimateRoute, saveRouteLegs };
+// Chặng kinh doanh tách riêng theo chiều đi, phương tiện và địa điểm đã chọn.
+async function salesRouteDistance(from, to, apiKey, vehicle, refs = {}) {
+  if (!apiKey) throw new Error('Chưa cấu hình VIETMAP_API_KEY trên máy chủ.');
+  return vietmapRouteDistance(from, to, apiKey, false, vehicle, refs);
+}
+
+module.exports = {
+  estimateRoute,
+  saveRouteLegs,
+  salesRouteDistance,
+  salesAddressSuggestions,
+  checkVietMapConnection,
+};

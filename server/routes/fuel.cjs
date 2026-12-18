@@ -125,13 +125,18 @@ function register(router) {
     const to = cleanText(c.body.to, 250);
     const forceRefresh = c.body.forceRefresh === true;
     if (!from || !to) throw badRequest('Vui lòng nhập điểm đi và điểm đến trước khi lấy km.');
-    const vietmapApiKey = cleanText(process.env.VIETMAP_API_KEY, 250);
+    const vietmapApiKey = await c.vietmap.get();
     try {
       return await estimateRoute({ db: c.db, from, to, vietmapApiKey, forceRefresh });
     } catch (cause) {
-      const message = cause instanceof Error ? cleanText(cause.message, 320) : '';
+      // Không chuyển tiếp thông báo từ nhà cung cấp vì có thể chứa khóa API.
+      if (!vietmapApiKey) throw badRequest('Chưa cấu hình VietMap trong Cài đặt.');
+      if ([401, 403].includes(cause.providerStatus))
+        throw badRequest('VietMap từ chối truy cập. Hãy kiểm tra khóa API trong Cài đặt.');
       throw badRequest(
-        `VietMap không lấy được km: ${message || 'kiểm tra lại API key và hạn mức.'}`,
+        cause.name === 'TimeoutError'
+          ? 'VietMap phản hồi quá lâu.'
+          : 'VietMap không lấy được km. Hãy kiểm tra địa chỉ và hạn mức.',
       );
     }
   });

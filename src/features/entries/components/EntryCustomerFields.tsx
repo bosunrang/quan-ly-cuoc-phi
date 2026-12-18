@@ -3,6 +3,10 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { formatDate } from "../../../shared/lib/format";
 import { normalizeText } from "../../../shared/lib/text";
 import { Field } from "../../../shared/ui/Field";
+import {
+	MobileSearchField,
+	useMobileSearch,
+} from "../../../shared/ui/MobileSearchField";
 import { useInputMenuPosition } from "../../../shared/ui/useInputMenuPosition";
 import type { EntryFields } from "./entryForm";
 import type { useEntryCatalog } from "./useEntryCatalog";
@@ -25,6 +29,7 @@ export function EntryCustomerFields({
 		orders,
 		context,
 	} = customer;
+	const mobile = useMobileSearch();
 	const [customerPickerOpen, setCustomerPickerOpen] = useState(false);
 	const { inputRef, menuRef, position } =
 		useInputMenuPosition(customerPickerOpen);
@@ -66,83 +71,116 @@ export function EntryCustomerFields({
 				label="Khách hàng *"
 				error={fieldError(!form.customer.trim(), "Vui lòng chọn khách hàng.")}
 			>
-				{(id) => (
-					<fieldset
-						className="entry-customer-picker"
-						aria-label="Tìm và chọn khách hàng"
-						onKeyDown={(event) => {
-							if (event.key !== "Escape" || !customerPickerOpen) return;
-							event.preventDefault();
-							inputRef.current?.focus({ preventScroll: true });
-							setCustomerPickerOpen(false);
-						}}
-						onBlur={(event) => {
-							if (!event.currentTarget.contains(event.relatedTarget))
-								setCustomerPickerOpen(false);
-						}}
-					>
-						<input
+				{(id) =>
+					mobile ? (
+						<MobileSearchField
 							id={id}
-							ref={inputRef}
 							value={customerSearch}
-							placeholder="Gõ tên hoặc mã khách hàng…"
-							autoComplete="off"
-							onFocus={(event) => {
-								event.currentTarget.select();
-								setCustomerPickerOpen(true);
-							}}
-							onClick={(event) => {
-								if (!customerPickerOpen || !matchingCustomers.length)
-									event.currentTarget.select();
-								setCustomerPickerOpen(true);
-							}}
-							onChange={(event) => {
-								const name = event.target.value;
-								setCustomerSearch(name);
-								setCustomerPickerOpen(true);
-								if (customerId) void chooseCustomer(0, true);
+							label="Chọn khách hàng"
+							placeholder="Tìm tên, mã hoặc tỉnh thành"
+							onClear={() => void chooseCustomer(0)}
+							search={(query) => {
+								const words = normalizeText(query).split(" ");
+								return customerSearchIndex
+									.filter(({ searchKey }) =>
+										words.every((word) => searchKey.includes(word)),
+									)
+									.slice(0, 20)
+									.map(({ customer: item }) => ({
+										key: item.id,
+										title: item.name,
+										description: [
+											item.customerCode
+												? `Mã ${item.customerCode}`
+												: "Chưa có mã",
+											item.provinceCity,
+										]
+											.filter(Boolean)
+											.join(" · "),
+										select: () => {
+											if (item.id !== customerId) void chooseCustomer(item.id);
+										},
+									}));
 							}}
 						/>
-						{customerPickerOpen && (
-							<div
-								ref={menuRef}
-								role="listbox"
-								className="entry-customer-options"
-								style={position}
-							>
-								{matchingCustomers.length ? (
-									matchingCustomers.map((customer) => (
-										<button
-											key={customer.id}
-											type="button"
-											role="option"
-											className="entry-customer-option"
-											onMouseDown={(event) => event.preventDefault()}
-											onClick={() => {
-												setCustomerPickerOpen(false);
-												void chooseCustomer(customer.id);
-											}}
-										>
-											<span>{customer.name}</span>
-											<small className="entry-customer-meta">
-												{customer.customerCode
-													? `Mã ${customer.customerCode}`
-													: "Chưa có mã"}
-												{customer.provinceCity
-													? ` · ${customer.provinceCity}`
-													: ""}
-											</small>
-										</button>
-									))
-								) : (
-									<p className="entry-customer-empty">
-										Không tìm thấy khách hàng phù hợp.
-									</p>
-								)}
-							</div>
-						)}
-					</fieldset>
-				)}
+					) : (
+						<fieldset
+							className="entry-customer-picker"
+							aria-label="Tìm và chọn khách hàng"
+							onKeyDown={(event) => {
+								if (event.key !== "Escape" || !customerPickerOpen) return;
+								event.preventDefault();
+								inputRef.current?.focus({ preventScroll: true });
+								setCustomerPickerOpen(false);
+							}}
+							onBlur={(event) => {
+								if (!event.currentTarget.contains(event.relatedTarget))
+									setCustomerPickerOpen(false);
+							}}
+						>
+							<input
+								id={id}
+								ref={inputRef}
+								value={customerSearch}
+								placeholder="Gõ tên hoặc mã khách hàng…"
+								autoComplete="off"
+								onFocus={(event) => {
+									event.currentTarget.select();
+									setCustomerPickerOpen(true);
+								}}
+								onClick={(event) => {
+									if (!customerPickerOpen || !matchingCustomers.length)
+										event.currentTarget.select();
+									setCustomerPickerOpen(true);
+								}}
+								onChange={(event) => {
+									const name = event.target.value;
+									setCustomerSearch(name);
+									setCustomerPickerOpen(true);
+									if (customerId) void chooseCustomer(0, true);
+								}}
+							/>
+							{customerPickerOpen && (
+								<div
+									ref={menuRef}
+									role="listbox"
+									className="entry-customer-options"
+									style={position}
+								>
+									{matchingCustomers.length ? (
+										matchingCustomers.map((customer) => (
+											<button
+												key={customer.id}
+												type="button"
+												role="option"
+												className="entry-customer-option"
+												onMouseDown={(event) => event.preventDefault()}
+												onClick={() => {
+													setCustomerPickerOpen(false);
+													void chooseCustomer(customer.id);
+												}}
+											>
+												<span>{customer.name}</span>
+												<small className="entry-customer-meta">
+													{customer.customerCode
+														? `Mã ${customer.customerCode}`
+														: "Chưa có mã"}
+													{customer.provinceCity
+														? ` · ${customer.provinceCity}`
+														: ""}
+												</small>
+											</button>
+										))
+									) : (
+										<p className="entry-customer-empty">
+											Không tìm thấy khách hàng phù hợp.
+										</p>
+									)}
+								</div>
+							)}
+						</fieldset>
+					)
+				}
 			</Field>
 			{customerId && !form.misaDocumentDate && (
 				<section className="entry-misa-orders">

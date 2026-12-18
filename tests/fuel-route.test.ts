@@ -9,7 +9,11 @@ import {
 	newLeg,
 	routeSummary,
 } from "../src/domain/fuel/fuel.draft";
-import { fuelRouteStops, pointLabel } from "../src/features/fuel/fuelRoute";
+import {
+	formatLegFee,
+	fuelRouteStops,
+	pointLabel,
+} from "../src/features/fuel/fuelRoute";
 
 describe("Ký hiệu và lộ trình tính xăng", () => {
 	it("giữ thứ tự sau điểm Z đến hết chặng thứ 50", () => {
@@ -50,6 +54,18 @@ describe("Ký hiệu và lộ trình tính xăng", () => {
 });
 
 describe("Tính tiền và dùng lại quãng đường", () => {
+	it("phân biệt chặng chưa tính với chặng có tiền xăng bằng 0", () => {
+		expect(formatLegFee("", 0)).toBe("—");
+		expect(formatLegFee("  ", 0)).toBe("—");
+		expect(formatLegFee("abc", 0)).toBe("—");
+		expect(formatLegFee(undefined, 0)).toBe("—");
+		expect(formatLegFee(5, undefined)).toBe("—");
+		expect(formatLegFee("5", 0)).toBe("0");
+		expect(formatLegFee(0, 0)).toBe("0");
+		expect(formatLegFee("2,5", 1250)).toBe("1.250");
+		expect(formatLegFee(2.5, 1250)).toBe("1.250");
+	});
+
 	it("làm tròn một lần trên tổng km và tách riêng chi phí khác", () => {
 		const { routeLegs, totalKm, extraCostTotal } = routeSummary(
 			[

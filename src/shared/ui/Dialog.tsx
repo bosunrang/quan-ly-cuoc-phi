@@ -11,9 +11,12 @@ function fieldValues(form: HTMLFormElement) {
 	return JSON.stringify(
 		Array.from(
 			form.querySelectorAll<
-				HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+				| HTMLInputElement
+				| HTMLSelectElement
+				| HTMLTextAreaElement
+				| HTMLButtonElement
 			>(
-				'input:not([type="hidden"], [type="file"], [type="search"]), textarea, select',
+				'input:not([type="hidden"], [type="file"], [type="search"]), textarea, select, button[data-field-value]',
 			),
 			(field) => {
 				if (

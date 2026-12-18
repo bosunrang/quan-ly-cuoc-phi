@@ -4,10 +4,10 @@ import { pageConfig } from "../src/app/pageConfig";
 import type { PageId } from "../src/types";
 
 describe("thanh điều hướng theo quyền", () => {
-	it("nhân viên chỉ được cấp thẻ nhập cước thì chỉ thấy nhóm Theo dõi & vận hành", () => {
+	it("nhân viên chỉ được cấp thẻ nhập cước thì chỉ thấy nhóm Vận hành", () => {
 		const groups = visibleGroups(["entries"]);
 		expect(groups).toHaveLength(1);
-		expect(groups[0].label).toBe("Theo dõi & vận hành");
+		expect(groups[0].label).toBe("Vận hành");
 		expect(groups[0].items.map((item) => item.id)).toEqual(["entries"]);
 	});
 
@@ -31,17 +31,28 @@ describe("thanh điều hướng theo quyền", () => {
 				items: group.items.map((item) => item.label),
 			})),
 		).toEqual([
+			{ label: undefined, items: ["Tổng quan"] },
 			{
-				label: "Theo dõi & vận hành",
-				items: ["Tổng quan", "Nhập chi phí gửi hàng", "Tính giá xăng"],
-			},
-			{
-				label: "Dữ liệu",
-				items: ["Dữ liệu MISA", "Khách hàng", "Nhân viên", "Nhà xe"],
+				label: "Vận hành",
+				items: [
+					"Nhập chi phí gửi hàng",
+					"Tính xăng giao hàng",
+					"Tính xăng kinh doanh",
+				],
 			},
 			{
 				label: "Báo cáo",
 				items: ["Cước gửi hàng", "Cước chênh lệch"],
+			},
+			{
+				label: "Danh mục",
+				items: [
+					"Khách hàng",
+					"Nhà xe",
+					"Nhân viên",
+					"Dữ liệu MISA",
+					"Dữ liệu CRM",
+				],
 			},
 			{
 				label: "Hệ thống",

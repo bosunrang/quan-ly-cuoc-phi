@@ -5,10 +5,17 @@ const { describe, test } = require('node:test');
 const {
   FUEL_TYPES,
   calculateFuelTotal,
+  fuelPriceInput,
   fuelRecordInput,
 } = require('../../server/fuel/calculation.cjs');
 
 describe('tính tiền xăng', () => {
+  test('không lưu mốc giá xăng trống, bằng 0 hoặc vượt giới hạn số nguyên', () => {
+    const input = { effectiveDate: '2026-12-17', fuelType: 'Xăng E10', region: 'region2' };
+    for (const price of ['', null, 0, Number.MAX_SAFE_INTEGER + 1])
+      assert.throws(() => fuelPriceInput({ ...input, price }), /Giá xăng/);
+    assert.equal(fuelPriceInput({ ...input, price: 18400 }).price, 18400);
+  });
   test('danh mục nhiên liệu có E10 và E5 để cập nhật giá', () => {
     assert.ok(FUEL_TYPES.includes('Xăng E10'));
     assert.ok(FUEL_TYPES.includes('Xăng E5 RON 92'));

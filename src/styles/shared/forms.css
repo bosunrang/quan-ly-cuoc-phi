@@ -242,6 +242,9 @@
   --alert-border: var(--status-danger-border);
   color: var(--status-danger-text);
 }
+.form-alert.is-error:has(> .button) {
+  align-items: center;
+}
 .form-alert.is-success {
   --alert-bg: var(--status-success-bg);
   --alert-border: var(--status-success-border);

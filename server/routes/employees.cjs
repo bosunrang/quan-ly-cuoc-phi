@@ -7,6 +7,29 @@ const { writeAudit } = require('../audit.cjs');
 const { badRequest, notFound } = require('../http.cjs');
 
 const PAGE = 'employees';
+const employeeColumns = `employees.*, p.crm_code, p.department, p.vehicle`;
+const profileJoin = 'LEFT JOIN employee_profiles p ON p.employee_id = employees.id';
+
+function saveProfile(db, id, body, previous) {
+  const code =
+    text(body.crmCode ?? previous?.crm_code, 'mã CRM', { max: 100 }).toUpperCase() || null;
+  const department = body.department ?? previous?.department ?? 'delivery';
+  const vehicle = body.vehicle ?? previous?.vehicle ?? 'motorcycle';
+  if (!['delivery', 'sales'].includes(department) || !['motorcycle', 'truck'].includes(vehicle))
+    throw badRequest('Bộ phận hoặc phương tiện không hợp lệ.');
+  if (
+    code &&
+    db.prepare('SELECT 1 FROM employee_profiles WHERE crm_code=? AND employee_id<>?').get(code, id)
+  )
+    throw badRequest('Mã CRM này đã được liên kết với nhân viên khác.');
+  db.prepare(`INSERT INTO employee_profiles(employee_id,crm_code,department,vehicle) VALUES(?,?,?,?)
+    ON CONFLICT(employee_id) DO UPDATE SET crm_code=excluded.crm_code,department=excluded.department,vehicle=excluded.vehicle`).run(
+    id,
+    code,
+    department,
+    vehicle,
+  );
+}
 
 function userId(value) {
   if (value === null || value === undefined || value === '') return null;
@@ -31,6 +54,9 @@ function toApi(row) {
   return {
     id: row.id,
     fullName: row.full_name,
+    crmCode: row.crm_code ?? '',
+    department: row.department ?? 'delivery',
+    vehicle: row.vehicle ?? 'motorcycle',
     address: row.address,
     userId: row.user_id,
     linkedUsername: row.username ?? '',
@@ -41,7 +67,9 @@ function toApi(row) {
 }
 
 function load(db, id) {
-  const row = db.prepare('SELECT * FROM employees WHERE id = ?').get(id);
+  const row = db
+    .prepare(`SELECT ${employeeColumns} FROM employees ${profileJoin} WHERE employees.id = ?`)
+    .get(id);
   if (!row) throw notFound('Không tìm thấy nhân viên.');
   return row;
 }
@@ -62,13 +90,14 @@ function register(router) {
     const search = normalizeSearchText(String(c.query.search ?? '').slice(0, 150));
     const rows = c.db
       .prepare(
-        `SELECT employees.*, users.username
+        `SELECT ${employeeColumns}, users.username
        FROM employees
+       ${profileJoin}
        LEFT JOIN users ON users.id = employees.user_id
-       WHERE employees.search_text LIKE ?
+       WHERE employees.search_text LIKE ? OR vn_normalize(p.crm_code) LIKE ?
        ORDER BY employees.is_active DESC, employees.full_name COLLATE NOCASE, employees.id`,
       )
-      .all(`%${search}%`);
+      .all(`%${search}%`, `%${search}%`);
     const summary = c.db
       .prepare(
         `SELECT COUNT(*) AS count,
@@ -106,6 +135,7 @@ function register(router) {
           at,
           at,
         );
+      saveProfile(c.db, Number(result.lastInsertRowid), c.body);
       const row = load(c.db, Number(result.lastInsertRowid));
       writeAudit(c.db, c.user, 'employee.create', 'employee', row.id, toApi(row));
       return toApi(row);
@@ -131,6 +161,7 @@ function register(router) {
           new Date().toISOString(),
           before.id,
         );
+      saveProfile(c.db, before.id, c.body, before);
       const after = load(c.db, before.id);
       writeAudit(c.db, c.user, 'employee.update', 'employee', before.id, {
         before: toApi(before),

@@ -6,10 +6,10 @@ import {
 	newLeg,
 } from "../../domain/fuel/fuel.draft";
 import type { FuelData } from "../../domain/fuel/fuel.repository";
-import { formatMoney } from "../../shared/lib/format";
+import { useMobileSearch } from "../../shared/ui/MobileSearchField";
 import { MoneyInput } from "../../shared/ui/MoneyInput";
 import { LocationInput } from "./FuelLocationInput";
-import { pointLabel } from "./fuelRoute";
+import { formatLegFee, pointLabel } from "./fuelRoute";
 import type { useFuelRoute } from "./useFuelRoute";
 
 interface Props {
@@ -30,6 +30,7 @@ export function FuelRouteEditor({ route, locations, fees }: Props) {
 		estimatingLegId,
 		estimateAllLegs,
 	} = route;
+	const mobile = useMobileSearch();
 	const actionsRef = useRef<HTMLDivElement>(null);
 	const revealNewRow = () => {
 		requestAnimationFrame(() => {
@@ -54,11 +55,18 @@ export function FuelRouteEditor({ route, locations, fees }: Props) {
 							{index === 0 && employeeId ? (
 								<LocationInput
 									value={origin}
-									ariaLabel="Điểm A"
+									point="A"
 									placeholder="Nhập hoặc chọn điểm xuất phát"
 									locations={locations}
 									onChange={(value) => changeOrigin(value)}
 								/>
+							) : mobile ? (
+								<span className="fuel-linked-point">
+									{from ||
+										(index
+											? "Điểm đến của chặng trước"
+											: "Chọn nhân viên để hiện địa chỉ")}
+								</span>
 							) : (
 								<input
 									value={from}
@@ -77,7 +85,7 @@ export function FuelRouteEditor({ route, locations, fees }: Props) {
 							Điểm {pointLabel(index + 1)}
 							<LocationInput
 								value={leg.destination}
-								ariaLabel={`Điểm ${pointLabel(index + 1)}`}
+								point={pointLabel(index + 1)}
 								placeholder="Ví dụ: Bệnh viện A, số nhà, đường, tỉnh/TP"
 								locations={locations}
 								onChange={(value, allowLegacyRouteMatch, location) =>
@@ -101,7 +109,7 @@ export function FuelRouteEditor({ route, locations, fees }: Props) {
 						<div className="fuel-leg-fee-field">
 							<span>Tiền xăng</span>
 							<div className="fuel-leg-fee">
-								<strong>{fees ? formatMoney(fees[index]) : "—"}</strong>
+								<strong>{formatLegFee(leg.km, fees?.[index])}</strong>
 							</div>
 						</div>
 						{legs.length > 1 && (

@@ -19,9 +19,13 @@ export const pageConfig: Record<PageId, PageMeta> = {
 		title: "Dữ liệu MISA",
 		subtitle: "Nhập và đối chiếu dữ liệu từ phần mềm MISA",
 	},
+	crm: {
+		title: "Dữ liệu CRM",
+		subtitle: "Nhập và tra cứu các lượt check-in của nhân viên kinh doanh",
+	},
 	employees: {
 		title: "Nhân viên",
-		subtitle: "Hồ sơ nhân viên phụ trách gửi hàng",
+		subtitle: "Hồ sơ nhân viên giao hàng",
 	},
 	customers: {
 		title: "Danh sách khách hàng",
@@ -32,8 +36,13 @@ export const pageConfig: Record<PageId, PageMeta> = {
 		subtitle: "Chành xe, địa chỉ, liên hệ và giờ xe chạy",
 	},
 	fuel: {
-		title: "Tính giá xăng",
+		title: "Tính giá xăng giao hàng",
 		subtitle: "Quy đổi chi phí nhiên liệu theo quãng đường",
+	},
+	sales_fuel: {
+		title: "Tính giá xăng kinh doanh",
+		subtitle:
+			"Tính tiền xăng từ điểm check-in đầu tiên đến điểm cuối cùng mỗi ngày",
 	},
 	reports_employee: {
 		title: "Báo cáo cước gửi hàng",

@@ -6,7 +6,21 @@ import type {
 	SettingsBackup,
 } from "./settings.model";
 
+export interface VietMapStatus {
+	source: "none" | "environment" | "saved" | "unreadable";
+}
+
 export const settingsRepository = {
+	vietMapStatus: () => api<VietMapStatus>("GET", "/api/settings/vietmap"),
+	checkVietMapKey: (key?: string) =>
+		api<{ ok: true } | { ok: false; message: string }>(
+			"POST",
+			"/api/settings/vietmap/check",
+			{ key },
+		),
+	saveVietMapKey: (key: string) =>
+		api<VietMapStatus>("PATCH", "/api/settings/vietmap", { key }),
+
 	get(): Promise<AppSettings> {
 		return api<AppSettings>("GET", "/api/settings");
 	},

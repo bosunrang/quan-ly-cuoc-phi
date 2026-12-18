@@ -524,6 +524,15 @@ test('lưu, sửa và xóa kỳ tính xăng vẫn giữ tổng tiền và các c
   });
   assert.equal(later.status, 200);
 
+  const filtered = (query) => call('GET', '/api/fuel/records?' + query);
+  const inside = await filtered(`employeeId=${body.employeeId}&from=2026-09-03&to=2026-09-03`);
+  assert.equal(inside.data.recordsTotal, 1);
+  assert.equal(inside.data.records[0].id, created.data.id);
+  assert.equal((await filtered('from=2026-09-05&to=2026-09-10&limit=1')).data.recordsTotal, 2);
+  assert.equal((await filtered('from=2026-09-06')).data.recordsTotal, 1);
+  assert.equal((await filtered('to=2026-08-31')).data.recordsTotal, 0);
+  assert.equal((await filtered('from=2026-09-03&to=2026-09-02')).status, 400);
+
   // Chuyển trang lịch sử chỉ trả lịch sử, không kèm danh mục địa điểm/giá.
   const page = await call('GET', '/api/fuel/records?limit=1&offset=1');
   assert.equal(page.status, 200);

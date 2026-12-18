@@ -3,7 +3,8 @@
 const http = require('node:http');
 const { existsSync } = require('node:fs');
 
-const { openDatabase, SCHEMA_VERSION } = require('./db.cjs');
+const { openDatabase } = require('./db.cjs');
+const { createVietMapKeys } = require('./settings/vietmap.cjs');
 const { startAutomaticBackups } = require('./automatic-backup.cjs');
 const auth = require('./auth.cjs');
 const { writeAudit } = require('./audit.cjs');
@@ -60,8 +61,15 @@ function bearerToken(req) {
   return header.startsWith('Bearer ') ? header.slice(7).trim() : null;
 }
 
-function createApp({ dbFile, staticRoot, allowDevLogin = false, automaticBackupDir = null }) {
-  const db = openDatabase(dbFile);
+function createApp({
+  dbFile,
+  staticRoot,
+  allowDevLogin = false,
+  automaticBackupDir = null,
+  sharedDesktop = false,
+}) {
+  const db = openDatabase(dbFile, { sharedDesktop });
+  const vietmap = createVietMapKeys(dbFile);
   const seeded = seedFirstAdmin(db);
   let backupScheduler = null;
 
@@ -76,7 +84,9 @@ function createApp({ dbFile, staticRoot, allowDevLogin = false, automaticBackupD
   require('./routes/dashboard.cjs').register(router);
   require('./routes/settings.cjs').register(router);
   require('./routes/misa.cjs').register(router);
+  require('./routes/crm.cjs').register(router);
   require('./routes/fuel.cjs').register(router);
+  require('./routes/sales-fuel.cjs').register(router);
   const reports = require('./routes/reports.cjs').register(router);
 
   // Chỉ dành cho lúc xây dựng giao diện. Bản Electron không bật tùy chọn này.
@@ -104,7 +114,7 @@ function createApp({ dbFile, staticRoot, allowDevLogin = false, automaticBackupD
 
   router.get('/api/health', async () => ({
     status: 'ok',
-    schema: SCHEMA_VERSION,
+    schema: db.prepare('PRAGMA user_version').get().user_version,
   }));
 
   async function handle(req, res) {
@@ -143,6 +153,7 @@ function createApp({ dbFile, staticRoot, allowDevLogin = false, automaticBackupD
 
     const context = {
       db,
+      vietmap,
       req,
       user,
       token,

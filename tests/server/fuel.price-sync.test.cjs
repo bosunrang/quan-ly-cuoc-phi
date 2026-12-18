@@ -51,7 +51,7 @@ function petrolimexPrice(priceDate, region1) {
   });
 }
 
-test('tự lưu giá Xăng E10 RON 95-III Vùng 1 theo từng ngày điều chỉnh', async () => {
+test('tự lưu giá Xăng E10 RON 95-III cả hai vùng theo từng ngày điều chỉnh', async () => {
   const { db, directory } = testDatabase();
   try {
     assert.deepEqual(await syncPetrolimexE10Price(db, petrolimexPrice('2026-10-15', 26_720)), {
@@ -71,13 +71,15 @@ test('tự lưu giá Xăng E10 RON 95-III Vùng 1 theo từng ngày điều ch�
     });
     const savedPrices = db
       .prepare(
-        'SELECT effective_date, fuel_type, region, price FROM fuel_prices ORDER BY effective_date',
+        'SELECT effective_date, fuel_type, region, price FROM fuel_prices ORDER BY effective_date,region',
       )
       .all()
       .map((item) => ({ ...item }));
     assert.deepEqual(savedPrices, [
       { effective_date: '2026-10-15', fuel_type: 'Xăng E10', region: 'region1', price: 26_720 },
+      { effective_date: '2026-10-15', fuel_type: 'Xăng E10', region: 'region2', price: 27_220 },
       { effective_date: '2026-10-22', fuel_type: 'Xăng E10', region: 'region1', price: 25_900 },
+      { effective_date: '2026-10-22', fuel_type: 'Xăng E10', region: 'region2', price: 26_400 },
     ]);
   } finally {
     db.close();
@@ -94,8 +96,17 @@ test('không ghi đè mốc giá được nhập tay cùng ngày', async () => {
        VALUES ('2026-10-15', 'Xăng E10', 'region1', 26_000, 'Nhập tay', 1, '2026-10-15T00:00:00Z', '2026-10-15T00:00:00Z')`,
     ).run();
     const result = await syncPetrolimexE10Price(db, petrolimexPrice('2026-10-15', 26_720));
-    assert.deepEqual(result, { changed: false, price: 26_000, effectiveDate: '2026-10-15' });
-    assert.equal(db.prepare('SELECT price FROM fuel_prices').get().price, 26_000);
+    assert.deepEqual(result, { changed: true, price: 26_000, effectiveDate: '2026-10-15' });
+    assert.equal(
+      db.prepare("SELECT price FROM fuel_prices WHERE region='region1'").get().price,
+      26_000,
+    );
+    db.exec("UPDATE fuel_prices SET price=28000, source='Nhập tay' WHERE region='region2'");
+    await syncPetrolimexE10Price(db, petrolimexPrice('2026-10-15', 26_920));
+    assert.equal(
+      db.prepare("SELECT price FROM fuel_prices WHERE region='region2'").get().price,
+      28000,
+    );
   } finally {
     db.close();
     rmSync(directory, { recursive: true, force: true });

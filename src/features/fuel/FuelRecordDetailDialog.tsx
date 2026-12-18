@@ -1,19 +1,11 @@
-import {
-	ArrowDown,
-	Bike,
-	CarFront,
-	Fuel,
-	Gauge,
-	Pencil,
-	Route,
-	Trash2,
-} from "lucide-react";
+import { Bike, CarFront, Fuel, Gauge, Pencil, Trash2 } from "lucide-react";
 import { fuelLegCosts } from "../../domain/fuel/fuel.draft";
 import type { FuelData } from "../../domain/fuel/fuel.repository";
 import { formatDate, formatMoney } from "../../shared/lib/format";
 import { Alert } from "../../shared/ui/Alert";
 import { Dialog } from "../../shared/ui/Dialog";
-import { fuelRouteStops, pointLabel, vehicleLabels } from "./fuelRoute";
+import { FuelRecordItinerary } from "./FuelRecordItinerary";
+import { fuelRouteStops, vehicleLabels } from "./fuelRoute";
 
 const savedVehicleLabel = (
 	vehicleType: FuelData["records"][number]["vehicleType"],
@@ -32,8 +24,6 @@ export function FuelRecordDetailDialog({
 }) {
 	const legs = record.legs ?? [];
 	const stops = fuelRouteStops(legs);
-	const extraCostsForLeg = (legIndex: number) =>
-		record.extraCosts.filter((item) => (item.legIndex ?? 0) === legIndex);
 	const extraCostTotal = record.extraCosts.reduce(
 		(sum, item) => sum + item.amount,
 		0,
@@ -121,59 +111,13 @@ export function FuelRecordDetailDialog({
 					)}
 				</div>
 			</section>
-			<section className="fuel-record-itinerary">
-				<header>
-					<h4>
-						<Route size={17} /> Lộ trình{" "}
-						{legs.length > 0 && <span>· {legs.length} chặng</span>}
-					</h4>
-					<strong>{formatMoney(record.distanceKm)} km</strong>
-				</header>
-				{stops.length ? (
-					<ol className="fuel-record-route">
-						{stops.map(({ address, nextLeg }, index) => {
-							const marker = pointLabel(index);
-							const split = address.indexOf(",");
-							const leg = nextLeg === null ? null : legs[nextLeg];
-							return (
-								<li key={marker} className={leg ? "has-leg" : ""}>
-									<span className="fuel-record-marker">{marker}</span>
-									<div className="fuel-record-place">
-										<strong>
-											{split > 0 ? address.slice(0, split) : address}
-										</strong>
-										{split > 0 && (
-											<span>{address.slice(split + 1).trim()}</span>
-										)}
-									</div>
-									{leg && nextLeg !== null && (
-										<div className="fuel-record-leg">
-											<div className="fuel-record-distance">
-												<ArrowDown size={14} /> {formatMoney(leg.km)} km
-											</div>
-											<dl>
-												<div>
-													<dt>Tiền xăng</dt>
-													<dd>{formatMoney(fees[nextLeg])}</dd>
-												</div>
-												{extraCostsForLeg(nextLeg).map((item, costIndex) => (
-													// biome-ignore lint/suspicious/noArrayIndexKey: Các khoản chi của chặng đã lưu chỉ hiển thị theo thứ tự ghi nhận.
-													<div key={costIndex}>
-														<dt>{item.name}</dt>
-														<dd>{formatMoney(item.amount)}</dd>
-													</div>
-												))}
-											</dl>
-										</div>
-									)}
-								</li>
-							);
-						})}
-					</ol>
-				) : (
-					<p>Chưa lưu chi tiết lộ trình</p>
-				)}
-			</section>
+			<FuelRecordItinerary
+				stops={stops}
+				legs={legs}
+				fees={fees}
+				distanceKm={record.distanceKm}
+				extraCosts={record.extraCosts}
+			/>
 		</Dialog>
 	);
 }

@@ -44,10 +44,11 @@ buộc đặt mật khẩu mới trước khi cho phép thao tác dữ liệu.
 
 Nếu bản desktop ở cổng 3100 chưa hỗ trợ lịch sử cước, máy chính có thể đặt
 `LOCAL_CARRIER_DB` trong tệp `.env` thành đường dẫn tuyệt đối tới đúng tệp SQLite
-mà bản desktop đang dùng. Khi đó Vite chỉ nghe trên `127.0.0.1`. API bảng cước,
-lịch sử và nhập Excel nhà xe đọc và ghi trực tiếp vào tệp này bằng quyền của
-phiên đăng nhập hiện tại. Các API khác vẫn chuyển tới cổng 3100. Xóa biến này
-khi đổi công ty hoặc sau khi cập nhật bản desktop.
+mà bản desktop đang dùng. Khi đó Vite chỉ nghe trên `127.0.0.1` và dùng toàn bộ
+API của dự án với quyền của phiên đăng nhập hiện tại. Máy chủ web có thể thêm
+các bảng CRM, hồ sơ nhân viên và xăng kinh doanh vào dữ liệu desktop phiên bản 48 mà vẫn giữ phiên bản 48.
+Để sao lưu cả lịch sử này, dùng mục sao lưu của web hoặc bản sao SQLite.
+Xóa biến này khi đổi công ty hoặc sau khi cập nhật bản desktop.
 
 Khi lập phiếu, số lượng mặc định là 1. **Thành tiền cước = đơn giá vận chuyển ×
 số lượng**; phí vào cổng và phí khác được cộng một lần theo phiếu. Chênh lệch
@@ -111,11 +112,75 @@ npm run server
 
 Rồi mở `http://localhost:3100`.
 
+## Xăng kinh doanh
+
+1. Quản trị viên vào **Danh mục → Dữ liệu CRM → Chọn file CRM**. Chọn file
+   `.xlsx` có các cột **Người thực hiện** dạng `Họ tên (Mã CRM)`, **Thời gian check in**
+   và **Địa chỉ check in** trên trang tính đầu tiên. Kiểm tra rồi xác nhận nhập.
+   Các dòng trùng mã, ngày, giờ và địa chỉ check-in chỉ được lưu một lần.
+2. App lấy tên và mã nhân viên từ dữ liệu CRM. Không cần tạo thêm hồ sơ
+   trong danh mục **Nhân viên**.
+3. Vào **Vận hành → Tính xăng kinh doanh**. Gõ tên có dấu, không dấu hoặc mã CRM
+   để tìm nhân viên. Chọn nhân viên, **Từ ngày** và **Đến ngày**.
+   Chọn cùng một ngày để tính riêng ngày đó. App nhớ khoảng ngày đã chọn và
+   lập tuyến riêng cho từng ngày, từ lần check-in đầu tiên đến lần cuối cùng
+   theo thứ tự thời gian. Bảy lượt check-in tạo sáu chặng. Ngày chỉ có một
+   lượt được bỏ qua. App bỏ qua số km và địa chỉ check-out của CRM.
+4. Chọn **Cập nhật km còn thiếu (VietMap)** để tra riêng từng chiều hoặc nhập km
+   từng chặng. Chọn **Vùng 1** (mặc định) hoặc **Vùng 2** rồi **Lưu tính xăng**.
+   App tự đồng bộ giá E10 RON 95-III của cả hai vùng từ Petrolimex và dùng mốc
+   giá có hiệu lực cho từng ngày đi. Nếu thiếu giá của vùng đã chọn, hãy bổ sung
+   trong **Cập nhật giá xăng**. Nếu không kết nối được với Petrolimex, app
+   hiện cảnh báo và dùng giá đã lưu. Khi lấy giá online, hãy chọn giá của
+   vùng cần dùng để điền cả ngày hiệu lực lẫn đơn giá.
+   Lịch sử lưu cả vùng và đơn giá đã dùng.
+   Mỗi chặng hiển thị điểm đi, điểm đến, số km và tiền xăng. Giờ và địa chỉ
+   của hai điểm được lấy từ các lượt check-in liên tiếp trong ngày.
+   Khi sửa điểm đi hoặc điểm đến, nhập từ 3 ký tự rồi dừng gõ để xem tối đa
+   5 gợi ý VietMap. Nhấp vào địa chỉ hoặc dùng phím ↑, ↓ và Enter để chọn.
+   Nhấn Esc để đóng gợi ý và tiếp tục nhập tay. Bấm **Cập nhật km còn thiếu (VietMap)**
+   để tra đường theo đúng địa điểm đã chọn. Điểm chung giữa hai chặng
+   được cập nhật ở cả hai nơi. Địa chỉ sửa chỉ được lưu trong lộ trình tính xăng,
+   dữ liệu CRM gốc vẫn giữ nguyên.
+   Nếu CRM báo “Không tìm thấy vị trí”, app để trống km của các chặng liên quan.
+   Bạn có thể sửa địa chỉ, nhập km thủ công hoặc bỏ qua điểm. Hai địa chỉ thật
+   trùng nhau liên tiếp vẫn được tính 0 km. Khi sửa lịch sử, hãy kiểm tra lại các
+   chặng chưa xác định vị trí mà bản cũ từng tự điền 0 km.
+   Chọn **Bỏ qua** để nối hai điểm còn lại trước và sau lượt check-in đó.
+   Ví dụ, bỏ D sẽ thay C → D và D → E bằng C → E. Bấm **Cập nhật km còn thiếu**
+   hoặc nhập km cho chặng mới. Giữ ít nhất hai điểm mỗi ngày. Chọn **Khôi phục**
+   để đưa điểm trở lại đúng vị trí. Với tuyến đã lưu, vào **Lịch sử → Sửa lộ trình**
+   trước khi khôi phục.
+5. Mỗi mã CRM được lưu một tuyến mỗi ngày. Trong **Lịch sử**, lọc theo nhân viên
+   và khoảng ngày để xem, sửa hoặc xóa các tuyến đã lưu. Khi sửa, app tính lại theo
+   định mức hiện tại và giá có hiệu lực vào ngày đi. Khi lưu hoặc hủy chỉnh sửa,
+   app trả lại lộ trình đang nhập dở. Nếu số lượt hoặc giờ check-in thay đổi
+   trước khi lưu mới, chọn lại nhân viên để tải dữ liệu CRM mới nhất.
+
+Lịch sử này được sao lưu riêng và không cộng vào báo cáo cước giao hàng.
+
+Ở cả hai thẻ tính xăng, bộ lọc **Lịch sử** độc lập với ngày lập tuyến.
+Để trống cả hai ngày để xem toàn bộ lịch sử của nhân viên đã chọn.
+Nếu chỉ chọn một mốc, ứng dụng lọc từ ngày đó trở đi hoặc đến hết ngày đó.
+Với phiếu giao hàng kéo dài nhiều ngày, chỉ cần một ngày thuộc khoảng lọc
+là phiếu sẽ xuất hiện. **Xóa lọc ngày** vẫn giữ nhân viên đang chọn.
+
 ## Tính quãng đường bằng VietMap
 
-Ứng dụng lấy km tự động trong mục **Tính xăng** thông qua VietMap Map API.
-Tạo *Services key* tại VietMap rồi cấu hình key **chỉ trên máy chủ**; không đặt
-key vào mã giao diện hoặc máy nhân viên.
+Quản trị viên mở **Cài đặt → Kết nối VietMap**, nhập *Services key* rồi bấm
+**Kiểm tra kết nối** để thử khóa trước khi lưu. Để trống ô nhập nếu muốn thử
+khóa đang dùng. Mỗi lần kiểm tra gửi tối đa 4 yêu cầu đến VietMap để thử gợi ý,
+tìm địa chỉ, lấy tọa độ và tính km bằng địa điểm công cộng. App dừng ở bước gặp lỗi.
+Bấm **Lưu khóa** để áp dụng khóa mới cho cả giao hàng và kinh doanh từ lần
+tra tiếp theo, không cần mở lại app.
+
+Khóa được lưu riêng cho từng công ty trên máy chủ, cạnh tệp dữ liệu, với
+đuôi `.vietmap.key`. Trên Windows, khóa được mã hóa theo tài khoản chạy
+máy chủ. Khóa không nằm trong bản sao lưu dữ liệu. Khi chuyển máy hoặc đổi
+tài khoản Windows, hãy nhập lại khóa tại Cài đặt.
+
+Nếu chưa lưu khóa trong Cài đặt, app dùng biến môi trường `VIETMAP_API_KEY`
+trên máy chủ. Không đưa khóa vào mã giao diện hoặc cấu hình máy nhân viên.
 
 Khi phát triển, chạy PowerShell ở thư mục dự án:
 
@@ -131,8 +196,11 @@ sau đó đóng hẳn và mở lại ứng dụng:
 setx VIETMAP_API_KEY "key-cua-ban"
 ```
 
-Ứng dụng gửi địa chỉ đến VietMap từ backend, nhận tọa độ rồi tính tuyến đường
-cho profile ô tô. Chặng đã lưu được ưu tiên và không gọi API lại.
+Máy chủ dùng Autocomplete v4 để gợi ý địa chỉ khi chỉnh sửa lộ trình kinh doanh.
+Khi tra km, máy chủ dùng mã địa điểm đã chọn với Place v4 để lấy tọa độ.
+Với địa chỉ nhập tay, máy chủ tìm địa điểm bằng Search v4 trước khi lấy tọa độ.
+Route v4 tính quãng đường theo phương tiện đã chọn. Nếu VietMap từ chối truy cập,
+hãy kiểm tra khóa và quyền sử dụng các dịch vụ trên máy chủ.
 
 ## Kiểm thử
 
@@ -165,12 +233,12 @@ Mã nguồn và các bộ cài được phát hành tại
 Trước khi phát hành, kiểm tra phiên bản trong `package.json` và
 `package-lock.json`, chạy `npm run check` và commit các thay đổi. Đẩy
 nhánh `main` trước, sau đó chỉ đẩy tag của phiên bản cần phát hành.
-Với phiên bản 4.1.0, chạy lần lượt các lệnh sau.
+Với phiên bản 4.1.1, chạy lần lượt các lệnh sau.
 
 ```bash
 git push origin main
-git tag -a v4.1.0 -m "v4.1.0"
-git push origin refs/tags/v4.1.0
+git tag -a v4.1.1 -m "v4.1.1"
+git push origin refs/tags/v4.1.1
 ```
 
 GitHub Actions sẽ kiểm tra lại mã nguồn, đóng gói Windows và tạo GitHub

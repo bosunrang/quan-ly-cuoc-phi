@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { AppSettings } from "../../domain/settings/settings.model";
 import { Alert, type AlertTone } from "../../shared/ui/Alert";
 import { SettingsDataPanel } from "./SettingsDataPanel";
+import { VietMapSettings } from "./VietMapSettings";
 
 interface SettingsPageProps {
 	settings: AppSettings;
@@ -219,6 +220,7 @@ export function SettingsPage({
 					</div>
 				</form>
 			</section>
+			<VietMapSettings showNotice={showNotice} />
 			<SettingsDataPanel
 				schemaVersion={schemaVersion}
 				showNotice={showNotice}
