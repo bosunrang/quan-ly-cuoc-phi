@@ -128,7 +128,7 @@ export function AvatarDialog({ user, onChange, onClose }: AvatarDialogProps) {
 							disabled={busy || !user.avatarDataUrl}
 							onClick={() => setRemoving(true)}
 						>
-							<Trash2 size={16} /> Xóa ảnh
+							<Trash2 /> Xóa ảnh
 						</button>
 					</div>
 					<button
@@ -169,7 +169,7 @@ export function AvatarDialog({ user, onChange, onClose }: AvatarDialogProps) {
 					disabled={busy}
 					onClick={() => input.current?.click()}
 				>
-					<ImagePlus size={16} /> Chọn tệp
+					<ImagePlus /> Chọn tệp
 				</button>
 				<span title={name}>{name || "Chưa chọn tệp"}</span>
 			</div>

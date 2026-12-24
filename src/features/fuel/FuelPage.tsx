@@ -18,6 +18,7 @@ import { formatMoney, todayIso } from "../../shared/lib/format";
 import { Alert } from "../../shared/ui/Alert";
 import { DateInput } from "../../shared/ui/DateInput/DateInput";
 import { LoadingState } from "../../shared/ui/Panel";
+import type { CurrentUser } from "../../types";
 import { ConsumptionDialog, PriceDialog } from "./FuelDialogs";
 import { FuelHistoryPanel } from "./FuelHistoryPanel";
 import { FuelRouteEditor } from "./FuelRouteEditor";
@@ -37,7 +38,17 @@ const savedDateDraft = (key: string) => {
 	const value = localStorage.getItem(key) ?? "";
 	return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : todayIso();
 };
-export function FuelPage() {
+export function FuelPage({ user }: { user?: CurrentUser }) {
+	const {
+		data,
+		refreshing,
+		error,
+		setError,
+		load,
+		loadHistory,
+		history,
+		updateProfiles,
+	} = useFuelData(user);
 	const [priceEditor, setPriceEditor] = useState(false),
 		[consumptionEditor, setConsumptionEditor] = useState<VehicleType | null>(
 			null,
@@ -53,11 +64,13 @@ export function FuelPage() {
 		[vehicleType, setVehicleType] = useState<VehicleType>(() =>
 			savedVehicleType(),
 		),
-		[consumption, setConsumption] = useState("1"),
-		[baseKm, setBaseKm] = useState("40"),
+		[consumption, setConsumption] = useState(() =>
+			String(data?.consumptionProfiles[vehicleType].consumptionLiters ?? 1),
+		),
+		[baseKm, setBaseKm] = useState(() =>
+			String(data?.consumptionProfiles[vehicleType].consumptionBaseKm ?? 40),
+		),
 		[saving, setSaving] = useState(false);
-	const { data, error, setError, load, loadHistory, history, updateProfiles } =
-		useFuelData();
 	const route = useFuelRoute(data, editingRecord, setError);
 	const { employeeId, changeEmployee, origin, legs, resetRoute, restoreRoute } =
 		route;
@@ -212,9 +225,10 @@ export function FuelPage() {
 	return (
 		<>
 			{error && <Alert tone="error">{error}</Alert>}
-			<div className="fuel-layout">
+			<div className="fuel-layout" aria-busy={refreshing}>
 				<section className="panel fuel-calculator">
 					<FuelVehicleHeader
+						refreshing={refreshing}
 						isAdmin={data.isAdmin}
 						vehicleType={vehicleType}
 						selectVehicleType={selectVehicleType}
@@ -230,10 +244,14 @@ export function FuelPage() {
 										Nhân viên
 										<select
 											value={employeeId}
-											disabled={!data.isAdmin}
+											disabled={!data.isAdmin || !data.employees.length}
 											onChange={(event) => changeEmployee(event.target.value)}
 										>
-											{data.isAdmin && <option value="">Chọn nhân viên</option>}
+											{!data.employees.length ? (
+												<option value="">Chưa có nhân viên giao hàng</option>
+											) : (
+												data.isAdmin && <option value="">Chọn nhân viên</option>
+											)}
 											{data.employees.map((employee) => (
 												<option key={employee.id} value={employee.id}>
 													{employee.name}
@@ -334,6 +352,7 @@ export function FuelPage() {
 							className="button primary"
 							type="button"
 							disabled={
+								refreshing ||
 								saving ||
 								appliedPrice === null ||
 								!totalKm ||
@@ -350,6 +369,7 @@ export function FuelPage() {
 					</div>
 				</section>
 				<FuelHistoryPanel
+					refreshing={refreshing}
 					data={data}
 					history={history}
 					editRecord={editRecord}

@@ -105,7 +105,7 @@ export function SettingsPage({
 							/>
 						</label>
 						<button className="button primary" type="submit">
-							<Save size={16} /> Lưu thông tin
+							<Save /> Lưu thông tin
 						</button>
 					</div>
 				</form>
@@ -146,7 +146,7 @@ export function SettingsPage({
 							</label>
 							<div className="settings-brand-actions">
 								<button className="button primary" type="submit">
-									<Save size={16} /> Lưu logo
+									<Save /> Lưu logo
 								</button>
 								<button
 									className="button secondary"
@@ -211,7 +211,7 @@ export function SettingsPage({
 									type="button"
 									onClick={() => fileInput.current?.click()}
 								>
-									<ImagePlus size={16} /> Chọn tệp
+									<ImagePlus /> Chọn tệp
 								</button>
 								<span>{fileName}</span>
 							</div>

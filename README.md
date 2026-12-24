@@ -46,7 +46,7 @@ Nếu bản desktop ở cổng 3100 chưa hỗ trợ lịch sử cước, máy c
 `LOCAL_CARRIER_DB` trong tệp `.env` thành đường dẫn tuyệt đối tới đúng tệp SQLite
 mà bản desktop đang dùng. Khi đó Vite chỉ nghe trên `127.0.0.1` và dùng toàn bộ
 API của dự án với quyền của phiên đăng nhập hiện tại. Máy chủ web có thể thêm
-các bảng CRM, hồ sơ nhân viên và xăng kinh doanh vào dữ liệu desktop phiên bản 48 mà vẫn giữ phiên bản 48.
+các bảng CRM, hồ sơ nhân viên, xăng kinh doanh và liên kết tài khoản vào dữ liệu desktop phiên bản 48–50 mà vẫn giữ phiên bản gốc.
 Để sao lưu cả lịch sử này, dùng mục sao lưu của web hoặc bản sao SQLite.
 Xóa biến này khi đổi công ty hoặc sau khi cập nhật bản desktop.
 
@@ -114,12 +114,44 @@ Rồi mở `http://localhost:3100`.
 
 ## Xăng kinh doanh
 
+### Nhân viên tự tính xăng
+
+Trong **Nhân viên → Thêm nhân viên**, chọn **Giao hàng** hoặc **Kinh doanh**.
+Hồ sơ kinh doanh cần mã CRM. Chọn mã đã có để điền họ tên còn trống hoặc
+nhập mã mới trước khi có check-in. Nếu chọn tài khoản liên kết, hồ sơ và
+thẻ tính xăng kinh doanh của tài khoản phải dùng cùng một mã CRM. Danh sách
+lập tuyến và bộ lọc lịch sử của mỗi thẻ chỉ hiện nhân viên đang hoạt động
+thuộc đúng bộ phận. Hồ sơ cũ chưa có bộ phận được tính là giao hàng.
+Quản trị viên vẫn xem được các lần tính xăng đã lưu trước khi đổi bộ phận.
+
+Sau khi nhập dữ liệu CRM, quản trị viên vào **Người dùng → Thêm người dùng**
+hoặc **Sửa người dùng**, chọn thẻ **Tính xăng kinh doanh**, chọn đúng tên và mã
+CRM rồi lưu. Nếu tài khoản đã liên kết với hồ sơ kinh doanh, app chọn sẵn mã
+CRM từ hồ sơ. Mỗi mã chỉ liên kết với một tài khoản. Bỏ cấp thẻ sẽ gỡ quyền
+tính xăng và giữ nguyên hồ sơ, lịch sử. Nhân viên đang đăng nhập cần tải lại
+trang để thấy thẻ mới. Tài khoản kinh doanh chỉ được mở **Tính xăng kinh doanh**.
+Các quyền khác từng cấp cho tài khoản này không có hiệu lực khi thuộc bộ phận kinh doanh.
+
+1. Mở **Tính xăng kinh doanh**. App ưu tiên ngày gần nhất chưa lưu có ít nhất
+   hai lượt check-in. Có thể đổi khoảng ngày, loại xe và vùng giá.
+2. Chỉ các điểm CRM báo **Không tìm thấy vị trí** mới cho sửa địa chỉ hoặc
+   **Bỏ qua**. Giữ ít nhất hai điểm mỗi ngày. Các thay đổi chỉ áp dụng cho
+   tuyến tính xăng, dữ liệu CRM gốc vẫn được giữ nguyên.
+3. Bấm **Cập nhật km** để tra các chặng còn thiếu bằng VietMap. Nhân viên
+   không thể nhập hoặc sửa km. Nếu tra không được một địa chỉ hợp lệ,
+   hãy liên hệ quản trị viên.
+4. Kiểm tra quãng đường và tiền xăng rồi bấm **Lưu tính xăng**. Nhân viên
+   chỉ xem lịch sử của mã CRM đã liên kết. Chỉ quản trị viên có thể sửa
+   hoặc xóa tuyến đã lưu, cập nhật đơn giá và định mức chung.
+
+### Quản trị viên nhập CRM và quản lý lộ trình
+
 1. Quản trị viên vào **Danh mục → Dữ liệu CRM → Chọn file CRM**. Chọn file
    `.xlsx` có các cột **Người thực hiện** dạng `Họ tên (Mã CRM)`, **Thời gian check in**
    và **Địa chỉ check in** trên trang tính đầu tiên. Kiểm tra rồi xác nhận nhập.
    Các dòng trùng mã, ngày, giờ và địa chỉ check-in chỉ được lưu một lần.
-2. App lấy tên và mã nhân viên từ dữ liệu CRM. Không cần tạo thêm hồ sơ
-   trong danh mục **Nhân viên**.
+2. Trong **Nhân viên**, chọn bộ phận **Kinh doanh** và điền đúng mã CRM.
+   Các mã chỉ có trong báo cáo CRM chưa xuất hiện trong danh sách lập tuyến.
 3. Vào **Vận hành → Tính xăng kinh doanh**. Gõ tên có dấu, không dấu hoặc mã CRM
    để tìm nhân viên. Chọn nhân viên, **Từ ngày** và **Đến ngày**.
    Chọn cùng một ngày để tính riêng ngày đó. App nhớ khoảng ngày đã chọn và
@@ -208,8 +240,13 @@ hãy kiểm tra khóa và quyền sử dụng các dịch vụ trên máy chủ.
 npm run check
 ```
 
-Gồm lint (Biome), typecheck, kiểm tra cú pháp lớp Electron, test giao diện
-(Vitest) và test máy chủ (`node --test`).
+Gồm kiểm tra token và class JSX, lint (Biome), typecheck, kiểm tra cú pháp
+Electron, Vitest, kiểm thử máy chủ và đo giao diện thực tế bằng Electron.
+
+Chạy `npm run hooks:install` một lần trên bản sao mới để bật kiểm tra trước
+commit cho kho này. Dùng `npm run ui:check` để kiểm tra tĩnh và
+`npm run ui:render` để đo 13 thẻ với dữ liệu thử riêng. Xem
+[quy tắc giao diện](docs/DESIGN-SYSTEM.md) để thêm thành phần hoặc thẻ mới.
 
 Test máy chủ tập trung vào ranh giới quyền: nhân viên không vào được màn hình
 quản trị, không thấy phiếu người khác, không sửa được phiếu người khác, và không
@@ -233,12 +270,12 @@ Mã nguồn và các bộ cài được phát hành tại
 Trước khi phát hành, kiểm tra phiên bản trong `package.json` và
 `package-lock.json`, chạy `npm run check` và commit các thay đổi. Đẩy
 nhánh `main` trước, sau đó chỉ đẩy tag của phiên bản cần phát hành.
-Với phiên bản 4.1.1, chạy lần lượt các lệnh sau.
+Với phiên bản 4.1.2, chạy lần lượt các lệnh sau.
 
 ```bash
 git push origin main
-git tag -a v4.1.1 -m "v4.1.1"
-git push origin refs/tags/v4.1.1
+git tag -a v4.1.2 -m "v4.1.2"
+git push origin refs/tags/v4.1.2
 ```
 
 GitHub Actions sẽ kiểm tra lại mã nguồn, đóng gói Windows và tạo GitHub

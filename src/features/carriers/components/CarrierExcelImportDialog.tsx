@@ -13,6 +13,7 @@ import {
 	ImportFile,
 	ImportPreviewLimit,
 	ImportRowBadge,
+	ImportRowReason,
 	ImportSummary,
 } from "../../../shared/ui/ImportSummary";
 
@@ -128,7 +129,9 @@ function PreviewRow({
 			<td>{row.rowNumber}</td>
 			<td>
 				<strong>{row.carrierName ?? row.name ?? "—"}</strong>
-				{row.reason && <small>{row.reason}</small>}
+				{row.reason && (
+					<ImportRowReason status={row.status}>{row.reason}</ImportRowReason>
+				)}
 			</td>
 			{kind === "rates" && <td>{row.customerCode ?? "—"}</td>}
 			{kind === "rates" && <td>{row.customerName ?? "—"}</td>}

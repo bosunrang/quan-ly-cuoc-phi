@@ -4,6 +4,17 @@ import { expect, it, vi } from "vitest";
 import { reportRepository } from "../src/domain/reports/report.repository";
 import { ReportsPage } from "../src/features/reports/ReportsPage";
 
+import { formatVariance, varianceTone } from "../src/shared/lib/variance";
+
+it.each([
+	[8000, "danger", "+8.000"],
+	[-5000, "success", "-5.000"],
+	[0, "neutral", "0"],
+] as const)("giữ dấu và màu chênh lệch %i", (diff, tone, label) => {
+	expect(varianceTone(diff)).toBe(tone);
+	expect(formatVariance(diff)).toBe(label);
+});
+
 const report = {
 	employees: [{ id: 1, fullName: "Nhân viên A" }],
 	items: [],
@@ -145,7 +156,12 @@ it("tạm ẩn số liệu cũ và khóa xuất Excel cho đến khi trả đún
 		const netAmount = () =>
 			container.querySelector(".stat-overview article:last-child strong")
 				?.textContent;
-		expect(netAmount()).toBe("50.000");
+		expect(netAmount()).toBe("+50.000");
+		expect(
+			container
+				.querySelector(".stat-overview article:last-child")
+				?.getAttribute("data-tone"),
+		).toBe("danger");
 		await choose("1");
 		expect(button.disabled).toBe(true);
 		expect(netAmount()).toBe("—");
@@ -154,7 +170,7 @@ it("tạm ẩn số liệu cũ và khóa xuất Excel cho đến khi trả đún
 		await choose("");
 		expect(button.disabled).toBe(false);
 		await act(async () => finish(report));
-		expect(netAmount()).toBe("30.000");
+		expect(netAmount()).toBe("+30.000");
 		await act(async () => button.click());
 		expect(download).toHaveBeenCalledWith("", "", "");
 	} finally {

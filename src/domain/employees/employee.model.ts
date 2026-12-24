@@ -6,6 +6,8 @@ export interface Employee extends EmployeeInput {
 }
 
 export interface EmployeeInput {
+	department: "delivery" | "sales";
+	crmCode: string;
 	fullName: string;
 	address: string;
 	userId: number | null;
@@ -13,6 +15,7 @@ export interface EmployeeInput {
 }
 
 export interface EmployeeListResult {
+	crmMembers: { code: string; name: string }[];
 	items: Employee[];
 	count: number;
 	activeCount: number;
@@ -21,6 +24,8 @@ export interface EmployeeListResult {
 }
 
 export const emptyEmployeeInput = (): EmployeeInput => ({
+	department: "delivery",
+	crmCode: "",
 	fullName: "",
 	address: "",
 	userId: null,
@@ -28,11 +33,22 @@ export const emptyEmployeeInput = (): EmployeeInput => ({
 });
 
 export const toEmployeeInput = (employee: Employee): EmployeeInput => ({
+	department: employee.department ?? "delivery",
+	crmCode: employee.crmCode ?? "",
 	fullName: employee.fullName,
 	address: employee.address,
 	userId: employee.userId,
 	isActive: employee.isActive,
 });
 
-export const validateEmployee = (input: EmployeeInput): string | null =>
-	input.fullName.trim() ? null : "Vui lòng nhập họ tên nhân viên.";
+export function validateEmployee(input: EmployeeInput): string | null {
+	if (input.department === "sales" && !input.crmCode.trim())
+		return "Vui lòng nhập mã CRM của nhân viên kinh doanh.";
+	if (!input.fullName.trim()) return "Vui lòng nhập họ tên nhân viên.";
+	return null;
+}
+
+export function employeeDepartment(employee: EmployeeInput) {
+	if (employee.department !== "sales") return "Giao hàng";
+	return employee.crmCode ? `Kinh doanh · ${employee.crmCode}` : "Kinh doanh";
+}

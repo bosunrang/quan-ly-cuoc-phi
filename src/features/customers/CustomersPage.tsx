@@ -15,13 +15,15 @@ import {
 import type {
 	Customer,
 	CustomerInput,
-	CustomerListResult,
 } from "../../domain/customers/customer.model";
 import { customerRepository } from "../../domain/customers/customer.repository";
+import { useQuery } from "../../shared/lib/useQuery";
 import { Alert } from "../../shared/ui/Alert";
 import { ConfirmDialog } from "../../shared/ui/ConfirmDialog";
 import { Pagination } from "../../shared/ui/Pagination";
 import { EmptyState, LoadingState } from "../../shared/ui/Panel";
+import { QueryStatus } from "../../shared/ui/QueryStatus";
+import { ResponsiveTable } from "../../shared/ui/ResponsiveTable";
 import { CustomerDetailDialog } from "./components/CustomerDetailDialog";
 import { CustomerDialog } from "./components/CustomerDialog";
 import { CustomerImportDialog } from "./components/CustomerImportDialog";
@@ -35,7 +37,6 @@ type CustomerAction =
 	| { mode: "detail" | "edit" | "delete"; customer: Customer };
 
 export function CustomersPage() {
-	const [data, setData] = useState<CustomerListResult | null>(null);
 	const [searchInput, setSearchInput] = useState("");
 	const [search, setSearch] = useState("");
 	const [page, setPage] = useState(1);
@@ -48,34 +49,22 @@ export function CustomersPage() {
 	} | null>(null);
 	const [isReading, setIsReading] = useState(false);
 	const inputRef = useRef<HTMLInputElement>(null);
-	const requestIdRef = useRef(0);
 
-	const load = useCallback(async () => {
-		const requestId = ++requestIdRef.current;
-		try {
-			setError(null);
-			const result = await customerRepository.list(search, page);
-			if (requestId === requestIdRef.current) setData(result);
-		} catch (cause) {
-			if (requestId === requestIdRef.current) {
-				setError(
-					cause instanceof Error ? cause.message : "Không tải được khách hàng.",
-				);
-			}
-		}
-	}, [page, search]);
-
-	useEffect(() => {
-		void load();
-	}, [load]);
-
-	useEffect(
-		() => () => {
-			requestIdRef.current += 1;
-		},
-		[],
+	const query = useCallback(
+		() => customerRepository.list(search, page),
+		[page, search],
 	);
-
+	const {
+		data,
+		current,
+		error: loadError,
+		refreshing,
+		reload: load,
+	} = useQuery(
+		query,
+		"Không tải được khách hàng.",
+		page === 1 && !search ? "customers" : undefined,
+	);
 	useEffect(() => {
 		const timer = window.setTimeout(() => {
 			setSearch(searchInput);
@@ -120,7 +109,7 @@ export function CustomersPage() {
 		<>
 			<section className="panel customer-import-card">
 				<div className="customer-import-icon">
-					<Building2 size={22} />
+					<Building2 data-icon="xl" />
 				</div>
 				<div className="customer-import-copy">
 					<h2>Dữ liệu khách hàng</h2>
@@ -140,24 +129,26 @@ export function CustomersPage() {
 						disabled={isReading}
 						onClick={() => inputRef.current?.click()}
 					>
-						<Upload size={16} />{" "}
-						{isReading ? "Đang đọc file..." : "Nhập từ Excel"}
+						<Upload /> {isReading ? "Đang đọc file..." : "Nhập từ Excel"}
 					</button>
 					<button
 						type="button"
 						className="button primary"
 						onClick={() => setAction({ mode: "create" })}
 					>
-						<Plus size={16} /> Thêm khách hàng
+						<Plus /> Thêm khách hàng
 					</button>
 				</div>
 			</section>
 
+			<QueryStatus error={loadError} reload={load} refreshing={refreshing} />
 			{error && <Alert tone="error">{error}</Alert>}
 			{notice && <Alert tone="success">{notice}</Alert>}
 
 			{!data ? (
-				<LoadingState />
+				loadError ? null : (
+					<LoadingState />
+				)
 			) : (
 				<section className="panel catalog-panel">
 					<div className="catalog-toolbar customer-toolbar">
@@ -165,7 +156,7 @@ export function CustomersPage() {
 							<span>Tìm khách hàng</span>
 						</label>
 						<div data-focus-frame className="catalog-search">
-							<Search size={16} />
+							<Search />
 							<input
 								id="customer-search"
 								value={searchInput}
@@ -178,84 +169,114 @@ export function CustomersPage() {
 						</span>
 					</div>
 
-					{data.items.length === 0 ? (
+					{!current ? (
+						loadError ? null : (
+							<LoadingState />
+						)
+					) : data.items.length === 0 ? (
 						<EmptyState>
 							{search.trim()
 								? "Không tìm thấy khách hàng phù hợp."
 								: "Chưa có khách hàng nào. Bấm “Thêm khách hàng” để bắt đầu."}
 						</EmptyState>
 					) : (
-						<section
-							aria-label="Bảng khách hàng"
-							// biome-ignore lint/a11y/noNoninteractiveTabindex: đặt focus để cuộn bảng bằng phím mũi tên.
-							tabIndex={0}
-							className="table-scroll"
+						<ResponsiveTable
+							label="Bảng khách hàng"
+							rows={data.items}
+							locked={refreshing}
+							describe={(row) => ({
+								title: row.customerName,
+								subtitle: row.customerCode || "Chưa có mã",
+								fields: {
+									"Nhà xe": row.carrier || "—",
+									"Địa chỉ": row.address || "—",
+								},
+								actions: (
+									<button
+										className="button secondary"
+										type="button"
+										onClick={() => setAction({ mode: "detail", customer: row })}
+									>
+										Xem chi tiết
+									</button>
+								),
+							})}
 						>
-							<table className="data-table customer-table">
-								<thead>
-									<tr>
-										<th scope="col" className="table-order">
-											STT
-										</th>
-										<th scope="col" className="customer-code">
-											Mã khách hàng
-										</th>
-										<th scope="col">Tên khách hàng</th>
-										<th scope="col">Nhà xe</th>
-										<th scope="col">Địa chỉ giao hàng</th>
-										<th
-											scope="col"
-											className="customer-actions"
-											aria-label="Xem chi tiết"
-										/>
-									</tr>
-								</thead>
-								<tbody>
-									{data.items.map((customer, index) => (
-										<tr key={customer.id}>
-											<td className="table-order">
-												{(data.page - 1) * data.pageSize + index + 1}
-											</td>
-											<td className="customer-code">
-												{customer.customerCode || "—"}
-											</td>
-											<td>
-												<strong>{customer.customerName}</strong>
-											</td>
-											<td>{customer.carrier || "—"}</td>
-											<td className="customer-address">
-												{customer.address || "—"}
-											</td>
-											<td className="customer-actions">
-												<button
-													type="button"
-													className="row-action"
-													title="Xem chi tiết"
-													aria-label={`Xem chi tiết ${customer.customerName}`}
-													onClick={() =>
-														setAction({ mode: "detail", customer })
-													}
-												>
-													<SlidersHorizontal size={16} />
-												</button>
-											</td>
+							<section
+								aria-label="Bảng khách hàng"
+								// biome-ignore lint/a11y/noNoninteractiveTabindex: đặt focus để cuộn bảng bằng phím mũi tên.
+								tabIndex={0}
+								inert={refreshing}
+								className="table-scroll"
+							>
+								<table className="data-table customer-table">
+									<thead>
+										<tr>
+											<th scope="col" className="table-order">
+												STT
+											</th>
+											<th scope="col">Tên khách hàng</th>
+											<th scope="col" className="customer-code">
+												Mã khách hàng
+											</th>
+											<th scope="col">Nhà xe</th>
+											<th scope="col">Địa chỉ giao hàng</th>
+											<th
+												scope="col"
+												className="customer-actions"
+												aria-label="Xem chi tiết"
+											/>
 										</tr>
-									))}
-								</tbody>
-							</table>
-						</section>
+									</thead>
+									<tbody>
+										{data.items.map((customer, index) => (
+											<tr key={customer.id}>
+												<td className="table-order">
+													{(data.page - 1) * data.pageSize + index + 1}
+												</td>
+												<td>
+													<strong>{customer.customerName}</strong>
+												</td>
+												<td className="customer-code">
+													{customer.customerCode || "—"}
+												</td>
+												<td>{customer.carrier || "—"}</td>
+												<td className="customer-address">
+													{customer.address || "—"}
+												</td>
+												<td className="customer-actions">
+													<button
+														type="button"
+														className="row-action"
+														title="Xem chi tiết"
+														aria-label={`Xem chi tiết ${customer.customerName}`}
+														onClick={() =>
+															setAction({ mode: "detail", customer })
+														}
+													>
+														<SlidersHorizontal />
+													</button>
+												</td>
+											</tr>
+										))}
+									</tbody>
+								</table>
+							</section>
+						</ResponsiveTable>
 					)}
-					<Pagination
-						label="Phân trang khách hàng"
-						page={data.page}
-						pageCount={data.pageCount}
-						range={{
-							total: data.resultCount,
-							size: data.pageSize,
-							itemLabel: "khách hàng",
-						}}
-						onPageChange={setPage}
-					/>
+					{current && (
+						<Pagination
+							label="Phân trang khách hàng"
+							page={data.page}
+							pageCount={data.pageCount}
+							range={{
+								total: data.resultCount,
+								size: data.pageSize,
+								itemLabel: "khách hàng",
+							}}
+							onPageChange={setPage}
+						/>
+					)}
 				</section>
 			)}
 

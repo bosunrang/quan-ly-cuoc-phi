@@ -2,8 +2,6 @@ name: Kiểm tra mã nguồn
 
 on:
   push:
-    branches:
-      - main
   pull_request:
   workflow_dispatch:
 
@@ -30,5 +28,5 @@ jobs:
       - name: Cài thư viện
         run: npm ci
 
-      - name: Kiểm tra chất lượng và nghiệp vụ
+      - name: Kiểm tra mã nguồn, nghiệp vụ và giao diện Electron
         run: npm run check

@@ -1,6 +1,6 @@
 {
   "name": "app-cuoc-phi",
-  "version": "4.1.1",
+  "version": "4.1.2",
   "private": true,
   "type": "module",
   "description": "Quản lý cước phí giao hàng — dùng chung cho nhiều máy trong mạng nội bộ",
@@ -22,11 +22,14 @@
     "test:server": "node --test tests/server/automatic-backup.test.cjs tests/server/security.test.cjs tests/server/foundation.test.cjs tests/server/fuel.calculation.test.cjs tests/server/fuel.records.test.cjs tests/server/fuel.routes.test.cjs tests/server/fuel.online-prices.test.cjs tests/server/fuel.price-sync.test.cjs tests/server/report-window.test.cjs tests/server/hardening.test.cjs tests/server/automatic-restore.test.cjs tests/server/file-log.test.cjs tests/server/report-integrity.test.cjs tests/server/startup.test.cjs",
     "test:performance": "node tests/performance/catalog.benchmark.cjs",
     "test:performance:misa": "node tests/performance/misa.benchmark.cjs",
-    "check": "npm run ui:check && npm run lint && npm run typecheck && npm run check:server && npm test && npm run test:server",
+    "check": "npm run ui:check && npm run lint && npm run typecheck && npm run check:server && npm test && npm run test:server && npm run ui:render",
     "icon": "node tools/make-icon.cjs",
     "start": "electron .",
     "desktop": "npm run build && electron .",
     "dist": "npm run build && electron-builder --win nsis --publish never",
+    "hooks:install": "git config --local core.hooksPath .githooks",
+    "ui:precommit": "node tools/check-staged-ui.cjs && npm run ui:check && vitest run tests/style-system.test.ts",
+    "ui:render": "node tests/ui/run.cjs",
     "ui:check": "node --test tests/ui-standards.test.cjs && node tools/check-ui-standards.cjs"
   },
   "build": {
@@ -93,6 +96,7 @@
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.5",
     "@vitejs/plugin-react": "^6.1.0",
+    "css-tree": "3.2.1",
     "electron": "^43.7.7",
     "electron-builder": "^26.15.3",
     "jsdom": "^30.0.1",

@@ -4,6 +4,8 @@ const { readFileSync, readdirSync } = require('node:fs');
 const { dirname, relative, resolve } = require('node:path');
 const { parse } = require('@babel/parser');
 const postcss = require('postcss');
+const { roleContract } = require('./ui-roles.cjs');
+const { collectClasses, classNames } = require('./ui-classes.cjs');
 
 const {
   TOKEN_FILE,
@@ -19,6 +21,19 @@ const {
 const ROOT = resolve(__dirname, '..');
 const STAT_CARDS = 'src/styles/shared/stat-cards.css';
 const IMPORT_SUMMARY = 'src/styles/shared/import-summary.css';
+const DIALOG_BACKGROUNDS = new Map([
+  ['.dialog-header', 'var(--surface-subtle)'],
+  ['.dialog-drawer .dialog-header', 'var(--panel-head-bg)'],
+  ['.mobile-search-head', 'var(--surface-subtle)'],
+  ['.vn-date-head', 'var(--surface-subtle)'],
+  ['.dialog-footer', 'var(--footer-bg)'],
+  ['.mobile-search-footer', 'var(--footer-bg)'],
+  ['.vn-date-foot', 'var(--footer-bg)'],
+]);
+function targetsDialogBar(selector) {
+  const target = selector.split(/[\s>+~]+/).at(-1);
+  return target.match(/\.[\w-]+/g)?.some((name) => DIALOG_BACKGROUNDS.has(name));
+}
 const REDUCED_MOTION = new Map([
   ['--button-hover-lift', '0px'],
   ['--motion-fast', '0ms'],
@@ -45,6 +60,13 @@ const HIDDEN = {
   border: '0',
 };
 const CONTRACT = {
+  '--icon-size-xs': '10px',
+  '--icon-size-sm': '14px',
+  '--icon-size-md': '16px',
+  '--icon-size-lg': '20px',
+  '--icon-size-xl': '24px',
+  '--intro-icon-size': 'var(--icon-size-xl)',
+  '--control-icon-size': 'var(--icon-size-md)',
   '--type-root': '100%',
   '--type-overline': '0.65625rem',
   '--type-nav-section': '0.6875rem',
@@ -66,6 +88,7 @@ const CONTRACT = {
   '--focus-color': 'var(--teal)',
   '--header-bg': 'var(--color-gray-10)',
   '--panel-head-bg': 'var(--header-bg)',
+  '--surface-subtle': 'var(--color-gray-25)',
   '--table-title-bg': 'var(--color-white)',
   '--table-head-bg': 'var(--color-gray-100)',
   '--table-row-bg': 'var(--panel)',
@@ -75,7 +98,10 @@ const CONTRACT = {
   '--footer-bg': 'var(--color-white)',
   '--table-footer-bg': 'var(--footer-bg)',
   '--pagination-footer-bg': 'var(--footer-bg)',
-  '--table-row-hover': 'var(--surface-hover-subtle)',
+  '--table-row-hover': 'var(--surface-subtle)',
+  '--table-row-divider': 'var(--line)',
+  '--table-row-selected': 'var(--teal-soft)',
+  '--table-row-indicator': 'inset var(--border-list-selected-width) 0 0 var(--teal)',
   '--table-head-padding-y': '8px',
   '--table-cell-padding-y': 'var(--space-3)',
   '--table-cell-padding-y-compact': 'var(--space-1)',
@@ -135,7 +161,7 @@ function breakpointViolation(params) {
 // CSS không hỗ trợ var() trong điều kiện @container. Giới hạn theo từng
 // thành phần để không biến các mốc này thành mốc toàn màn hình.
 const CONTAINER_WIDTHS = new Map([
-  ['src/styles/shared/stat-cards.css', ['stat-overview', 1400]],
+  ['src/styles/shared/stat-cards.css', ['stat-overview', 1280, 1680]],
   ['src/features/dashboard/dashboard.css', ['dash-cost', 480]],
   ['src/features/carriers/carrier.css', ['', 360]],
   ['src/features/entries/entries-overview.css', ['', 930, 1120]],
@@ -283,6 +309,7 @@ function designValue(property, value) {
 
 function auditStyles(files, { checkContract = false } = {}) {
   const errors = [];
+  const missingDialogBars = new Set(DIALOG_BACKGROUNDS.keys());
   const statSelectors = new Set([
     '.stat-overview > article',
     '.import-summary > :is(article, button)',
@@ -290,6 +317,7 @@ function auditStyles(files, { checkContract = false } = {}) {
   const definitions = new Set();
   const references = [];
   const tokens = new Map();
+  const contract = roleContract();
   const palette = new Map();
   const reducedMotion = new Set();
   const localDefinitions = [];
@@ -314,6 +342,7 @@ function auditStyles(files, { checkContract = false } = {}) {
         report(node, `@container chưa có mốc cho thành phần này: ${node.params}`);
     });
     root.walkRules((rule) => {
+      contract.inspect(rule, report);
       const declared = new Set();
       for (const node of rule.nodes) {
         if (node.type !== 'decl') continue;
@@ -374,8 +403,31 @@ function auditStyles(files, { checkContract = false } = {}) {
         report(node, 'kích thước control phải dùng token');
       if (RAW_COLOR.test(node.value.replace(/url\([^)]*\)/g, '')))
         report(node, 'màu và bóng đổ phải lấy từ tokens.css');
+      if (
+        ['width', 'height', 'inline-size', 'block-size'].includes(property) &&
+        node.parent.selectors?.some((q) =>
+          /(?:^|[\s>+~(])(?:svg|\.lucide)(?:[:.[)]|$)/.test(q.split(/\s+|>/).at(-1)),
+        ) &&
+        !/^var\(--(?:icon-size-(?:xs|sm|md|lg|xl)|control-icon-size|intro-icon-size)\)$/.test(
+          node.value,
+        )
+      )
+        report(node, 'kích thước SVG phải theo thang icon');
       const violation = designValue(property, node.value);
       if (violation) report(node, `${property}: ${violation}`);
+      if (/^background(?:-color|-image)?$/.test(property)) {
+        for (const item of node.parent.selectors ?? []) {
+          if (!targetsDialogBar(item)) continue;
+          if (
+            file === 'src/styles/shared/forms.css' &&
+            node.parent.parent.type === 'root' &&
+            property === 'background' &&
+            DIALOG_BACKGROUNDS.get(item) === node.value
+          )
+            missingDialogBars.delete(item);
+          else report(node, 'nền đầu và chân hộp thoại, ngăn trượt do forms.css quản lý');
+        }
+      }
       if (
         file === STAT_CARDS &&
         property === 'border-left' &&
@@ -461,6 +513,9 @@ function auditStyles(files, { checkContract = false } = {}) {
   }
   for (const name of tokens.keys()) visit(name);
   if (checkContract) {
+    for (const role of contract.missing) errors.push('Thiếu vai trò CSS: ' + role);
+    for (const selector of missingDialogBars)
+      errors.push(`forms.css: ${selector} phải dùng nền ${DIALOG_BACKGROUNDS.get(selector)}`);
     for (const name of REDUCED_MOTION.keys())
       if (!reducedMotion.has(name)) errors.push(`tokens.css: thiếu giảm chuyển động cho ${name}`);
     for (const selector of statSelectors)
@@ -492,7 +547,7 @@ function keyName(node) {
   return node?.name ?? node?.value;
 }
 
-function auditUi(path, source, definitions = new Set(), used = new Set()) {
+function auditUi(path, source, definitions = new Set(), used = new Set(), classes) {
   const errors = [];
   const report = (node, message) => errors.push(`${path}:${node.loc?.start.line ?? 1}: ${message}`);
   let tree;
@@ -501,6 +556,7 @@ function auditUi(path, source, definitions = new Set(), used = new Set()) {
   } catch (error) {
     return [`${path}: ${error.message}`];
   }
+  const icons = new Set();
   const bindings = new Map();
   const cssImports = [];
   const checkedRefs = new Set();
@@ -519,6 +575,8 @@ function auditUi(path, source, definitions = new Set(), used = new Set()) {
     // Cả chuỗi dùng trong hàm tính vị trí popup, không chỉ style ngay trên JSX.
     if (node.type === 'StringLiteral') checkReferences(node, node.value);
     if (node.type === 'TemplateElement') checkReferences(node, node.value.raw);
+    if (node.type === 'ImportDeclaration' && node.source.value === 'lucide-react')
+      for (const spec of node.specifiers) icons.add(spec.local.name);
     if (node.type === 'ImportDeclaration' && cssPath.test(node.source.value))
       cssImports.push(node.source.value);
     if (node.type === 'VariableDeclarator' && node.id.type === 'Identifier' && node.init)
@@ -573,7 +631,10 @@ function auditUi(path, source, definitions = new Set(), used = new Set()) {
     return [];
   }
   let control = false;
+  let icon = false;
   function check(property, expression) {
+    if (icon && ['width', 'height', 'inline-size', 'block-size'].includes(property))
+      report(expression, 'không ghi đè cỡ icon bằng style JSX');
     if (FOUNDATION_NAME.test(property) || (property.startsWith('--') && definitions.has(property)))
       report(expression, `không ghi đè token trong JSX: ${property}`);
     for (const value of values(expression)) {
@@ -621,6 +682,14 @@ function auditUi(path, source, definitions = new Set(), used = new Set()) {
     const name = keyName(node.name);
     const value =
       node.value?.type === 'JSXExpressionContainer' ? node.value.expression : node.value;
+    if (name === 'className' && classes) {
+      for (const cls of classNames(value, bindings))
+        if (!classes.has(cls)) report(value, 'class JSX thiếu CSS: .' + cls);
+    }
+    if (name === 'data-icon' && !['xs', 'sm', 'lg', 'xl'].includes(value?.value))
+      report(value, 'cỡ icon không thuộc thang');
+    if (icon && ['size', 'width', 'height'].includes(name))
+      report(value, 'cỡ icon phải dùng thang data-icon');
     if (name === 'style') style(value);
     else if (['fill', 'stroke', 'color', 'stopColor', 'floodColor', 'lightingColor'].includes(name))
       check(cssName(name), value);
@@ -661,6 +730,7 @@ function auditUi(path, source, definitions = new Set(), used = new Set()) {
       report(node, 'CSS chỉ nạp qua styles/index.css');
     if (node.type !== 'JSXOpeningElement') return;
     const tag = node.name.name;
+    icon = tag === 'svg' || tag === 'Icon' || icons.has(tag);
     control = ['input', 'select', 'textarea', 'button'].includes(tag);
     for (const attr of node.attributes) {
       if (attr.type === 'JSXAttribute') attribute(attr);
@@ -703,6 +773,8 @@ function auditProject(root = ROOT) {
     }));
   const { errors, definitions, tokens, references } = auditStyles(styles, { checkContract: true });
   const used = new Set(references.filter((ref) => !ref.isTokens).map(({ name }) => name));
+  const classes = new Set();
+  for (const { css } of styles) collectClasses(css, classes);
   const visited = new Set();
   const byPath = new Map(styles.map((file) => [resolve(root, file.path), file]));
   function imports(file) {
@@ -735,7 +807,9 @@ function auditProject(root = ROOT) {
     if (!visited.has(file)) errors.push(`${relative(root, file)}: chưa nạp trong styles/index.css`);
   for (const file of files.filter((file) => /\.tsx?$/.test(file))) {
     const source = readFileSync(file, 'utf8');
-    errors.push(...auditUi(relative(root, file).replaceAll('\\', '/'), source, definitions, used));
+    errors.push(
+      ...auditUi(relative(root, file).replaceAll('\\', '/'), source, definitions, used, classes),
+    );
   }
   // Cửa sổ kết nối chạy trước máy chủ, chỉ nạp được token nền tảng.
   const desktop = sourceFiles(resolve(root, 'electron'))

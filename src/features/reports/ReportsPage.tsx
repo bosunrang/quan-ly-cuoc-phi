@@ -6,6 +6,7 @@ import { errorMessage, useQuery } from "../../shared/lib/useQuery";
 import { Alert } from "../../shared/ui/Alert";
 import { DateInput } from "../../shared/ui/DateInput/DateInput";
 import { LoadingState, PanelHeader } from "../../shared/ui/Panel";
+import { QueryStatus } from "../../shared/ui/QueryStatus";
 import { CarrierVariancePage } from "./CarrierVariancePage";
 import { download } from "./downloadReport";
 import { printableReportHtml } from "./print-report";
@@ -39,13 +40,19 @@ function EmployeeReportPage() {
 	const [error, setError] = useState<string | null>(null);
 	const [exporting, setExporting] = useState(false);
 	const [printing, setPrinting] = useState(false);
-	const { data: reportData, error: loadError } = useQuery(
+	const {
+		current: reportData,
+		error: loadError,
+		refreshing,
+		reload,
+	} = useQuery(
 		reportRepository.list,
 		"Không tải được danh sách báo cáo.",
+		"reports-employee",
 	);
 	if (!reportData)
 		return loadError ? (
-			<Alert tone="error">{loadError}</Alert>
+			<QueryStatus error={loadError} reload={reload} />
 		) : (
 			<LoadingState />
 		);
@@ -131,6 +138,7 @@ function EmployeeReportPage() {
 	};
 	return (
 		<>
+			<QueryStatus refreshing={refreshing} reload={reload} />
 			{error && <Alert tone="error">{error}</Alert>}
 			<ReportIntro section="employee" />
 			<div className="reports-layout">
@@ -180,26 +188,25 @@ function EmployeeReportPage() {
 					</div>
 					<div className="report-card-footer">
 						<span>
-							<ReceiptText size={17} /> Bao gồm cước vận chuyển, phí cổng và
-							tiền xăng.
+							<ReceiptText /> Bao gồm cước vận chuyển, phí cổng và tiền xăng.
 						</span>
 						<div className="report-actions">
 							<button
 								className="button secondary"
 								type="button"
-								disabled={exporting || printing}
+								disabled={refreshing || exporting || printing}
 								onClick={() => void printReport()}
 							>
-								<Printer size={16} />
+								<Printer />
 								{printing ? "Đang chuẩn bị..." : "In / Lưu PDF"}
 							</button>
 							<button
 								className="button primary"
 								type="button"
-								disabled={exporting || printing}
+								disabled={refreshing || exporting || printing}
 								onClick={() => void exportFile()}
 							>
-								<Download size={16} />
+								<Download />
 								{exporting ? "Đang xuất..." : "Xuất Excel"}
 							</button>
 						</div>

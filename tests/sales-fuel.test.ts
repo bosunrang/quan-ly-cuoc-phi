@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseCrmRows } from "../src/features/crm/workbook";
+import { parseCrmRows } from "../src/domain/crm/workbook";
 import {
 	initDays,
 	preview,
@@ -7,8 +7,8 @@ import {
 	type Settings,
 	savedInputs,
 	savedStops,
-} from "../src/features/sales-fuel/sales";
-import { distanceTasks } from "../src/features/sales-fuel/salesDistances";
+} from "../src/domain/sales-fuel/sales";
+import { distanceTasks } from "../src/domain/sales-fuel/salesDistances";
 
 const header = [
 	"Người thực hiện",

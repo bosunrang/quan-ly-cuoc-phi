@@ -20,17 +20,6 @@
   max-width: var(--layout-carrier-import-name-max);
 }
 
-.carrier-import-table td:nth-child(2) strong,
-.carrier-import-table td:nth-child(2) small {
-  display: block;
-}
-
-.carrier-import-table td:nth-child(2) small {
-  margin-top: var(--space-half);
-  color: var(--status-warning-text);
-  font-size: var(--type-overline);
-}
-
 .carrier-excel-table.is-rates {
   table-layout: fixed;
 }

@@ -1,10 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DEFAULT_REGION, decimal } from "../../domain/fuel/fuel.draft";
 import { fuelRepository } from "../../domain/fuel/fuel.repository";
-import { ApiError } from "../../shared/api/client";
-import { todayIso } from "../../shared/lib/format";
-import type { VehicleType } from "../fuel/fuelRoute";
-import { salesRepository as repo } from "./repository";
+import { salesRepository as repo } from "../../domain/sales-fuel/repository";
 import {
 	type Day,
 	type Distances,
@@ -15,11 +12,27 @@ import {
 	type Settings,
 	savedInputs,
 	type VisitChange,
-} from "./sales";
-import { distanceTasks, lookupDistances } from "./salesDistances";
-import { changeVisit, type Draft, summarizeDraft } from "./salesDraft";
+} from "../../domain/sales-fuel/sales";
+import {
+	distanceTasks,
+	lookupDistances,
+} from "../../domain/sales-fuel/salesDistances";
+import {
+	changeVisit,
+	type Draft,
+	summarizeDraft,
+} from "../../domain/sales-fuel/salesDraft";
+import { ApiError } from "../../shared/api/client";
+import { todayIso } from "../../shared/lib/format";
+import { userSnapshots } from "../../shared/lib/pageCache";
+import type { CurrentUser } from "../../types";
+import type { VehicleType } from "../fuel/fuelRoute";
+import { useSalesHistory } from "./useSalesHistory";
 
 const PERIOD_KEY = "sales-fuel-period";
+// Mỗi phiên đăng nhập có đối tượng user riêng. Chỉ giữ danh mục dùng chung,
+// không dùng lại các lượt check-in hay bản nháp của nhân viên đã chọn.
+const catalogs = userSnapshots<CurrentUser, Settings>();
 function initialPeriod() {
 	const period = window.localStorage.getItem(PERIOD_KEY);
 	if (period && /^\d{4}-\d{2}-\d{2}\/\d{4}-\d{2}-\d{2}$/.test(period)) {
@@ -30,13 +43,17 @@ function initialPeriod() {
 	return { from: today, to: today };
 }
 
-export function useSalesFuel() {
+export function useSalesFuel(user?: CurrentUser) {
+	const personal = user?.isAdmin === false;
 	const [code, setCode] = useState("");
-	const [{ from, to }, setPeriod] = useState(initialPeriod);
+	const [period, setPeriod] = useState(() =>
+		personal ? null : initialPeriod(),
+	);
+	const { from, to } = period ?? { from: "", to: "" };
 	const changePeriod = (next: { from: string; to: string }) => {
 		setNotice("");
 		setPeriod(next);
-		if (next.from && next.to && next.from <= next.to)
+		if (!personal && next.from && next.to && next.from <= next.to)
 			window.localStorage.setItem(PERIOD_KEY, next.from + "/" + next.to);
 	};
 	const [vehicle, setVehicle] = useState<VehicleType>("motorcycle");
@@ -51,13 +68,16 @@ export function useSalesFuel() {
 
 	const stop = useRef(false);
 	const [days, setDays] = useState<Day[]>([]);
-	const [settings, setSettings] = useState<Settings | null>(null);
+	const [settings, setSettings] = useState<Settings | null>(() =>
+		user?.isAdmin ? (catalogs().get(user) ?? null) : null,
+	);
 	const [cache, setCache] = useState<Distances>(new Map());
+	const proofs = useRef(new Map<string, string>());
 	const [busy, setBusy] = useState(false);
 	const [progress, setProgress] = useState("");
 	const [error, setError] = useState("");
 	const [notice, setNotice] = useState("");
-	const [historyVersion, setHistoryVersion] = useState(0);
+	const list = useSalesHistory(user);
 	const [detail, setDetail] = useState<Saved | null>(null);
 	useEffect(
 		() => () => {
@@ -67,11 +87,26 @@ export function useSalesFuel() {
 	);
 
 	useEffect(() => {
+		if (!user?.isAdmin) return;
+		if (!settings) {
+			catalogs().delete(user);
+			return;
+		}
+		catalogs().set(user, {
+			...settings,
+			days: [],
+			employees: [],
+			defaults: [],
+			existing: [],
+		});
+	}, [user, settings]);
+
+	useEffect(() => {
 		let active = true;
 		setError("");
 		setDays([]);
 		setOverrides(new Map());
-		if (!from || !to || from > to) {
+		if (period && (!from || !to || from > to)) {
 			setError(
 				!from || !to
 					? "Chọn đủ Từ ngày và Đến ngày."
@@ -81,25 +116,31 @@ export function useSalesFuel() {
 			return;
 		}
 		setLoading(true);
-		repo
-			.settings(from, to, code)
-			.then((data) => {
+		// Bỏ lượt đã bị hủy trước khi gửi yêu cầu, kể cả khi StrictMode chạy lại effect.
+		queueMicrotask(async () => {
+			if (!active) return;
+			try {
+				const data = await repo.settings(from, to, code);
 				if (!active) return;
 				setSettings(data);
 				const selected = initDays(data.days ?? [], data);
 				setDays(selected);
 				if (selected.length) setVehicle(selected[0].vehicle);
-			})
-			.catch((e) => {
-				if (active) setError(e.message);
-			})
-			.finally(() => {
+			} catch (e) {
+				if (!active) return;
+				if (!code || (e instanceof ApiError && [401, 403].includes(e.status)))
+					setSettings(null);
+				setError(
+					e instanceof Error ? e.message : "Không tải được dữ liệu tính xăng.",
+				);
+			} finally {
 				if (active) setLoading(false);
-			});
+			}
+		});
 		return () => {
 			active = false;
 		};
-	}, [code, from, to]);
+	}, [code, from, to, period]);
 
 	function editRoute(row: Saved) {
 		resetMessages();
@@ -121,9 +162,9 @@ export function useSalesFuel() {
 		setError("");
 	}
 
-	const selectedFrom = editing?.date ?? from;
-	const selectedTo = editing?.date ?? to;
-	const selectedCode = editing?.code ?? code;
+	const selectedFrom = editing?.date ?? period?.from ?? settings?.from ?? "";
+	const selectedTo = editing?.date ?? period?.to ?? settings?.to ?? "";
+	const selectedCode = editing?.code ?? settings?.ownCode ?? code;
 	const summary = useMemo(
 		() =>
 			summarizeDraft(
@@ -160,7 +201,8 @@ export function useSalesFuel() {
 			const failures = await lookupDistances(tasks, {
 				stopped: () => stop.current,
 				onProgress: setProgress,
-				onResult: (key, value, cleared) => {
+				onResult: (key, value, cleared, proof) => {
+					if (proof) proofs.current.set(key, proof);
 					if (cleared.length)
 						setOverrides((current) => {
 							const next = new Map(current);
@@ -172,7 +214,7 @@ export function useSalesFuel() {
 			});
 			if (failures)
 				setError(
-					`${failures} chặng chưa lấy được km. Hãy kiểm tra địa chỉ rồi tra lại hoặc nhập km bằng tay.`,
+					`${failures} chặng chưa lấy được km. ${personal ? "Hãy tra lại hoặc liên hệ quản trị viên." : "Hãy kiểm tra địa chỉ rồi tra lại hoặc nhập km bằng tay."}`,
 				);
 			else if (stop.current)
 				setNotice("Đã dừng. Các chặng tính xong vẫn được giữ.");
@@ -194,12 +236,19 @@ export function useSalesFuel() {
 	const save = () =>
 		run(async () => {
 			if (!canSave) return;
+			const rows = personal
+				? complete.map((day, i) => ({
+						...day,
+						proofs: previews[i].legs.map(
+							(leg) => proofs.current.get(leg.key) ?? null,
+						),
+					}))
+				: complete;
 			const { saved: count } = await (editing
 				? repo.update(editing, complete[0])
-				: repo.save(complete)
+				: repo.save(rows)
 			).catch(async (cause) => {
-				if (cause instanceof ApiError && cause.status === 409)
-					setHistoryVersion((version) => version + 1);
+				if (cause instanceof ApiError && cause.status === 409) list.reload();
 				await refreshRates().catch(() => {});
 				throw cause;
 			});
@@ -215,7 +264,7 @@ export function useSalesFuel() {
 							}
 						: s,
 				);
-			setHistoryVersion((version) => version + 1);
+			list.reload();
 			setNotice(
 				editing
 					? "Đã cập nhật lộ trình."
@@ -280,6 +329,7 @@ export function useSalesFuel() {
 		notice,
 		locked: loading || busy,
 		selection: {
+			personal,
 			selectedCode,
 			selectedFrom,
 			selectedTo,
@@ -304,9 +354,9 @@ export function useSalesFuel() {
 			setRegion(next);
 		},
 		history: {
+			list,
 			detail,
 			setDetail,
-			version: historyVersion,
 			onDelete,
 			onEdit: editRoute,
 		},

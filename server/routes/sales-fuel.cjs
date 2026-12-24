@@ -1,8 +1,17 @@
 'use strict';
 
+const { createHmac, randomBytes } = require('node:crypto');
 const { transaction } = require('../db.cjs');
 const { segmentKind, isMissingLocation } = require('../../shared/sales-address.mjs');
-const { badRequest, conflict, isIsoDate, notFound, IMPORT_MAX_BODY_BYTES } = require('../http.cjs');
+const {
+  badRequest,
+  conflict,
+  forbidden,
+  isIsoDate,
+  notFound,
+  IMPORT_MAX_BODY_BYTES,
+} = require('../http.cjs');
+const { canSeeEveryone } = require('../permissions.cjs');
 const { writeAudit } = require('../audit.cjs');
 const { calculateFuelTotal, toFuelPrice, FUEL_TYPES } = require('../fuel/calculation.cjs');
 const { consumptionProfiles } = require('../fuel/records.cjs');
@@ -10,13 +19,74 @@ const { fetchPetrolimexPrices } = require('../fuel/online-prices.cjs');
 const { syncPetrolimexE10PriceWhenDue } = require('../fuel/price-sync.cjs');
 const { salesAddressSuggestions, salesRouteDistance } = require('../fuel/routes.cjs');
 
-const { members } = require('./crm.cjs');
+const { salesEmployee, salesMembers } = require('../fuel/employees.cjs');
 const { dates } = require('../validation.cjs');
 const { nextVersion, requireVersion } = require('../record-version.cjs');
 const PAGE = 'sales_fuel';
-const latestPerEmployee = `FROM sales_fuel s
-  JOIN (SELECT crm_code, MAX(entry_date) AS entry_date FROM sales_fuel GROUP BY crm_code)
-  USING (crm_code, entry_date)`;
+// Xác nhận km của từng chặng để khi lưu không phải gọi VietMap lần hai.
+// Chỉ dùng cho bản nháp đang mở, không lưu chữ ký vào lịch sử.
+const distanceKey = randomBytes(32);
+function distanceProof(code, vehicle, from, to, km) {
+  return createHmac('sha256', distanceKey)
+    .update(JSON.stringify([code, vehicle, from.address, from.refId, to.address, to.refId, km]))
+    .digest('base64url');
+}
+
+function allowedPoint(source, visit) {
+  return (
+    isMissingLocation(source.address) ||
+    (visit.address === source.address && !visit.skipped && !visit.refId)
+  );
+}
+
+function checkPersonalRoute(day, detail, source) {
+  if (source.some((v, i) => !allowedPoint(v, detail.visits[i])))
+    throw forbidden('Chỉ được sửa hoặc bỏ qua điểm CRM không tìm thấy vị trí.');
+  const points = detail.visits.filter((visit) => !visit.skipped);
+  for (const [i, km] of detail.distances.entries()) {
+    const from = points[i];
+    const to = points[i + 1];
+    const kind = segmentKind(from.address, to.address, from.refId, to.refId);
+    if (kind === 'unresolved') throw badRequest('Hãy sửa hoặc bỏ qua điểm không tìm thấy vị trí.');
+    if (kind === 'same') continue; // prepareDay đã kiểm tra km bằng 0.
+    if (day.proofs?.[i] !== distanceProof(day.code, day.vehicle, from, to, km))
+      throw badRequest('Số km chưa được VietMap xác nhận. Hãy tải lại trang và cập nhật km.');
+  }
+}
+
+function ownCode(c) {
+  c.requirePage(PAGE);
+  if (canSeeEveryone(c.user)) return null;
+  const code = c.db
+    .prepare('SELECT crm_code FROM sales_fuel_access WHERE user_id=?')
+    .get(c.user.id)?.crm_code;
+  if (!code) throw forbidden('Tài khoản chưa liên kết mã CRM. Hãy liên hệ quản trị viên.');
+  const profile = salesEmployee(c.db, code);
+  if (!profile || (profile.userId != null && profile.userId !== c.user.id))
+    throw forbidden(
+      'Chưa có hồ sơ kinh doanh đang hoạt động cho tài khoản này. Hãy liên hệ quản trị viên.',
+    );
+  if (c.query.code && c.query.code !== code) throw forbidden();
+  return code;
+}
+
+function requireAdmin(c) {
+  c.requirePage(PAGE);
+  if (!canSeeEveryone(c.user)) throw forbidden();
+}
+
+function initialDate(db, code) {
+  // Ưu tiên ngày gần nhất còn cần tính. Nếu đã lưu hết, mở ngày CRM mới nhất.
+  return (
+    db
+      .prepare(`SELECT v.visit_date AS date FROM crm_visits v
+    WHERE v.crm_code=? AND NOT EXISTS (
+      SELECT 1 FROM sales_fuel s WHERE s.crm_code=v.crm_code AND s.entry_date=v.visit_date
+    ) GROUP BY v.visit_date HAVING COUNT(*)>=2 ORDER BY v.visit_date DESC LIMIT 1`)
+      .get(code)?.date ??
+    db.prepare('SELECT MAX(visit_date) AS date FROM crm_visits WHERE crm_code=?').get(code).date
+  );
+}
 
 function field(value, max = 500) {
   if (typeof value !== 'string' || !value.trim() || value.trim().length > max)
@@ -125,12 +195,12 @@ function prepareDay(day, profiles, priceQuery) {
   return { code, name, detail };
 }
 
-function saveDays(db, user, rows) {
+function saveDays(db, user, rows, own) {
   if (!Array.isArray(rows) || !rows.length) throw badRequest('Chưa có lộ trình để lưu.');
   return transaction(db, () => {
     const profiles = consumptionProfiles(db);
     const priceQuery = e10PriceQuery(db);
-    const checkIns = db.prepare(`SELECT full_name, visit_time FROM crm_visits
+    const checkIns = db.prepare(`SELECT full_name, visit_time, address FROM crm_visits
       WHERE crm_code=? AND visit_date=? ORDER BY visit_time, id`);
     // Giữ cột home rỗng để tương thích với tệp SQLite và bản sao lưu cũ.
     const insert = db.prepare(`INSERT INTO sales_fuel
@@ -139,7 +209,12 @@ function saveDays(db, user, rows) {
     const at = new Date().toISOString();
     let saved = 0;
     for (const day of rows) {
+      if (own && day?.code !== own) throw forbidden();
       const { code, name, detail } = prepareDay(day, profiles, priceQuery);
+      if (!salesEmployee(db, code))
+        throw conflict(
+          'Nhân viên không còn trong danh sách kinh doanh đang hoạt động. Hãy tải lại trang.',
+        );
       // Cho phép sửa địa chỉ để tra bản đồ, nhưng không bỏ sót lượt mới nhập từ máy khác.
       const source = checkIns.all(code, day.date);
       if (
@@ -147,8 +222,9 @@ function saveDays(db, user, rows) {
         source[0].full_name !== name ||
         source.some((v, i) => v.visit_time !== detail.visits[i].time)
       ) {
-        throw conflict('Dữ liệu check-in đã thay đổi. Hãy chọn lại nhân viên để tải lộ trình mới.');
+        throw conflict('Dữ liệu check-in đã thay đổi. Hãy tải lại lộ trình mới.');
       }
+      if (own) checkPersonalRoute(day, detail, source);
       saved += insert.run(
         day.date,
         code,
@@ -166,9 +242,14 @@ function saveDays(db, user, rows) {
 
 function register(router) {
   router.get('/api/sales-fuel', async (c) => {
-    c.requirePage(PAGE);
+    const own = ownCode(c);
     const { db } = c;
-    const { from, to } = c.query;
+    let { from, to } = c.query;
+    if (own && !from && !to) {
+      from = to = initialDate(db, own);
+      if (!from)
+        throw badRequest('Chưa có lượt check-in cho mã CRM của bạn. Hãy liên hệ quản trị viên.');
+    }
     if (!isIsoDate(from) || !isIsoDate(to) || from > to)
       throw badRequest('Khoảng ngày không hợp lệ.');
     let priceSyncFailed = false;
@@ -179,7 +260,9 @@ function register(router) {
       priceSyncFailed = true;
     }
     const days = [];
-    const code = c.query.code || '';
+    const code = own ?? (c.query.code || '');
+    const profile = code ? salesEmployee(db, code) : null;
+    if (code && !profile) throw badRequest('Vui lòng chọn nhân viên kinh doanh đang hoạt động.');
     if (code) {
       const visits = db
         .prepare(`SELECT full_name AS name, visit_date AS date, visit_time AS time,address
@@ -193,13 +276,9 @@ function register(router) {
     return {
       days,
       priceSyncFailed,
-      members: members(db),
-      // Hồ sơ có mã CRM từ bản cũ chỉ dùng làm phương án dự phòng khi chưa có lịch sử.
-      employees: db
-        .prepare(`SELECT p.crm_code AS code, p.vehicle
-        FROM employee_profiles p JOIN employees e ON e.id=p.employee_id
-        WHERE e.is_active=1 AND p.crm_code=?`)
-        .all(code),
+      ...(own && { ownCode: own, from, to }),
+      members: own ? [{ code, name: profile.name }] : salesMembers(db),
+      employees: profile ? [{ code, vehicle: profile.vehicle }] : [],
       defaults: db
         .prepare(`SELECT crm_code AS code, full_name AS name, vehicle FROM sales_fuel
         WHERE crm_code=? ORDER BY entry_date DESC LIMIT 1`)
@@ -218,7 +297,7 @@ function register(router) {
   });
 
   router.post('/api/sales-fuel/suggestions', async (c) => {
-    c.requirePage(PAGE);
+    ownCode(c);
     const text = field(c.body.text);
     if (isMissingLocation(text)) return [];
     try {
@@ -231,15 +310,48 @@ function register(router) {
   });
 
   router.post('/api/sales-fuel/distance', async (c) => {
-    c.requirePage(PAGE);
+    const own = ownCode(c);
     const from = field(c.body.from);
     const to = field(c.body.to);
     if (isMissingLocation(from) || isMissingLocation(to))
       throw badRequest('Chưa xác định được vị trí. Hãy sửa địa chỉ, nhập km hoặc bỏ qua điểm.');
     const mode = vehicleMode(c.body.vehicle);
     const refs = { fromRef: placeRef(c.body.fromRef), toRef: placeRef(c.body.toRef) };
+    if (own) {
+      const { date, fromIndex: start, toIndex: end } = c.body;
+      if (
+        !isIsoDate(date) ||
+        !Number.isInteger(start) ||
+        !Number.isInteger(end) ||
+        start < 0 ||
+        start >= end
+      )
+        throw badRequest('Chặng check-in không hợp lệ.');
+      const visits = c.db
+        .prepare(`SELECT address FROM crm_visits WHERE crm_code=? AND visit_date=?
+        ORDER BY visit_time,id`)
+        .all(own, date);
+      if (
+        end >= visits.length ||
+        !allowedPoint(visits[start], { address: from, refId: refs.fromRef }) ||
+        !allowedPoint(visits[end], { address: to, refId: refs.toRef }) ||
+        visits.slice(start + 1, end).some((v) => !isMissingLocation(v.address))
+      )
+        throw forbidden('Chỉ được tra chặng giữa các điểm check-in hợp lệ của mình.');
+    }
     try {
-      return await salesRouteDistance(from, to, await c.vietmap.get(), mode, refs);
+      const result = await salesRouteDistance(from, to, await c.vietmap.get(), mode, refs);
+      if (!own) return result;
+      return {
+        ...result,
+        proof: distanceProof(
+          own,
+          c.body.vehicle,
+          { address: from, refId: refs.fromRef },
+          { address: to, refId: refs.toRef },
+          result.km,
+        ),
+      };
     } catch (cause) {
       throw badRequest(
         cause.name === 'TimeoutError'
@@ -252,15 +364,15 @@ function register(router) {
   router.post(
     '/api/sales-fuel',
     async (c) => {
-      c.requirePage(PAGE);
-      return saveDays(c.db, c.user, c.body.rows);
+      return saveDays(c.db, c.user, c.body.rows, ownCode(c));
     },
     { page: PAGE, maxBodyBytes: IMPORT_MAX_BODY_BYTES },
   );
 
   router.get('/api/sales-fuel/history', async (c) => {
-    c.requirePage(PAGE);
-    const { month, code, date } = c.query;
+    const own = ownCode(c);
+    const code = own ?? c.query.code;
+    const { month, date } = c.query;
     const select = `SELECT id,entry_date AS date,crm_code AS code,full_name AS name,
       vehicle,detail,created_at AS createdAt FROM sales_fuel`;
     const order = 'ORDER BY entry_date DESC, id DESC';
@@ -278,14 +390,13 @@ function register(router) {
     if (month !== undefined) {
       if (!isIsoDate(`${month}-01`)) throw badRequest('Tháng không hợp lệ.');
       return c.db
-        .prepare(`${select} WHERE entry_date BETWEEN ? AND ? ${order}`)
-        .all(`${month}-01`, `${month}-31`)
+        .prepare(
+          `${select} WHERE entry_date BETWEEN ? AND ? ${own ? 'AND crm_code=?' : ''} ${order}`,
+        )
+        .all(`${month}-01`, `${month}-31`, ...(own ? [own] : []))
         .map(unpack);
     }
-    const members = c.db
-      .prepare(`SELECT crm_code AS code,full_name AS name ${latestPerEmployee}
-      ORDER BY full_name,crm_code`)
-      .all();
+    const members = own ? [] : salesMembers(c.db, true);
     const conditions = code ? ['crm_code=?'] : [];
     const args = code ? [code] : [];
     if (c.query.from || c.query.to) {
@@ -309,7 +420,7 @@ function register(router) {
   router.patch(
     '/api/sales-fuel/:id',
     async (c) => {
-      c.requirePage(PAGE);
+      requireAdmin(c);
       const { db, body } = c;
       return transaction(db, () => {
         const row = db
@@ -346,7 +457,7 @@ function register(router) {
   );
 
   router.delete('/api/sales-fuel/:id', async (c) => {
-    c.requirePage(PAGE);
+    requireAdmin(c);
     return transaction(c.db, () => {
       const id = Number(c.params.id);
       const result = c.db

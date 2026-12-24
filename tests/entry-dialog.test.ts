@@ -76,7 +76,9 @@ describe("chi tiết chênh lệch cước", () => {
 			scope: "all",
 		});
 		await act(async () => root.render(createElement(EntriesPage)));
-		const cards = container.querySelector<HTMLElement>(".entry-mobile-results");
+		const cards = container.querySelector<HTMLElement>(
+			".mobile-record-results",
+		);
 		const details = cards?.querySelector("details");
 		const toggle = button("Bảng đầy đủ");
 		const table = document.getElementById(
@@ -111,12 +113,12 @@ describe("chi tiết chênh lệch cước", () => {
 				?.textContent,
 		).toBe("105.000");
 		expect(
-			container.querySelector(".entry-mobile-card summary > strong")
+			container.querySelector(".mobile-record-card summary > strong")
 				?.textContent,
 		).toMatch(/105\.000$/);
 		expect(
 			Array.from(
-				container.querySelectorAll(".entry-mobile-detail .entry-money"),
+				container.querySelectorAll(".mobile-record-detail .entry-money"),
 				(cell) => cell.textContent,
 			),
 		).toEqual(["100.000", "5.000", "9.000"]);
@@ -242,7 +244,7 @@ describe("chi tiết chênh lệch cước", () => {
 		);
 		expect(links).toHaveLength(2);
 		expect(
-			container.querySelectorAll(".entry-mobile-detail .entry-money button"),
+			container.querySelectorAll(".mobile-record-detail .entry-money button"),
 		).toHaveLength(2);
 		const drawer = () =>
 			container.querySelector('.dialog-drawer [role="dialog"]');

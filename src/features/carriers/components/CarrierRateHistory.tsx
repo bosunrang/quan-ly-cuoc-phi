@@ -32,7 +32,7 @@ function RateValues({ from, to }: { from?: string; to?: string }) {
 						<span className="visually-hidden">Trước </span>
 						{from || "—"}
 					</span>
-					<ArrowRight size={15} aria-hidden="true" />
+					<ArrowRight aria-hidden="true" />
 				</>
 			)}
 			<strong>
@@ -106,14 +106,14 @@ function ChangeRow({ change }: { change: CarrierRateChange }) {
 						{time} · {date}
 					</time>
 				</span>
-				<ChevronDown aria-hidden="true" size={16} />
+				<ChevronDown aria-hidden="true" />
 			</summary>
 			<div className="rate-change-detail">
 				<dl>
 					{rows.map(([label, from, to]) => (
 						<div key={label} className="rate-history-row">
 							<dt>
-								<CornerDownRight size={15} aria-hidden="true" />
+								<CornerDownRight aria-hidden="true" />
 								{label}
 							</dt>
 							<dd>
@@ -123,7 +123,7 @@ function ChangeRow({ change }: { change: CarrierRateChange }) {
 					))}
 				</dl>
 				<small title="Nguồn thay đổi">
-					<FileText size={14} aria-hidden="true" />
+					<FileText data-icon="sm" aria-hidden="true" />
 					<span className="visually-hidden">Nguồn thay đổi </span>
 					{sources[source]}
 				</small>
@@ -176,7 +176,7 @@ export function CarrierRateHistory({
 	if (!current.total)
 		return (
 			<div className="rate-history-empty">
-				<History size={24} aria-hidden="true" />
+				<History data-icon="xl" aria-hidden="true" />
 				Chưa có thay đổi cước nào được ghi nhận.
 			</div>
 		);

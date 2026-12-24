@@ -4,7 +4,7 @@ const { DatabaseSync } = require('node:sqlite');
 const { mkdirSync } = require('node:fs');
 const { dirname } = require('node:path');
 
-const SCHEMA_VERSION = 50;
+const SCHEMA_VERSION = 51;
 
 /** Chuẩn hóa tiếng Việt để tìm kiếm không phân biệt dấu, hoa/thường và Đ/đ. */
 function normalizeSearchText(value) {
@@ -105,9 +105,9 @@ function backfillStandardTransportFees(db) {
 function migrate(db, sharedDesktop) {
   const row = db.prepare('PRAGMA user_version').get();
   const current = Number(row?.user_version ?? 0);
-  // Bước 49 và 50 chỉ thêm bảng. Giữ nguyên phiên bản tệp dùng chung
+  // Bước 49–51 chỉ thêm bảng. Giữ nguyên phiên bản tệp dùng chung
   // để desktop cũ vẫn có thể mở lại dữ liệu sau khi chạy web.
-  const keepVersion = sharedDesktop && [48, 49].includes(current) && SCHEMA_VERSION === 50;
+  const keepVersion = sharedDesktop && [48, 49, 50].includes(current) && SCHEMA_VERSION === 51;
   if (sharedDesktop && current !== SCHEMA_VERSION && !keepVersion) {
     throw new Error('Dữ liệu máy chủ không khớp phiên bản.');
   }
@@ -953,6 +953,15 @@ function migrate(db, sharedDesktop) {
         );
         CREATE INDEX IF NOT EXISTS crm_visit_date_idx ON crm_visits(visit_date,visit_time);
       `);
+    }
+    if (current < 51) {
+      // Liên kết theo quyền tài khoản, độc lập với danh mục nhân viên giao hàng.
+      db.exec(`CREATE TABLE IF NOT EXISTS sales_fuel_access (
+        user_id INTEGER PRIMARY KEY,
+        page_key TEXT NOT NULL DEFAULT 'sales_fuel' CHECK(page_key='sales_fuel'),
+        crm_code TEXT NOT NULL UNIQUE CHECK(length(trim(crm_code)) > 0),
+        FOREIGN KEY(user_id, page_key) REFERENCES user_pages(user_id, page_key) ON DELETE CASCADE
+      )`);
     }
     if (!keepVersion) db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
     db.exec('COMMIT');

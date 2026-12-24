@@ -234,7 +234,7 @@ body:has(.mobile-search[open]) {
   height: 100dvh;
   max-height: none;
   margin: 0;
-  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  padding: 0 0 env(safe-area-inset-bottom);
   border: 0;
   overflow: hidden;
   background: var(--panel);
@@ -250,9 +250,9 @@ body:has(.mobile-search[open]) {
   align-items: center;
 }
 .mobile-search-head {
-  background: var(--panel-head-bg);
   border-bottom: var(--border-width) solid var(--line);
   padding: var(--space-1);
+  padding-top: calc(var(--space-1) + env(safe-area-inset-top));
   font-size: var(--type-heading-sm);
 }
 .mobile-search-head button,
@@ -314,7 +314,6 @@ body:has(.mobile-search[open]) {
 }
 .mobile-search-footer {
   padding: var(--space-3);
-  background: var(--footer-bg);
   border-top: var(--border-width) solid var(--line);
 }
 .mobile-search-footer .button {

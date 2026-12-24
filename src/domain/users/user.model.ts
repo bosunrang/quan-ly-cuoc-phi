@@ -1,6 +1,9 @@
 import type { PageId } from "../../types";
 
 export interface ManagedUser {
+	department?: "sales" | "delivery" | null;
+	profileCrmCode?: string;
+	crmCode?: string;
 	id: number;
 	username: string;
 	fullName: string;
@@ -15,12 +18,14 @@ export interface ManagedUser {
 
 /** Một thẻ có thể cấp cho nhân viên. Máy chủ quyết định danh sách này. */
 export interface GrantablePage {
+	members?: { code: string; name: string }[];
 	key: PageId;
 	label: string;
 	description: string;
 }
 
 export interface CreateUserInput {
+	crmCode?: string;
 	username: string;
 	fullName: string;
 	password: string;
@@ -30,6 +35,7 @@ export interface CreateUserInput {
 }
 
 export interface UpdateUserInput {
+	crmCode?: string;
 	fullName?: string;
 	isActive?: boolean;
 	pages?: PageId[];

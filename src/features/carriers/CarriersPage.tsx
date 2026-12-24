@@ -14,6 +14,7 @@ import { errorMessage, useQuery } from "../../shared/lib/useQuery";
 import { Alert } from "../../shared/ui/Alert";
 import { ConfirmDialog } from "../../shared/ui/ConfirmDialog";
 import { LoadingState } from "../../shared/ui/Panel";
+import { QueryStatus } from "../../shared/ui/QueryStatus";
 import { AssignedCustomersPanel } from "./components/AssignedCustomersPanel";
 import { CarrierCustomerPicker } from "./components/CarrierCustomerPicker";
 import { CarrierCustomerRatesDialog } from "./components/CarrierCustomerRatesDialog";
@@ -43,6 +44,7 @@ export function CarriersPage() {
 	const carriers = useQuery(
 		carrierRepository.list,
 		"Không tải được dữ liệu nhà xe.",
+		"carriers",
 	);
 	const carrierData = carriers.data;
 	const selectedCarrier =
@@ -67,6 +69,7 @@ export function CarriersPage() {
 	const customers = useQuery(
 		loadCustomers,
 		"Không tải được danh sách khách hàng.",
+		customerPage === 1 && !debouncedQuery ? "carrier-customers" : undefined,
 	);
 	const loadAssigned = useCallback(
 		async () =>
@@ -76,9 +79,14 @@ export function CarriersPage() {
 				: [],
 		[selectedCarrierId],
 	);
-	const assigned = useQuery(loadAssigned, "Không tải được khách hàng đã gán.");
-	const error =
-		actionError ?? carriers.error ?? customers.error ?? assigned.error;
+	const assigned = useQuery(
+		loadAssigned,
+		"Không tải được khách hàng đã gán.",
+		selectedCarrierId && selectedCarrierId === carrierData?.items[0]?.id
+			? "assigned:" + selectedCarrierId
+			: undefined,
+	);
+	const error = carriers.error ?? customers.error ?? assigned.error;
 	const deliveryPointOptions = useMemo(() => {
 		const values = new Map<string, string>();
 		for (const carrier of carrierData?.items ?? []) {
@@ -139,14 +147,19 @@ export function CarriersPage() {
 	};
 
 	const customerData = customers.data;
+	const refreshing =
+		carriers.refreshing || customers.refreshing || assigned.refreshing;
+	const retry = () =>
+		Promise.all([carriers.reload(), customers.reload(), assigned.reload()]);
 	// Lỗi tải nhà xe hoặc khách hàng đều phải hiện ra, không treo ở "Đang tải…".
 	if (error && (!carrierData || !customerData))
-		return <Alert tone="error">{error}</Alert>;
+		return <QueryStatus error={error} reload={retry} />;
 	if (!carrierData || !customerData) return <LoadingState />;
 
 	return (
 		<>
-			{error && <Alert tone="error">{error}</Alert>}
+			<QueryStatus error={error} reload={retry} refreshing={refreshing} />
+			{actionError && <Alert tone="error">{actionError}</Alert>}
 			<CarrierExcelPanel
 				setError={setError}
 				onImported={async () => {
@@ -154,7 +167,11 @@ export function CarriersPage() {
 					await refreshLinks();
 				}}
 			/>
-			<section className="carrier-board" aria-label="Gán khách hàng cho nhà xe">
+			<section
+				inert={refreshing || !!carriers.error}
+				className="carrier-board"
+				aria-label="Gán khách hàng cho nhà xe"
+			>
 				<CarrierListPanel
 					carriers={carrierData.items}
 					selectedCarrierId={selectedCarrierId}
@@ -167,6 +184,7 @@ export function CarriersPage() {
 				<CarrierCustomerPicker
 					selectedCarrier={selectedCarrier}
 					customerData={customerData}
+					ready={!!customers.current}
 					query={query}
 					onSearch={changeSearch}
 					onPageChange={setCustomerPage}

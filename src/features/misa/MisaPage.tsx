@@ -9,13 +9,15 @@ import {
 import type {
 	MisaImportPreview,
 	MisaListFilters,
-	MisaListResult,
 } from "../../domain/misa/misa.model";
 import { misaRepository } from "../../domain/misa/misa.repository";
 import { formatDate, formatDateTime } from "../../shared/lib/format";
+import { useQuery } from "../../shared/lib/useQuery";
 import { Alert } from "../../shared/ui/Alert";
 import { Pagination } from "../../shared/ui/Pagination";
 import { EmptyState, LoadingState } from "../../shared/ui/Panel";
+import { QueryStatus } from "../../shared/ui/QueryStatus";
+import { ResponsiveTable } from "../../shared/ui/ResponsiveTable";
 import { MisaImportPreviewDialog } from "./MisaImportPreviewDialog";
 import { parseMisaWorkbook } from "./misa.workbook";
 
@@ -23,8 +25,6 @@ const number = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
 
 export function MisaPage() {
 	const inputRef = useRef<HTMLInputElement>(null);
-	const requestIdRef = useRef(0);
-	const [data, setData] = useState<MisaListResult | null>(null);
 	const [searchInput, setSearchInput] = useState("");
 	const [filters, setFilters] = useState<MisaListFilters>({
 		page: 1,
@@ -35,27 +35,20 @@ export function MisaPage() {
 	const [error, setError] = useState<string | null>(null);
 	const [importNotice, setImportNotice] = useState<string | null>(null);
 
-	const load = useCallback(async () => {
-		const requestId = ++requestIdRef.current;
-		try {
-			setError(null);
-			const result = await misaRepository.list(filters);
-			if (requestId === requestIdRef.current) setData(result);
-		} catch (cause) {
-			if (requestId === requestIdRef.current) {
-				setError(
-					cause instanceof Error
-						? cause.message
-						: "Không tải được dữ liệu MISA.",
-				);
-			}
-		}
-	}, [filters]);
-
-	useEffect(() => {
-		void load();
-	}, [load]);
-
+	const query = useCallback(() => misaRepository.list(filters), [filters]);
+	const {
+		data,
+		current,
+		error: loadError,
+		refreshing,
+		reload: load,
+	} = useQuery(
+		query,
+		"Không tải được dữ liệu MISA.",
+		filters.page === 1 && !filters.province && !filters.search
+			? "misa"
+			: undefined,
+	);
 	useEffect(() => {
 		const timer = window.setTimeout(() => {
 			setFilters((current) => {
@@ -105,7 +98,7 @@ export function MisaPage() {
 		<>
 			<section className="panel misa-import-card">
 				<div className="misa-import-icon">
-					<Database size={22} />
+					<Database data-icon="xl" />
 				</div>
 				<div className="misa-import-copy">
 					<h2>Dữ liệu bán hàng MISA</h2>
@@ -131,23 +124,26 @@ export function MisaPage() {
 					disabled={isReading}
 					onClick={() => inputRef.current?.click()}
 				>
-					<Upload size={16} />
+					<Upload />
 					{isReading ? "Đang kiểm tra file..." : "Chọn file MISA"}
 				</button>
 			</section>
 
+			<QueryStatus error={loadError} reload={load} refreshing={refreshing} />
 			{error && <Alert tone="error">{error}</Alert>}
 			{importNotice && <Alert tone="warning">{importNotice}</Alert>}
 
 			{!data ? (
-				<LoadingState />
+				loadError ? null : (
+					<LoadingState />
+				)
 			) : (
 				<section className="panel catalog-panel">
 					<div className="catalog-toolbar">
 						<label className="catalog-field">
 							<span>Tìm khách hàng</span>
 							<div data-focus-frame className="catalog-search">
-								<Search size={16} />
+								<Search />
 								<input
 									value={searchInput}
 									placeholder="Nhập tên khách hàng..."
@@ -177,81 +173,109 @@ export function MisaPage() {
 						</label>
 					</div>
 
-					{data.items.length === 0 ? (
+					{!current ? (
+						loadError ? null : (
+							<LoadingState />
+						)
+					) : data.items.length === 0 ? (
 						<EmptyState>
 							Chưa có dữ liệu phù hợp. Bấm “Chọn file MISA” để nhập dữ liệu.
 						</EmptyState>
 					) : (
-						<section
-							aria-label="Bảng dữ liệu MISA"
-							// biome-ignore lint/a11y/noNoninteractiveTabindex: đặt focus để cuộn bảng bằng phím mũi tên.
-							tabIndex={0}
-							className="table-scroll"
+						<ResponsiveTable
+							label="Bảng dữ liệu MISA"
+							rows={data.items}
+							describe={(row) => ({
+								title: row.customerName,
+								subtitle:
+									formatDate(row.documentDate) +
+									" · " +
+									(row.customerCode || "—"),
+								value: "SL " + number.format(row.quantitySold),
+								fields: {
+									"Mặt hàng": row.productName || "—",
+									"Địa chỉ": row.address || "—",
+									"Tỉnh/TP": row.provinceCity || "—",
+								},
+							})}
 						>
-							<table className="data-table misa-table">
-								<thead>
-									<tr>
-										<th scope="col" className="misa-col-date">
-											Ngày
-										</th>
-										<th scope="col" className="misa-col-customer-code">
-											Mã khách hàng
-										</th>
-										<th scope="col">Khách hàng</th>
-										<th scope="col">Địa chỉ</th>
-										<th scope="col">Mặt hàng</th>
-										<th scope="col" className="table-number misa-col-quantity">
-											Số lượng
-										</th>
-										<th scope="col" className="misa-col-province">
-											Tỉnh/TP
-										</th>
-									</tr>
-								</thead>
-								<tbody>
-									{data.items.map((row) => (
-										<tr key={row.id}>
-											<td className="misa-col-date">
-												{formatDate(row.documentDate)}
-											</td>
-											<td className="misa-col-customer-code">
-												{row.customerCode || "—"}
-											</td>
-											<td>
-												<strong>{row.customerName}</strong>
-											</td>
-											<td className="misa-address-cell">
-												{row.address || "—"}
-											</td>
-											<td className="misa-product-cell">
-												{row.productName || "—"}
-											</td>
-											<td className="table-number misa-col-quantity strong-number">
-												{number.format(row.quantitySold)}
-											</td>
-											<td className="misa-col-province">
-												{row.provinceCity || "—"}
-											</td>
+							<section
+								aria-label="Bảng dữ liệu MISA"
+								// biome-ignore lint/a11y/noNoninteractiveTabindex: đặt focus để cuộn bảng bằng phím mũi tên.
+								tabIndex={0}
+								inert={refreshing}
+								className="table-scroll"
+							>
+								<table className="data-table misa-table">
+									<thead>
+										<tr>
+											<th scope="col" className="misa-col-date">
+												Ngày
+											</th>
+											<th scope="col" className="misa-col-customer-code">
+												Mã khách hàng
+											</th>
+											<th scope="col">Khách hàng</th>
+											<th scope="col">Địa chỉ</th>
+											<th scope="col">Mặt hàng</th>
+											<th
+												scope="col"
+												className="table-number misa-col-quantity"
+											>
+												Số lượng
+											</th>
+											<th scope="col" className="misa-col-province">
+												Tỉnh/TP
+											</th>
 										</tr>
-									))}
-								</tbody>
-							</table>
-						</section>
+									</thead>
+									<tbody>
+										{data.items.map((row) => (
+											<tr key={row.id}>
+												<td className="misa-col-date">
+													{formatDate(row.documentDate)}
+												</td>
+												<td className="misa-col-customer-code">
+													{row.customerCode || "—"}
+												</td>
+												<td>
+													<strong>{row.customerName}</strong>
+												</td>
+												<td className="misa-address-cell">
+													{row.address || "—"}
+												</td>
+												<td className="misa-product-cell">
+													{row.productName || "—"}
+												</td>
+												<td className="table-number misa-col-quantity strong-number">
+													{number.format(row.quantitySold)}
+												</td>
+												<td className="misa-col-province">
+													{row.provinceCity || "—"}
+												</td>
+											</tr>
+										))}
+									</tbody>
+								</table>
+							</section>
+						</ResponsiveTable>
 					)}
 
-					<Pagination
-						label="Phân trang dữ liệu MISA"
-						page={data.page}
-						pageCount={data.pageCount}
-						range={{
-							total: data.count,
-							size: data.pageSize,
-							itemLabel: "dòng",
-						}}
-						onPageChange={(page) =>
-							setFilters((current) => ({ ...current, page }))
-						}
-					/>
+					{current && (
+						<Pagination
+							label="Phân trang dữ liệu MISA"
+							page={data.page}
+							pageCount={data.pageCount}
+							range={{
+								total: data.count,
+								size: data.pageSize,
+								itemLabel: "dòng",
+							}}
+							onPageChange={(page) =>
+								setFilters((current) => ({ ...current, page }))
+							}
+						/>
+					)}
 				</section>
 			)}
 

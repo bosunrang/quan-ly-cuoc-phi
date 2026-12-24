@@ -36,6 +36,15 @@ describe("Người dùng và phân quyền", () => {
 		vi.spyOn(userRepository, "grantablePages").mockResolvedValue([
 			{ key: "entries", label: "Nhập chi phí gửi hàng", description: "" },
 			{ key: "fuel", label: "Tính xăng giao hàng", description: "" },
+			{
+				key: "sales_fuel",
+				label: "Tính xăng kinh doanh",
+				description: "",
+				members: [
+					{ code: "KD01", name: "Hồng" },
+					{ code: "KD02", name: "An" },
+				],
+			},
 		]);
 	});
 
@@ -122,6 +131,98 @@ describe("Người dùng và phân quyền", () => {
 		);
 		expect(update).toHaveBeenCalledWith(1, { fullName: "Minh" });
 		expect(rename).toHaveBeenCalledWith("Minh");
+	});
+
+	it("tạo tài khoản nhân viên với riêng thẻ xăng kinh doanh và mã CRM", async () => {
+		const create = vi.spyOn(userRepository, "create").mockResolvedValue(staff);
+		await render([admin]);
+		click(".user-intro .primary");
+		const group = container.querySelector("form fieldset");
+		expect(group?.querySelector("legend")?.textContent).toBe(
+			"Tính xăng nhân viên",
+		);
+		expect(
+			Array.from(
+				group?.querySelectorAll("strong") ?? [],
+				(item) => item.textContent,
+			),
+		).toEqual(["Tính xăng giao hàng", "Tính xăng kinh doanh"]);
+		fill('form input[type="text"]', "Đỗ Hồng");
+		fill('form input[autocomplete="off"]', "do.hong");
+		fill('form input[type="password"]', "MatKhau123");
+		fill('form .field:last-child input[type="password"]', "MatKhau123");
+		expect(container.querySelector('option[value="KD01"]')).toBeNull();
+		click('[aria-label="Tính xăng kinh doanh"]');
+		expect(
+			container.querySelectorAll('form input[type="checkbox"]'),
+		).toHaveLength(1);
+		expect(container.textContent).not.toContain("Các thẻ khác");
+		const select = container.querySelector(
+			'option[value="KD01"]',
+		)?.parentElement;
+		if (!(select instanceof HTMLSelectElement)) throw new Error("Thiếu mã CRM");
+		act(() => {
+			select.value = "KD01";
+			select.dispatchEvent(new Event("change", { bubbles: true }));
+		});
+		await act(async () =>
+			container
+				.querySelector<HTMLButtonElement>('form button[type="submit"]')
+				?.click(),
+		);
+		expect(create).toHaveBeenCalledWith({
+			username: "do.hong",
+			fullName: "Đỗ Hồng",
+			password: "MatKhau123",
+			isAdmin: false,
+			pages: ["sales_fuel"],
+			crmCode: "KD01",
+		});
+	});
+
+	it("chọn sẵn mã CRM từ hồ sơ nhân viên khi cấp thẻ kinh doanh", async () => {
+		await render([{ ...staff, profileCrmCode: "KD01" }]);
+		click('[title="Sửa người dùng"]');
+		expect(
+			container.querySelectorAll('form input[type="checkbox"]'),
+		).toHaveLength(1);
+		expect(
+			container.querySelector('form [aria-label="Tính xăng giao hàng"]'),
+		).toBeNull();
+		click('[aria-label="Tính xăng kinh doanh"]');
+		const select = container.querySelector(
+			'option[value="KD01"]',
+		)?.parentElement;
+		expect(select).toMatchObject({ value: "KD01", disabled: true });
+	});
+
+	it("cấp thẻ kinh doanh kèm mã CRM chưa liên kết", async () => {
+		const update = vi.spyOn(userRepository, "update").mockResolvedValue(staff);
+		await render([
+			staff,
+			{ ...staff, id: 3, crmCode: "KD02", pages: ["sales_fuel"] },
+		]);
+		click('[title="Sửa người dùng"]');
+		click('[aria-label="Tính xăng kinh doanh"]');
+		const select = container.querySelector<HTMLOptionElement>(
+			'option[value="KD01"]',
+		)?.parentElement;
+		if (!(select instanceof HTMLSelectElement)) throw new Error("Thiếu mã CRM");
+		expect(select.querySelector('option[value="KD02"]:disabled')).toBeTruthy();
+		act(() => {
+			select.value = "KD01";
+			select.dispatchEvent(new Event("change", { bubbles: true }));
+		});
+		await act(async () =>
+			container
+				.querySelector<HTMLButtonElement>('form button[type="submit"]')
+				?.click(),
+		);
+		expect(update).toHaveBeenCalledWith(2, {
+			fullName: staff.fullName,
+			pages: ["sales_fuel"],
+			crmCode: "KD01",
+		});
 	});
 
 	it("không khóa tài khoản khi hủy xác nhận", async () => {

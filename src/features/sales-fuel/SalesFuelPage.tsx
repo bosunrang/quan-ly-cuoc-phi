@@ -4,19 +4,24 @@ import {
 	DEFAULT_FUEL_TYPE,
 	storedFuelPrice,
 } from "../../domain/fuel/fuel.draft";
+import {
+	dayKey,
+	isLegacyRoute,
+	regionLabels,
+} from "../../domain/sales-fuel/sales";
 import { formatDate, formatMoney, todayIso } from "../../shared/lib/format";
 import { Alert } from "../../shared/ui/Alert";
 import { LoadingState } from "../../shared/ui/Panel";
+import type { CurrentUser } from "../../types";
 import { ConsumptionDialog, PriceDialog } from "../fuel/FuelDialogs";
 import { FuelVehicleHeader } from "../fuel/FuelVehicleHeader";
 import type { VehicleType } from "../fuel/fuelRoute";
 import { History } from "./History";
 import { SalesFuelFields } from "./SalesFuelFields";
 import { SalesRoute } from "./SalesRoute";
-import { dayKey, isLegacyRoute, regionLabels } from "./sales";
 import { useSalesFuel } from "./useSalesFuel";
 
-export default function SalesFuelPage() {
+export default function SalesFuelPage({ user }: { user?: CurrentUser }) {
 	const {
 		settings,
 		loading,
@@ -31,8 +36,8 @@ export default function SalesFuelPage() {
 		history,
 		itinerary,
 		lookup,
-	} = useSalesFuel();
-	const { editing, selectedCode, selectedTo, region } = selection;
+	} = useSalesFuel(user);
+	const { editing, selectedCode, selectedTo, region, personal } = selection;
 	const {
 		savedDays,
 		singleSaved,
@@ -65,15 +70,38 @@ export default function SalesFuelPage() {
 
 	const members = settings.members ?? [];
 	const editor = consumptionEditor && settings.profiles[consumptionEditor];
+	const updateKm =
+		selectedCode &&
+		pending.length > 0 &&
+		(lookup.progress ? (
+			<button className="button secondary" type="button" onClick={lookup.stop}>
+				{lookup.progress} · Dừng
+			</button>
+		) : (
+			<button
+				className={
+					personal
+						? "button primary fuel-update-distance"
+						: "button secondary fuel-update-distance"
+				}
+				type="button"
+				disabled={locked || !settings.configured || !lookup.canCalculate}
+				onClick={() => void lookup.calculate()}
+			>
+				<RefreshCw />
+				{personal ? "Cập nhật km" : "Cập nhật km còn thiếu (VietMap)"}
+			</button>
+		));
 
 	return (
 		<>
 			{error && <Alert tone="error">{error}</Alert>}
 			{notice && <Alert tone="success">{notice}</Alert>}
-			<div className="fuel-layout">
+			<div className="fuel-layout" aria-busy={loading || history.list.loading}>
 				<section className="panel fuel-calculator">
 					<FuelVehicleHeader
-						isAdmin
+						refreshing={locked}
+						isAdmin={!personal}
 						vehicleType={vehicle}
 						selectVehicleType={(type) => {
 							if (!locked) setVehicle(type);
@@ -84,9 +112,13 @@ export default function SalesFuelPage() {
 								? p.consumptionLiters + "L / " + p.consumptionBaseKm + "km"
 								: "Chưa thiết lập";
 						}}
-						setConsumptionEditor={(type) => {
-							if (!locked) setConsumptionEditor(type);
-						}}
+						setConsumptionEditor={
+							personal
+								? undefined
+								: (type) => {
+										if (!locked) setConsumptionEditor(type);
+									}
+						}
 						onEditPrice={() => {
 							if (!locked) setPriceEditor(true);
 						}}
@@ -112,7 +144,7 @@ export default function SalesFuelPage() {
 														disabled={locked}
 														onClick={() => void openSaved()}
 													>
-														Xem lộ trình <ChevronRight size={16} />
+														Xem lộ trình <ChevronRight />
 													</button>
 												)
 											}
@@ -146,8 +178,10 @@ export default function SalesFuelPage() {
 								{missingPrice && (
 									<Alert tone="warning">
 										Chưa có giá xăng E10 {regionLabels[region]} ngày{" "}
-										{formatDate(missingPrice.day.date)}. Chọn Cập nhật giá xăng
-										để bổ sung.
+										{formatDate(missingPrice.day.date)}.{" "}
+										{personal
+											? "Hãy liên hệ quản trị viên để bổ sung giá."
+											: "Chọn Cập nhật giá xăng để bổ sung."}
 									</Alert>
 								)}
 								{settings.priceSyncFailed &&
@@ -160,11 +194,18 @@ export default function SalesFuelPage() {
 									)}
 								{!settings.configured && pending.length > 0 && (
 									<Alert tone="warning">
-										Chưa cấu hình VietMap. Bạn có thể nhập km từng chặng.
+										Chưa cấu hình VietMap.{" "}
+										{personal
+											? "Hãy liên hệ quản trị viên để cập nhật km."
+											: "Bạn có thể nhập km từng chặng."}
 									</Alert>
 								)}
 								{previews.map((item) => (
 									<SalesRoute
+										personal={personal}
+										source={settings.days?.find(
+											(day) => day.date === item.day.date,
+										)}
 										key={dayKey(item.day)}
 										configured={settings.configured}
 										disabled={locked}
@@ -179,35 +220,13 @@ export default function SalesFuelPage() {
 										<p className="sales-note">
 											{loading
 												? "Đang tải lộ trình…"
-												: !members.length
-													? "Nhập báo cáo ở thẻ Dữ liệu CRM để chọn nhân viên và lập tuyến."
+												: !members.length && !personal
+													? "Hãy thêm nhân viên thuộc bộ phận Kinh doanh có mã CRM trong mục Nhân viên."
 													: "Không có lượt check-in trong khoảng ngày đã chọn."}
 										</p>
 									)}
-								{selectedCode && pending.length > 0 && (
-									<div className="fuel-route-actions">
-										{lookup.progress ? (
-											<button
-												className="button secondary"
-												type="button"
-												onClick={lookup.stop}
-											>
-												{lookup.progress} · Dừng
-											</button>
-										) : (
-											<button
-												className="button secondary fuel-update-distance"
-												type="button"
-												disabled={
-													locked || !settings.configured || !lookup.canCalculate
-												}
-												onClick={() => void lookup.calculate()}
-											>
-												<RefreshCw size={15} />
-												Cập nhật km còn thiếu (VietMap)
-											</button>
-										)}
-									</div>
+								{updateKm && (
+									<div className="fuel-route-actions">{updateKm}</div>
 								)}
 							</div>
 						)}
@@ -261,7 +280,17 @@ export default function SalesFuelPage() {
 					)}
 				</section>
 
-				<History {...history} locked={locked || !!editing} />
+				<History
+					{...history}
+					ownLabel={
+						personal
+							? members[0]
+								? `${members[0].name} · ${members[0].code}`
+								: "Của tôi"
+							: undefined
+					}
+					locked={locked || !!editing}
+				/>
 			</div>
 			{priceEditor && (
 				<PriceDialog

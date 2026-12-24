@@ -1,13 +1,13 @@
 import { ChevronDown, Search } from "lucide-react";
 import { useLayoutEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
+import type { Settings } from "../../domain/sales-fuel/sales";
 import { normalizeText } from "../../shared/lib/text";
 import {
 	MobileSearchField,
 	useMobileSearch,
 } from "../../shared/ui/MobileSearchField";
 import { useInputMenuPosition } from "../../shared/ui/useInputMenuPosition";
-import type { Settings } from "./sales";
 
 interface Props {
 	id: string;

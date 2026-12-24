@@ -2,6 +2,7 @@ import { ArrowDown, ArrowUp, MessageSquareText, Pencil } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Entry } from "../../../domain/entries/entry.model";
 import { formatDate, formatMoney } from "../../../shared/lib/format";
+import { varianceTone } from "../../../shared/lib/variance";
 import { Dialog } from "../../../shared/ui/Dialog";
 
 export interface RateVariance {
@@ -35,13 +36,14 @@ export function EntryRate({ entry, showZero, onView }: EntryRateProps) {
 	return (
 		<button
 			type="button"
-			className={`entry-rate-link ${over ? "is-over-rate" : "is-under-rate"}`}
+			className="entry-rate-link"
+			data-tone={varianceTone(difference)}
 			title="Xem lý do chênh lệch cước"
 			aria-label={`${amount}, ${over ? "cao hơn" : "thấp hơn"} bảng giá. Xem lý do chênh lệch cước của ${entry.customer}`}
 			aria-haspopup="dialog"
 			onClick={() => onView({ entry, standardTotal, difference })}
 		>
-			<Icon size={14} aria-hidden="true" />
+			<Icon data-icon="sm" aria-hidden="true" />
 			<span>{amount}</span>
 		</button>
 	);
@@ -141,7 +143,7 @@ export function RateVarianceDrawer({
 								className="button primary"
 								onClick={() => setDraft(reason)}
 							>
-								<Pencil size={15} aria-hidden="true" /> Sửa lý do
+								<Pencil aria-hidden="true" /> Sửa lý do
 							</button>
 						)}
 					</>
@@ -149,10 +151,11 @@ export function RateVarianceDrawer({
 			}
 		>
 			<section
-				className={`entry-rate-summary ${over ? "is-over-rate" : "is-under-rate"}`}
+				className="entry-rate-summary"
+				data-tone={varianceTone(difference)}
 			>
 				<span>
-					<Icon size={18} aria-hidden="true" />
+					<Icon data-icon="lg" aria-hidden="true" />
 					{over ? "Cao hơn" : "Thấp hơn"} giá thiết lập
 				</span>
 				<strong>
@@ -162,7 +165,7 @@ export function RateVarianceDrawer({
 			</section>
 			<section className="panel entry-rate-reason">
 				<h3>
-					<MessageSquareText size={16} aria-hidden="true" />
+					<MessageSquareText aria-hidden="true" />
 					Lý do chênh lệch cước
 				</h3>
 				{editing ? (

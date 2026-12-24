@@ -10,6 +10,14 @@ Bố cục di động giữ các điều chỉnh dành cho thao tác chạm củ
 
 ## Token và cascade
 
+- Đầu ngăn trượt bên phải (`.dialog-drawer .dialog-header`) dùng
+  `--panel-head-bg` (`#FBFCFD`) như tiêu đề “Lộ trình” bên trong.
+  Hộp thoại ở giữa, tìm kiếm di động và lịch chọn ngày giữ nền tiêu đề
+  `--surface-subtle` (`#F5F8FA`). Tất cả dùng nền thanh thao tác dưới cùng
+  màu trắng `--footer-bg` (`#FFFFFF`). Quản lý các nền này tại
+  `shared/forms.css`. Giữ nguyên màu khi chuyển thẻ,
+  tải dữ liệu hoặc hiển thị bảng trống. Các bảng và biểu mẫu bên trong
+  `.dialog-body` vẫn dùng quy tắc riêng bên dưới.
 - Đầu thẻ dùng `--panel-head-bg` tham chiếu đến `var(--header-bg)`.
   Hàng tên cột dùng `--table-head-bg` tham chiếu đến `var(--color-gray-100)`,
   kể cả trong hộp thoại và lịch sử cước. Giữ màu bộ lọc và chân bảng độc lập với tiêu đề.
@@ -99,6 +107,14 @@ Cửa sổ kết nối máy trạm chạy trước khi máy chủ sẵn sàng. E
 `tokens.css` cùng `electron/setup.css` từ gói cài đặt. Màn hình này chỉ có
 thể tham chiếu các biến trong hai tệp đó.
 
+## Mở lại trang và xem trên điện thoại
+
+- Danh sách mặc định được phép hiển thị bản lưu trong RAM thuộc phiên hiện tại khi mở lại, đồng thời tải bản mới. Xóa bộ nhớ khi đổi phiên, bị từ chối quyền hoặc ghi dữ liệu. Không lưu biểu mẫu đang nhập, mật khẩu, khóa dịch vụ hoặc file nhập.
+- Dùng `useQuery` với khóa riêng cho từng nguồn dữ liệu. Dùng `current` để hiển thị kết quả đúng bộ lọc và `data` cho danh mục của bộ lọc. Khi lỗi, dừng trạng thái tải và hiển thị nút Thử lại. Chặn các thao tác phụ thuộc quyền hoặc số liệu chưa được xác nhận.
+- Các thanh lọc danh sách dùng quy tắc chung tại `shared/data-pages.css`. Đệm trên 10 px, ngang và dưới 12 px, khoảng cách 10 px. Nhãn cách ô nhập 6 px.
+- Từ 640 px trở xuống, dùng `ResponsiveTable` cho bảng rộng. Mặc định hiện thẻ có thể mở từng dòng và cho chọn Bảng đầy đủ. Giữ nguyên thao tác, bộ lọc và phân trang của bảng. Tách nút chính khỏi dòng tiêu đề khi thiếu chỗ. Nút thao tác chính và nút từng dòng có vùng bấm tối thiểu 44 px.
+- Cụm bốn thẻ thống kê chuyển số xuống hàng riêng khi bề rộng cụm không quá 1680 px. Với bốn cột và cụm không quá 1280 px, để số chiếm trọn chiều ngang của thẻ. Kiểm tra số tiền 10 chữ số và dấu âm tại các mốc chuyển bố cục.
+
 ## Thành phần dùng chung
 
 | Thành phần | Quy tắc |
@@ -131,12 +147,32 @@ cố định trong `calc()`, `minmax()`, `repeat()` và giá trị dự phòng c
 popup theo dữ liệu. CSS in báo cáo trong `public/report-print.css` và các
 bộ xuất Excel có đơn vị và bố cục riêng, nằm ngoài hệ CSS giao diện.
 
+### Màu bảng, trạng thái và biểu đồ
+
+| Vai trò | Quy tắc chung |
+| --- | --- |
+| Dòng dữ liệu | Nền trắng, phân cách bằng `--table-row-divider` lấy từ `--line`. Khi rê chuột, dùng nền `--table-row-hover`, không thêm vạch trái. Khi điều hướng bằng bàn phím, dùng thêm `--table-row-indicator` cho dòng có `:focus-visible`. Không làm thay đổi chiều rộng cột. |
+| Đã chọn hoặc mở | Ưu tiên `--table-row-selected` so với nền khi rê chuột. Giữ thêm dấu chọn, vạch cạnh hoặc mũi tên mở. |
+| Đã hủy | Giữ nền `--surface-subtle`. Nhãn và lý do hủy dùng `--status-danger-text`. Không áp dụng opacity lên cả bản ghi vì người dùng vẫn cần đọc ngày, quãng đường và số tiền. |
+| Cước chênh lệch | Dùng `varianceTone` cho cước thực tế trừ cước thiết lập. Dương là `danger` (đỏ), âm là `success` (xanh ngọc), bằng 0 là `neutral` (xám). Dùng `formatVariance` cho số có dấu trong bảng, thẻ điện thoại, chênh lệch ròng và biểu đồ. Hai nhóm tổng cao hơn và thấp hơn giữ nhãn hướng và số tiền tuyệt đối. |
+| Nhập Excel | `ImportRowBadge` và `ImportRowReason` cùng tra trạng thái. Sẵn sàng dùng `success`, cập nhật dùng `info`, trùng dùng `warning`, bỏ qua dùng `neutral`. Dành `danger` cho lỗi chặn thao tác. |
+| Biểu đồ | Cước vận chuyển dùng `--chart-transport`, phí cổng dùng `--chart-gate`, chi phí khác dùng `--chart-other`. Tiền xăng dùng `--chart-fuel-pattern` trên cột, vòng và chú giải. Luôn kèm nhãn và số tiền, không dựa riêng vào màu. |
+
+Màu chữ, nền và viền của các phần tử có `data-tone` lấy từ bộ `--status-*`
+qua `--tone-text`, `--tone-bg` và `--tone-border`. Dùng `.tone-text` trên
+phần tử mang vai trò hoặc con trực tiếp. Khi thêm bảng mới, kiểm tra cả bản
+điện thoại và cột dính. Tỷ lệ chữ thường trên nền thực tế tối thiểu 4,5:1,
+chữ lớn và biểu tượng cần thiết tối thiểu 3:1. Khi sửa màu, chạy `npm run check`
+và kiểm tra trực tiếp các trạng thái thường, rê chuột, bàn phím và đã chọn.
+
 ### Viền trái ô thống kê
 
 `shared/stat-cards.css` quản lý viền cho `.stat-overview > article` và các
 ô `article` hoặc `button` trong `.import-summary`. Dùng viền trái liền 3px
 bo theo góc thẻ, ba cạnh còn lại 1px. Không vẽ thêm dải màu bằng `::before`.
 
+Dùng `StatCard` với `tone` theo nội dung. Viền và biểu tượng cùng vai trò,
+`highlight` áp dụng thêm cho số chênh lệch. Không lấy màu theo thứ tự thẻ.
 Thẻ thống kê dùng nền trắng `--panel` như thẻ nội dung. Phân biệt các nhóm
 bằng `--stat-accent` (viền trái), `--stat-frame` (ba cạnh còn lại) và màu biểu tượng.
 Trong `.import-summary`, `--stat-surface` đặt nền biểu tượng. Bộ lọc Excel
@@ -158,6 +194,63 @@ và `ImportPreviewLimit` trong `src/shared/ui/ImportSummary.tsx`. Chỉ truyền
 `onFilter` cùng `filter` nếu màn hình hỗ trợ lọc. Nhóm sẵn sàng tính cả
 dòng cập nhật. Số dòng xem trước phụ thuộc bộ lọc và giới hạn hiển thị.
 Nút xác nhận luôn dùng tổng số dòng có thể ghi của cả tệp.
+
+## Quy tắc dùng biểu tượng
+
+Dùng 5 cỡ trong `src/styles/foundation/tokens.css`. Biểu tượng Lucide mặc định
+dùng 16px. Khi cần cỡ khác, truyền `data-icon` cho biểu tượng, chẳng hạn
+`<Truck data-icon="xl" />`. Không truyền `size`, `width`, `height` hay đặt
+kích thước bằng `style`. Nút, nhãn trạng thái và khối giới thiệu giữ cỡ theo
+vai trò của khung chứa. Thay đổi cỡ biểu tượng không thu nhỏ vùng bấm.
+
+| Thuộc tính | Token | Cỡ | Vị trí |
+| --- | --- | --- | --- |
+| `xs` | `--icon-size-xs` | 10px | Ký hiệu phụ |
+| `sm` | `--icon-size-sm` | 14px | Nhãn, dấu chọn |
+| Mặc định | `--icon-size-md` | 16px | Nút, thao tác dòng |
+| `lg` | `--icon-size-lg` | 20px | Thanh điều hướng, thẻ số liệu |
+| `xl` | `--icon-size-xl` | 24px | Giới thiệu trang, trạng thái trống |
+
+## Kiểm tra vai trò và hiển thị
+
+- Đăng ký các thuộc tính theo tên token trong `tools/ui-roles.cjs`. Ví dụ,
+  `.button` phải dùng `--type-button`, kể cả khi `--type-body` có cùng giá trị.
+  Hai cột tiền tại Nhập chi phí dùng `--table-cell-padding-x-money` cho cả tên
+  cột và số tiền. Các tên cột thông thường dùng `--table-cell-padding-x`.
+- `tools/ui-classes.cjs` đối chiếu tên class JSX xác định được với selector có
+  khai báo thực. Tên trong chú thích hoặc selector rỗng không được tính. Với
+  tên ghép từ dữ liệu lúc chạy, kiểm tra các biến thể trong ca hiển thị.
+- `npm run ui:render` tạo bản thử riêng bằng Vite, chạy Electron ẩn trên
+  địa chỉ loopback và cơ sở dữ liệu SQLite trong bộ nhớ. Dữ liệu mẫu nằm
+  trong `tests/ui/fixtures.cjs`. Năm bảng xem trước nhập Excel dùng component
+  thật với dữ liệu mô phỏng. Không cần chạy máy chủ hoặc đăng nhập thủ công.
+- `tests/ui/screen.cjs` đối chiếu danh sách thẻ với `shared/page-labels.json`.
+  Khi thêm thẻ, phải bổ sung điểm nhận diện khi tải xong và các trạng thái
+  đặc thù. Bộ kiểm hiện có 26 lượt mở thẻ ở 1366×768 và 390×844, 10 lần rê
+  chuột, 6 lần đưa tiêu điểm vào dòng, 14 lần mở hộp thoại hoặc ngăn trượt
+  và 9 trường hợp xem trước tệp nhập.
+- `tests/ui/scan.cjs` đo CSS sau khi trình duyệt xử lý độ ưu tiên và kế thừa,
+  kiểm tra token vai trò, bảng, trạng thái, cỡ icon và tràn ngang toàn trang.
+  Phép đo tương phản tính nền và độ đục của các lớp cha, bỏ qua điều khiển bị
+  vô hiệu hóa và nền ảnh phức tạp. Với SVG, phép đo dùng màu CSS của biểu tượng.
+  Kiểm thử màu trong `tests/style-system.test.ts` bổ sung các cặp màu nút khi
+  rê, nhấn, lấy nét và màu biểu đồ. Các phép đo này không bao quát mọi tổ hợp
+  dữ liệu hoặc thay thế đánh giá khả năng tiếp cận bằng mắt.
+
+## Kiểm tra trước commit và trên CI
+
+Trong mỗi bản sao mới, chạy `npm run hooks:install` một lần để đặt
+`core.hooksPath` của kho này thành `.githooks`. Nếu đã có hook riêng, tích hợp
+`npm run ui:precommit` vào hook hiện có. Hook kiểm tra bản đã stage của mã
+giao diện, chạy kiểm tra tĩnh trên thư mục làm việc và kiểm thử hệ màu.
+Thông báo lỗi nêu rõ tệp, dòng hoặc vai trò cần sửa. Hook không tự sửa hay
+stage tệp. Nếu chỉ stage một phần thay đổi, cần đưa đủ các token và CSS
+liên quan vào cùng commit.
+
+`npm run check` chạy cả kiểm thử hiển thị. GitHub Actions dùng lệnh này khi
+push, mở pull request và trước khi đóng gói phát hành. Việc bắt buộc một
+kiểm tra phải đạt trước khi hợp nhất do cấu hình bảo vệ nhánh của kho từ xa
+quyết định.
 
 ## Kiểm tra bắt buộc
 

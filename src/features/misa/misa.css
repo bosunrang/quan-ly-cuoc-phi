@@ -45,7 +45,6 @@
   line-height: var(--line-body);
 }
 .table-scroll .misa-table .misa-col-date,
-.table-scroll .misa-table .misa-col-quantity,
 .table-scroll .misa-table .misa-col-province {
   text-align: center;
 }
@@ -119,18 +118,9 @@
 .misa-preview-table td:last-child {
   white-space: nowrap;
 }
-.misa-preview-customer strong,
-.misa-preview-customer span {
-  display: block;
-}
 .misa-preview-customer strong {
   color: var(--ink);
   font-size: var(--type-body-sm);
-}
-.misa-preview-customer span {
-  margin-top: var(--space-half);
-  color: var(--status-danger-text);
-  font-size: var(--type-overline);
 }
 
 .misa-preview-table th:nth-child(-n + 4),

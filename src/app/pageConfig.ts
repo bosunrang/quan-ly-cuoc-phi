@@ -25,7 +25,7 @@ export const pageConfig: Record<PageId, PageMeta> = {
 	},
 	employees: {
 		title: "Nhân viên",
-		subtitle: "Hồ sơ nhân viên giao hàng",
+		subtitle: "Hồ sơ nhân viên giao hàng và kinh doanh",
 	},
 	customers: {
 		title: "Danh sách khách hàng",
@@ -36,11 +36,11 @@ export const pageConfig: Record<PageId, PageMeta> = {
 		subtitle: "Chành xe, địa chỉ, liên hệ và giờ xe chạy",
 	},
 	fuel: {
-		title: "Tính giá xăng giao hàng",
+		title: "Tính xăng giao hàng",
 		subtitle: "Quy đổi chi phí nhiên liệu theo quãng đường",
 	},
 	sales_fuel: {
-		title: "Tính giá xăng kinh doanh",
+		title: "Tính xăng kinh doanh",
 		subtitle:
 			"Tính tiền xăng từ điểm check-in đầu tiên đến điểm cuối cùng mỗi ngày",
 	},
@@ -49,7 +49,7 @@ export const pageConfig: Record<PageId, PageMeta> = {
 		subtitle: "Tổng hợp chi phí giao hàng theo nhân viên và kỳ báo cáo",
 	},
 	reports_carrier: {
-		title: "Báo cáo cước nhà xe",
+		title: "Báo cáo chênh lệch cước nhà xe",
 		subtitle: "Đối chiếu giá thiết lập với cước thực tế theo nhà xe",
 	},
 	users: {

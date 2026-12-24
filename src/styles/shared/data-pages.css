@@ -77,11 +77,14 @@
 .table-scroll .data-table tfoot :is(th, td) {
   background: var(--table-footer-bg);
 }
-.table-scroll .data-table tbody tr:hover td {
+.table-scroll .data-table tbody tr:is(:hover, :focus-within) td {
   background: var(--table-row-hover);
 }
 .table-scroll .data-table tbody tr[aria-selected="true"] td {
   background: var(--table-row-selected);
+}
+.table-scroll .data-table tbody tr:is(:has(:focus-visible), [aria-selected="true"]) td:first-child {
+  box-shadow: var(--table-row-indicator);
 }
 /* Cột dính mép phải (thường là Thao tác): bảng rộng phải cuộn ngang vẫn luôn
    thấy nút sửa/xóa. Ô thân nằm dưới đầu bảng khi cuộn dọc; ô đầu cột nằm trên
@@ -162,7 +165,7 @@
 }
 .catalog-toolbar,
 .entry-toolbar,
-.entry-mobile-table-toggle,
+.mobile-record-table-toggle,
 .carrier-toolbar,
 .user-toolbar,
 .dashboard-filters,
@@ -172,14 +175,21 @@
 .import-summary:has(> button) {
   background: var(--table-filter-bg);
 }
+.catalog-toolbar,
+.entry-toolbar,
+.report-variance-filters,
+.carrier-toolbar,
+.user-toolbar,
+.fuel-history-filter {
+  padding: var(--space-control) var(--space-3) var(--space-3);
+  gap: var(--space-control);
+}
 .catalog-toolbar {
   min-height: var(--filter-toolbar-height);
-  padding: var(--space-control) var(--space-3) var(--space-3);
   border-bottom: var(--border-width) solid var(--line);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
-  gap: var(--space-control);
 }
 .catalog-toolbar:has(select) {
   grid-template-columns: minmax(0, var(--layout-filter-search)) var(--layout-filter-province);
@@ -251,5 +261,106 @@
   .catalog-toolbar,
   .catalog-toolbar:has(select) {
     grid-template-columns: 1fr;
+  }
+}
+
+.mobile-record-results,
+.mobile-record-table-toggle {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .mobile-record-table-toggle {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    color: var(--muted);
+    font-size: var(--type-note);
+  }
+  .mobile-record-table-toggle > button {
+    min-height: var(--control-height-touch);
+  }
+  .mobile-record-table-toggle > button:is([aria-expanded="true"], [aria-pressed="true"]) {
+    background: var(--table-row-selected);
+    border-color: var(--teal);
+    color: var(--text-accent);
+  }
+  .mobile-record-results:not([hidden]) {
+    display: grid;
+    max-height: 65dvh;
+    overflow-y: auto;
+    align-content: start;
+    gap: var(--space-2);
+    padding: 0 var(--space-3) var(--space-3);
+  }
+  .mobile-record-card {
+    min-width: 0;
+    border: var(--border-width) solid var(--line);
+    border-radius: var(--radius);
+    background: var(--table-row-bg);
+  }
+  .mobile-record-card > summary {
+    min-height: var(--control-height-touch);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: var(--space-2);
+    align-items: center;
+    padding: var(--space-3);
+    border-radius: inherit;
+    cursor: pointer;
+  }
+  .mobile-record-card > summary::-webkit-details-marker {
+    display: none;
+  }
+  .mobile-record-summary-copy {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .mobile-record-summary-copy > span {
+    display: block;
+    margin-top: var(--space-1);
+    color: var(--text-faint);
+    font-size: var(--type-note);
+  }
+  .mobile-record-card > summary > strong {
+    overflow-wrap: anywhere;
+    min-width: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .mobile-record-card > summary:is(:hover, :focus-visible) {
+    background: var(--table-row-hover);
+  }
+  .mobile-record-card > summary:focus-visible {
+    box-shadow: var(--table-row-indicator);
+  }
+  .mobile-record-card[open] > summary {
+    background: var(--table-row-selected);
+  }
+  .mobile-record-card[open] > summary svg {
+    transform: rotate(180deg);
+  }
+  .mobile-record-detail {
+    padding: var(--space-3);
+  }
+  .mobile-record-detail dl {
+    display: grid;
+    grid-template-columns: minmax(var(--layout-entry-detail-label), 0.42fr) minmax(0, 1fr);
+    gap: var(--space-1) var(--space-3);
+    margin: 0 0 var(--space-2);
+    font-size: var(--type-table);
+  }
+  .mobile-record-detail dt {
+    color: var(--table-head-text);
+  }
+  .mobile-record-detail dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .mobile-record-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
   }
 }

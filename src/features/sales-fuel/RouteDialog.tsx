@@ -1,18 +1,25 @@
 import { Bike, CarFront, Fuel, Gauge, Pencil, Trash2 } from "lucide-react";
 import { fuelLegCosts } from "../../domain/fuel/fuel.draft";
+import {
+	isLegacyRoute,
+	regionLabels,
+	type Saved,
+	savedStops,
+} from "../../domain/sales-fuel/sales";
 import { formatDate, formatMoney } from "../../shared/lib/format";
 import { Dialog } from "../../shared/ui/Dialog";
 import { FuelRecordItinerary } from "../fuel/FuelRecordItinerary";
 import { vehicleLabels } from "../fuel/fuelRoute";
 import { SkippedPoints } from "./SkippedPoints";
-import { isLegacyRoute, regionLabels, type Saved, savedStops } from "./sales";
 export function RouteDialog({
+	readOnly,
 	day,
 	close,
 	edit,
 	remove,
 	locked,
 }: {
+	readOnly?: boolean;
 	day: Saved;
 	close: () => void;
 	edit: () => void;
@@ -41,31 +48,37 @@ export function RouteDialog({
 			onClose={close}
 			onConfirm={async () => close()}
 			footer={
-				<>
-					<button
-						type="button"
-						className="button fuel-record-delete"
-						disabled={locked}
-						onClick={remove}
-					>
-						<Trash2 size={16} /> Xóa lộ trình
+				readOnly ? (
+					<button className="button secondary" type="button" onClick={close}>
+						Đóng
 					</button>
-					<button
-						type="button"
-						className="button primary"
-						disabled={locked || day.visits.length < 2}
-						onClick={edit}
-					>
-						<Pencil size={16} /> Sửa lộ trình
-					</button>
-				</>
+				) : (
+					<>
+						<button
+							type="button"
+							className="button fuel-record-delete"
+							disabled={locked}
+							onClick={remove}
+						>
+							<Trash2 /> Xóa lộ trình
+						</button>
+						<button
+							type="button"
+							className="button primary"
+							disabled={locked || day.visits.length < 2}
+							onClick={edit}
+						>
+							<Pencil /> Sửa lộ trình
+						</button>
+					</>
+				)
 			}
 		>
 			<section className="fuel-record-summary" aria-label="Tổng chi phí">
 				<div className="fuel-record-amounts">
 					<div>
 						<span>Tổng tiền xăng</span>
-						<strong>{formatMoney(day.totalFee)} đ</strong>
+						<strong>{formatMoney(day.totalFee)}</strong>
 					</div>
 					<dl>
 						<div>
@@ -87,19 +100,15 @@ export function RouteDialog({
 				</div>
 				<div className="fuel-record-specs">
 					<span>
-						{day.vehicle === "truck" ? (
-							<CarFront size={16} />
-						) : (
-							<Bike size={16} />
-						)}
+						{day.vehicle === "truck" ? <CarFront /> : <Bike />}
 						{vehicleLabels[day.vehicle]}
 					</span>
 					<span>
-						<Fuel size={16} />
+						<Fuel />
 						Giá xăng (đ/lít) {formatMoney(day.fuelPrice)}
 					</span>
 					<span>
-						<Gauge size={16} />
+						<Gauge />
 						{formatMoney(day.consumptionLiters)} lít /{" "}
 						{formatMoney(day.consumptionBaseKm)} km
 					</span>

@@ -65,7 +65,7 @@ export function DeleteDataDialog({
 					}
 				>
 					<span className="settings-delete-check">
-						{allSelected && <Check size={13} />}
+						{allSelected && <Check data-icon="sm" />}
 					</span>
 					<strong>Tất cả dữ liệu nghiệp vụ</strong>
 					<span>Phiếu, MISA, khách hàng, nhà xe, nhân viên và tính xăng</span>
@@ -79,7 +79,7 @@ export function DeleteDataDialog({
 						onClick={() => toggleDeleteGroup(group)}
 					>
 						<span className="settings-delete-check">
-							{deleteGroups.includes(group) && <Check size={13} />}
+							{deleteGroups.includes(group) && <Check data-icon="sm" />}
 						</span>
 						<strong>{title}</strong>
 						<span>{description}</span>

@@ -28,11 +28,20 @@ export const salesRepository = {
 		}),
 	suggest: (text: string) =>
 		api<AddressSuggestion[]>("POST", "/api/sales-fuel/suggestions", { text }),
-	estimate: ({ from, to, fromRef, toRef, vehicle }: Segment) =>
-		api<{ km: number }>(
+	estimate: ({
+		from,
+		to,
+		fromRef,
+		toRef,
+		vehicle,
+		date,
+		fromIndex,
+		toIndex,
+	}: Segment) =>
+		api<{ km: number; proof?: string }>(
 			"POST",
 			"/api/sales-fuel/distance",
-			{ from, to, fromRef, toRef, vehicle },
+			{ from, to, fromRef, toRef, vehicle, date, fromIndex, toIndex },
 			{ timeoutMs: 50_000 },
 		),
 	save: (rows: Result[]) =>

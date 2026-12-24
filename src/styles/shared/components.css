@@ -1,3 +1,26 @@
+/* Biểu tượng đứng riêng dùng thang chung. Nút và nhãn có kích thước theo vai trò. */
+:where(.lucide) {
+  width: var(--icon-size-md);
+  height: var(--icon-size-md);
+  flex-shrink: 0;
+}
+:where(svg[data-icon="xs"]) {
+  width: var(--icon-size-xs);
+  height: var(--icon-size-xs);
+}
+:where(svg[data-icon="sm"]) {
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+}
+:where(svg[data-icon="lg"]) {
+  width: var(--icon-size-lg);
+  height: var(--icon-size-lg);
+}
+:where(svg[data-icon="xl"]) {
+  width: var(--icon-size-xl);
+  height: var(--icon-size-xl);
+}
+
 .button {
   height: var(--control-height);
   padding: 0 var(--space-3);
@@ -185,6 +208,36 @@
     height: var(--control-height-touch);
   }
 }
+[data-tone="neutral"] {
+  --tone-text: var(--status-neutral-text);
+  --tone-bg: var(--status-neutral-bg);
+  --tone-border: var(--status-neutral-border);
+}
+[data-tone="info"] {
+  --tone-text: var(--status-info-text);
+  --tone-bg: var(--status-info-bg);
+  --tone-border: var(--status-info-border);
+}
+[data-tone="success"] {
+  --tone-text: var(--status-success-text);
+  --tone-bg: var(--status-success-bg);
+  --tone-border: var(--status-success-border);
+}
+[data-tone="warning"] {
+  --tone-text: var(--status-warning-text);
+  --tone-bg: var(--status-warning-bg);
+  --tone-border: var(--status-warning-border);
+}
+[data-tone="danger"] {
+  --tone-text: var(--status-danger-text);
+  --tone-bg: var(--status-danger-bg);
+  --tone-border: var(--status-danger-border);
+}
+/* Ưu tiên hơn chữ mặc định của ô bảng, kể cả khi thừa hưởng màu từ thẻ. */
+[data-tone].tone-text,
+[data-tone] > .tone-text {
+  color: var(--tone-text);
+}
 .status-pill {
   min-height: var(--badge-height);
   width: max-content;
@@ -301,4 +354,19 @@
   height: var(--status-dot-size);
   border-radius: var(--radius-circle);
   background: currentColor;
+}
+
+.query-refresh {
+  position: fixed;
+  z-index: var(--z-toast);
+  bottom: var(--space-4);
+  right: var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  background: var(--panel);
+  color: var(--muted);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-card);
+  font-size: var(--type-note);
+  pointer-events: none;
 }

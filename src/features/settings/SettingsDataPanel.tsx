@@ -69,7 +69,7 @@ export function SettingsDataPanel({ schemaVersion, showNotice }: Props) {
 		<>
 			<section className="panel settings-data-panel">
 				<div className="settings-data-head form-title">
-					<DatabaseBackup size={18} />
+					<DatabaseBackup data-icon="lg" />
 					<h2>Quản trị dữ liệu</h2>
 					<div className="settings-database-status">
 						<StatusPill tone={schemaVersion ? "success" : "neutral"}>
@@ -92,7 +92,7 @@ export function SettingsDataPanel({ schemaVersion, showNotice }: Props) {
 							type="button"
 							onClick={() => void exportBackup()}
 						>
-							<FileDown size={16} /> Xuất backup
+							<FileDown /> Xuất backup
 						</button>
 					</article>
 					<article className="settings-data-card">
@@ -115,7 +115,7 @@ export function SettingsDataPanel({ schemaVersion, showNotice }: Props) {
 							type="button"
 							onClick={() => backupInput.current?.click()}
 						>
-							<FileUp size={16} /> Chọn file backup
+							<FileUp /> Chọn file backup
 						</button>
 					</article>
 					<article className="settings-data-card">
@@ -131,7 +131,7 @@ export function SettingsDataPanel({ schemaVersion, showNotice }: Props) {
 							type="button"
 							onClick={() => setShowAutomaticRestore(true)}
 						>
-							<ArchiveRestore size={16} /> Chọn bản sao lưu
+							<ArchiveRestore /> Chọn bản sao lưu
 						</button>
 					</article>
 					<article className="settings-data-card">
@@ -157,7 +157,7 @@ export function SettingsDataPanel({ schemaVersion, showNotice }: Props) {
 									);
 							}}
 						>
-							<KeyRound size={16} /> Tạo mã khôi phục
+							<KeyRound /> Tạo mã khôi phục
 						</button>
 					</article>
 					<article className="settings-data-card settings-data-danger">
@@ -173,7 +173,7 @@ export function SettingsDataPanel({ schemaVersion, showNotice }: Props) {
 							type="button"
 							onClick={() => setShowDeleteDialog(true)}
 						>
-							<Trash2 size={16} /> Xóa sạch dữ liệu
+							<Trash2 /> Xóa sạch dữ liệu
 						</button>
 					</article>
 				</div>

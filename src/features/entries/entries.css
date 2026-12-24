@@ -90,9 +90,12 @@
   cursor: pointer;
 }
 
-.entry-misa-orders button:hover:not(:disabled) {
+.entry-misa-orders button:is(:hover, :focus-visible):not(:disabled) {
   border-color: var(--teal-border);
   background: var(--table-row-hover);
+}
+.entry-misa-orders button:focus-visible {
+  box-shadow: var(--table-row-indicator);
 }
 
 .entry-misa-orders button:disabled {
@@ -170,18 +173,9 @@
     width: 100%;
   }
 
-  .entry-dialog .dialog-header {
-    padding: var(--space-3) var(--space-dense);
-  }
-
-  .entry-dialog .dialog-header .icon-button {
-    width: var(--control-height-touch);
-    height: var(--control-height-touch);
-  }
-
   .entry-dialog .dialog-body {
     gap: var(--space-3);
-    padding: var(--space-dense);
+    padding: var(--space-3) var(--space-4);
   }
 
   .entry-dialog .field-grid {
@@ -245,7 +239,6 @@
   .entry-dialog .dialog-footer {
     flex-wrap: wrap;
     align-items: stretch;
-    padding: var(--space-control) var(--space-dense);
   }
 
   .entry-dialog .dialog-footer-start,

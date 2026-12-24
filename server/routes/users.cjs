@@ -3,8 +3,9 @@
 const auth = require('../auth.cjs');
 const { transaction } = require('../db.cjs');
 const { writeAudit } = require('../audit.cjs');
-const { GRANTABLE_PAGES, isValidPageKey, PAGES } = require('../permissions.cjs');
+const { GRANTABLE_PAGES, employeePages, PAGES } = require('../permissions.cjs');
 const { badRequest, notFound } = require('../http.cjs');
+const { salesEmployee, salesMembers } = require('../fuel/employees.cjs');
 
 const PAGE = 'users';
 const USERNAME_PATTERN = /^[a-z0-9._-]{3,32}$/;
@@ -22,27 +23,62 @@ function toApi(db, row, grantedPages) {
     id: row.id,
     username: row.username,
     fullName: row.full_name,
+    crmCode: row.crm_code ?? '',
+    profileCrmCode: row.profile_crm_code ?? '',
+    department: row.department,
     isAdmin: Boolean(row.is_admin),
     isActive: Boolean(row.is_active),
     // Đang dùng mật khẩu do Admin cấp, chưa tự đặt mật khẩu riêng.
     mustChangePassword: Boolean(row.must_change_password),
     // Admin luôn có mọi thẻ nên không hiển thị ô tick cho họ.
-    pages: row.is_admin ? PAGES.map((p) => p.key) : pages,
+    pages: row.is_admin ? PAGES.map((p) => p.key) : employeePages(pages, row.department),
     createdAt: row.created_at,
   };
 }
 
 /** Lọc danh sách thẻ gửi lên, bỏ thẻ không tồn tại hoặc chỉ dành cho Admin. */
-function sanitizePages(value) {
+function sanitizePages(value, department) {
   if (!Array.isArray(value)) return [];
-  const grantable = new Set(GRANTABLE_PAGES.map((p) => p.key));
-  return [...new Set(value.filter((k) => isValidPageKey(k) && grantable.has(k)))];
+  return employeePages([...new Set(value)], department);
 }
 
-function replacePages(db, userId, pages) {
+const userSelect = `SELECT u.*, a.crm_code, p.crm_code AS profile_crm_code,
+  CASE WHEN e.id IS NOT NULL THEN COALESCE(p.department,'delivery') END AS department FROM users u
+  LEFT JOIN sales_fuel_access a ON a.user_id=u.id
+  LEFT JOIN employees e ON e.user_id=u.id
+  LEFT JOIN employee_profiles p ON p.employee_id=e.id`;
+
+function replacePages(db, userId, pages, crmCode) {
+  const code = pages.includes('sales_fuel')
+    ? String(crmCode ?? '')
+        .trim()
+        .toUpperCase()
+    : '';
+  if (pages.includes('sales_fuel')) {
+    if (
+      db
+        .prepare(`SELECT 1 FROM employee_profiles p JOIN employees e ON p.employee_id=e.id
+      WHERE p.department='sales' AND e.user_id IS NOT NULL AND
+        ((e.user_id=? AND p.crm_code<>?) OR (p.crm_code=? AND e.user_id<>?))`)
+        .get(userId, code, code, userId)
+    )
+      throw badRequest('Mã CRM không khớp với tài khoản liên kết trong mục Nhân viên.');
+    if (!code || !salesEmployee(db, code))
+      throw badRequest('Hãy chọn nhân viên kinh doanh đang hoạt động có mã CRM.');
+    if (
+      db
+        .prepare('SELECT 1 FROM sales_fuel_access WHERE crm_code=? AND user_id<>?')
+        .get(code, userId)
+    )
+      throw badRequest('Mã CRM này đã được liên kết với một tài khoản khác.');
+  }
+  // Xóa thẻ cũng xóa liên kết CRM cũ trong cùng giao dịch.
   db.prepare('DELETE FROM user_pages WHERE user_id = ?').run(userId);
   const insert = db.prepare('INSERT INTO user_pages (user_id, page_key) VALUES (?, ?)');
   for (const key of pages) insert.run(userId, key);
+  if (code)
+    db.prepare('INSERT INTO sales_fuel_access(user_id,crm_code) VALUES(?,?)').run(userId, code);
+  return code;
 }
 
 function register(router) {
@@ -54,13 +90,14 @@ function register(router) {
         key: page.key,
         label: page.label,
         description: page.description,
+        ...(page.key === 'sales_fuel' && { members: salesMembers(c.db) }),
       })),
     };
   });
 
   router.get('/api/users', async (c) => {
     c.requirePage(PAGE);
-    const rows = c.db.prepare('SELECT * FROM users ORDER BY is_admin DESC, full_name').all();
+    const rows = c.db.prepare(`${userSelect} ORDER BY u.is_admin DESC, u.full_name`).all();
     const pagesByUser = new Map();
     for (const page of c.db
       .prepare('SELECT user_id, page_key FROM user_pages ORDER BY user_id, page_key')
@@ -113,16 +150,16 @@ function register(router) {
         )
         .run(username, hash, salt, fullName, isAdmin ? 1 : 0, at, at);
       const id = Number(result.lastInsertRowid);
-      replacePages(c.db, id, pages);
-      writeAudit(c.db, c.user, 'user.create', 'user', id, { username, isAdmin, pages });
-      return toApi(c.db, c.db.prepare('SELECT * FROM users WHERE id = ?').get(id));
+      const crmCode = replacePages(c.db, id, pages, c.body.crmCode);
+      writeAudit(c.db, c.user, 'user.create', 'user', id, { username, isAdmin, pages, crmCode });
+      return toApi(c.db, c.db.prepare(`${userSelect} WHERE u.id = ?`).get(id));
     });
   });
 
   router.patch('/api/users/:id', async (c) => {
     c.requirePage(PAGE);
     const id = Number(c.params.id);
-    const target = c.db.prepare('SELECT * FROM users WHERE id = ?').get(id);
+    const target = c.db.prepare(`${userSelect} WHERE u.id = ?`).get(id);
     if (!target) throw notFound('Không tìm thấy người dùng.');
 
     const fullName =
@@ -144,8 +181,16 @@ function register(router) {
         .run(fullName, isActive, new Date().toISOString(), id);
 
       // Thẻ của Admin không sửa được: họ luôn có toàn bộ.
+      let crmCode = target.crm_code;
       if (c.body.pages !== undefined && !target.is_admin) {
-        replacePages(c.db, id, sanitizePages(c.body.pages));
+        crmCode = replacePages(
+          c.db,
+          id,
+          sanitizePages(c.body.pages, target.department),
+          c.body.crmCode === undefined
+            ? (target.crm_code ?? target.profile_crm_code)
+            : c.body.crmCode,
+        );
       }
       // Khóa tài khoản thì cắt luôn mọi phiên đang mở.
       if (!isActive) auth.destroyAllSessionsFor(c.db, id);
@@ -153,9 +198,11 @@ function register(router) {
       writeAudit(c.db, c.user, 'user.update', 'user', id, {
         fullName,
         isActive: Boolean(isActive),
-        pages: c.body.pages === undefined ? undefined : sanitizePages(c.body.pages),
+        crmCode,
+        pages:
+          c.body.pages === undefined ? undefined : sanitizePages(c.body.pages, target.department),
       });
-      return toApi(c.db, c.db.prepare('SELECT * FROM users WHERE id = ?').get(id));
+      return toApi(c.db, c.db.prepare(`${userSelect} WHERE u.id = ?`).get(id));
     });
   });
 
@@ -200,9 +247,10 @@ function register(router) {
         (SELECT COUNT(*) FROM entries WHERE created_by = ?) +
         (SELECT COUNT(*) FROM misa_rows WHERE imported_by = ?) +
         (SELECT COUNT(*) FROM fuel_prices WHERE created_by = ?) +
+        (SELECT COUNT(*) FROM sales_fuel WHERE created_by = ?) +
         (SELECT COUNT(*) FROM fuel_records WHERE created_by = ? OR finalized_by = ? OR voided_by = ?) AS count`,
       )
-      .get(id, id, id, id, id, id);
+      .get(id, id, id, id, id, id, id);
     if (Number(used.count) > 0) {
       throw badRequest('Tài khoản này đã có dữ liệu nghiệp vụ. Hãy khóa tài khoản để giữ lịch sử.');
     }

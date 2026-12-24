@@ -1,4 +1,4 @@
-import type { VehicleType } from "../fuel/fuelRoute";
+import type { VehicleType } from "../fuel/fuel.repository";
 import {
 	type CrmDay,
 	type Day,

@@ -37,7 +37,7 @@ export function ConnectionBanner() {
 						disabled={status === "checking"}
 						onClick={() => void checkServerConnection()}
 					>
-						<RefreshCw size={15} />
+						<RefreshCw />
 						Thử lại
 					</button>
 				}

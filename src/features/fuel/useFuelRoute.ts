@@ -22,16 +22,18 @@ export function useFuelRoute(
 	editingRecord: FuelRecord | null,
 	setError: (message: string | null) => void,
 ) {
-	const [employeeId, setEmployeeId] = useState(""),
+	const [employeeId, setEmployeeId] = useState(() =>
+			String(data?.currentEmployee?.id ?? ""),
+		),
 		[originOverride, setOriginOverride] = useState<string | null>(null),
 		[legs, setLegs] = useState<Leg[]>(() => [newLeg()]),
 		[estimatingLegId, setEstimatingLegId] = useState<string | null>(null);
 	const distances = data?.distances ?? [];
 	useEffect(() => {
-		if (!data?.isAdmin && data?.currentEmployee) {
-			setEmployeeId(String(data.currentEmployee.id));
+		if (data?.isAdmin === false) {
+			setEmployeeId(String(data.currentEmployee?.id ?? ""));
 		}
-	}, [data?.currentEmployee, data?.isAdmin]);
+	}, [data?.currentEmployee?.id, data?.isAdmin]);
 	const originForEmployee = (id: string) => {
 		// Giữ điểm đi đã lưu nếu hồ sơ nhân viên thay đổi sau lần tính này.
 		if (editingRecord && String(editingRecord.employeeId ?? "") === id) {

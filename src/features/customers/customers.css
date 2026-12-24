@@ -34,18 +34,6 @@
 .customer-import-address {
   width: auto;
 }
-.customer-import-table td:nth-child(3) strong,
-.customer-import-table td:nth-child(3) small {
-  display: block;
-}
-.customer-import-table td:nth-child(3) small {
-  margin-top: var(--space-half);
-  color: var(--status-warning-text);
-  font-size: var(--type-overline);
-}
-.customer-toolbar {
-  row-gap: var(--space-label);
-}
 .customer-toolbar .catalog-field {
   grid-column: 1 / -1;
 }
@@ -56,11 +44,11 @@
   min-width: var(--layout-customer-table-min);
   table-layout: fixed;
 }
-.customer-table th:nth-child(2) {
+.customer-table th.customer-code {
   width: 12.5%;
 }
 /* Để tên khách hàng nhận phần dư, tránh trình duyệt kéo giãn cột STT. */
-.customer-table th:nth-child(3) {
+.customer-table th:nth-child(2) {
   width: auto;
 }
 .customer-table th:nth-child(4) {

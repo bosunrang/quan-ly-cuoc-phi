@@ -37,7 +37,7 @@ export function Header({
 						aria-expanded={menuOpen}
 						aria-controls="app-navigation"
 					>
-						<Menu size={20} />
+						<Menu data-icon="lg" />
 					</button>
 					<div>
 						<h1>{title}</h1>
@@ -65,7 +65,7 @@ export function Header({
 						<div className="profile-copy">
 							<strong>{user.fullName}</strong>
 							<span>
-								<AtSign size={11} />
+								<AtSign data-icon="xs" />
 								{user.username}
 							</span>
 						</div>
@@ -76,7 +76,7 @@ export function Header({
 							title="Đăng xuất"
 							aria-label="Đăng xuất"
 						>
-							<LogOut size={16} />
+							<LogOut />
 						</button>
 					</div>
 				</div>

@@ -9,10 +9,14 @@ import { useCallback, useState } from "react";
 import { reportRepository } from "../../domain/reports/report.repository";
 import { formatDate, formatMoney } from "../../shared/lib/format";
 import { errorMessage, useQuery } from "../../shared/lib/useQuery";
+import { formatVariance, varianceTone } from "../../shared/lib/variance";
 import { Alert } from "../../shared/ui/Alert";
 import { DateInput } from "../../shared/ui/DateInput/DateInput";
 import { Pagination } from "../../shared/ui/Pagination";
 import { EmptyState, LoadingState } from "../../shared/ui/Panel";
+import { QueryStatus } from "../../shared/ui/QueryStatus";
+import { ResponsiveTable } from "../../shared/ui/ResponsiveTable";
+import { StatCard } from "../../shared/ui/StatCard";
 import { download } from "./downloadReport";
 import { ReportIntro } from "./ReportIntro";
 
@@ -38,9 +42,16 @@ export function CarrierVariancePage() {
 		data,
 		current: variance,
 		loading,
+		refreshing,
 		error: loadError,
 		reload,
-	} = useQuery(query, "Không tải được chênh lệch cước.");
+	} = useQuery(
+		query,
+		"Không tải được chênh lệch cước.",
+		!carrierFrom && !carrierTo && !carrierEmployeeId && carrierPage === 1
+			? "variance"
+			: undefined,
+	);
 	const exportCarrierVariance = async () => {
 		if (!variance || exportingCarrier) return;
 		setExportingCarrier(true);
@@ -68,15 +79,16 @@ export function CarrierVariancePage() {
 	};
 	return (
 		<>
+			<QueryStatus refreshing={refreshing} reload={reload} />
 			{(loadError || error) && <Alert tone="error">{loadError ?? error}</Alert>}
 			<ReportIntro section="carrier">
 				<button
 					className="button primary reports-intro-action"
 					type="button"
-					disabled={exportingCarrier || !variance}
+					disabled={refreshing || exportingCarrier || !variance}
 					onClick={() => void exportCarrierVariance()}
 				>
-					<Download size={16} />
+					<Download />
 					{exportingCarrier ? "Đang xuất..." : "Xuất Excel"}
 				</button>
 			</ReportIntro>
@@ -84,40 +96,35 @@ export function CarrierVariancePage() {
 				className="stat-overview stat-overview-compact"
 				aria-busy={loading}
 			>
-				<article>
-					<span className="stat-icon neutral">
-						<ReceiptText size={18} />
-					</span>
-					<span>Phiếu chênh lệch</span>
-					<strong>{carrierSummary?.entries ?? "—"}</strong>
-				</article>
-				<article>
-					<span className="stat-icon warning">
-						<ArrowUpRight size={18} />
-					</span>
-					<span>Cước nhập cao hơn</span>
-					<strong>
-						{carrierSummary ? formatMoney(carrierSummary.overAmount) : "—"}
-					</strong>
-				</article>
-				<article>
-					<span className="stat-icon info">
-						<ArrowDownRight size={18} />
-					</span>
-					<span>Cước nhập thấp hơn</span>
-					<strong>
-						{carrierSummary ? formatMoney(carrierSummary.underAmount) : "—"}
-					</strong>
-				</article>
-				<article>
-					<span className="stat-icon success">
-						<FileSpreadsheet size={18} />
-					</span>
-					<span>Chênh lệch ròng</span>
-					<strong>
-						{carrierSummary ? formatMoney(carrierSummary.difference) : "—"}
-					</strong>
-				</article>
+				<StatCard
+					icon={<ReceiptText data-icon="lg" />}
+					tone="neutral"
+					label="Phiếu chênh lệch"
+					value={String(carrierSummary?.entries ?? "—")}
+				/>
+				<StatCard
+					icon={<ArrowUpRight data-icon="lg" />}
+					tone="danger"
+					label="Cước nhập cao hơn"
+					highlight
+					value={carrierSummary ? formatMoney(carrierSummary.overAmount) : "—"}
+				/>
+				<StatCard
+					icon={<ArrowDownRight data-icon="lg" />}
+					tone="success"
+					label="Cước nhập thấp hơn"
+					highlight
+					value={carrierSummary ? formatMoney(carrierSummary.underAmount) : "—"}
+				/>
+				<StatCard
+					icon={<FileSpreadsheet data-icon="lg" />}
+					tone={varianceTone(carrierSummary?.difference ?? 0)}
+					label="Chênh lệch ròng"
+					highlight
+					value={
+						carrierSummary ? formatVariance(carrierSummary.difference) : "—"
+					}
+				/>
 			</section>
 			<section className="panel catalog-panel">
 				<div className="report-variance-filters">
@@ -176,73 +183,101 @@ export function CarrierVariancePage() {
 						</button>
 					</EmptyState>
 				) : variance?.items.length ? (
-					<section
-						aria-label="Bảng chênh lệch cước"
-						// biome-ignore lint/a11y/noNoninteractiveTabindex: đặt focus để cuộn bảng bằng phím mũi tên.
-						tabIndex={0}
-						className="table-scroll report-variance-table"
+					<ResponsiveTable
+						label="Bảng chênh lệch cước"
+						rows={variance.items}
+						describe={(row) => ({
+							title: row.customer,
+							subtitle: formatDate(row.entryDate) + " · " + row.carrier,
+							value: (
+								<span
+									className="tone-text"
+									data-tone={varianceTone(row.difference)}
+								>
+									{formatVariance(row.difference)}
+								</span>
+							),
+							fields: {
+								"Nhân viên": row.employeeName || "—",
+								"Quy cách": row.spec,
+								"Giá thiết lập":
+									row.standardFee === 0 ? "—" : formatMoney(row.standardFee),
+								"Giá nhập":
+									row.actualFee === 0 ? "—" : formatMoney(row.actualFee),
+								"Ghi chú": row.varianceNote || "—",
+							},
+						})}
 					>
-						<table className="data-table">
-							<colgroup>
-								<col className="variance-col-date" />
-								<col className="variance-col-employee" />
-								<col className="variance-col-carrier" />
-								<col className="variance-col-customer" />
-								<col className="variance-col-spec" />
-								<col className="variance-col-money" />
-								<col className="variance-col-money" />
-								<col className="variance-col-money" />
-								<col className="variance-col-note" />
-							</colgroup>
-							<thead>
-								<tr>
-									<th scope="col">Ngày</th>
-									<th scope="col">Nhân viên</th>
-									<th scope="col">Nhà xe</th>
-									<th scope="col">Khách hàng</th>
-									<th scope="col">Quy cách</th>
-									<th scope="col" className="table-number">
-										Giá thiết lập
-									</th>
-									<th scope="col" className="table-number">
-										Giá nhập
-									</th>
-									<th scope="col" className="table-number">
-										Chênh lệch
-									</th>
-									<th scope="col">Ghi chú</th>
-								</tr>
-							</thead>
-							<tbody>
-								{variance.items.map((item) => (
-									<tr key={item.id}>
-										<td>{formatDate(item.entryDate)}</td>
-										<td>{item.employeeName || "—"}</td>
-										<td>{item.carrier}</td>
-										<td title={item.customer}>
-											<strong>{item.customer}</strong>
-										</td>
-										<td>{item.spec}</td>
-										<td className="table-number">
-											{item.standardFee === 0
-												? "—"
-												: formatMoney(item.standardFee)}
-										</td>
-										<td className="table-number">
-											{item.actualFee === 0 ? "—" : formatMoney(item.actualFee)}
-										</td>
-										<td
-											className={`table-number ${item.difference > 0 ? "is-over" : "is-under"}`}
-										>
-											{item.difference > 0 ? "+" : ""}
-											{formatMoney(item.difference)}
-										</td>
-										<td>{item.varianceNote || "—"}</td>
+						<section
+							aria-label="Bảng chênh lệch cước"
+							// biome-ignore lint/a11y/noNoninteractiveTabindex: đặt focus để cuộn bảng bằng phím mũi tên.
+							tabIndex={0}
+							className="table-scroll report-variance-table"
+						>
+							<table className="data-table">
+								<colgroup>
+									<col className="variance-col-date" />
+									<col className="variance-col-employee" />
+									<col className="variance-col-carrier" />
+									<col className="variance-col-customer" />
+									<col className="variance-col-spec" />
+									<col className="variance-col-money" />
+									<col className="variance-col-money" />
+									<col className="variance-col-money" />
+									<col className="variance-col-note" />
+								</colgroup>
+								<thead>
+									<tr>
+										<th scope="col">Ngày</th>
+										<th scope="col">Nhân viên</th>
+										<th scope="col">Nhà xe</th>
+										<th scope="col">Khách hàng</th>
+										<th scope="col">Quy cách</th>
+										<th scope="col" className="table-number">
+											Giá thiết lập
+										</th>
+										<th scope="col" className="table-number">
+											Giá nhập
+										</th>
+										<th scope="col" className="table-number">
+											Chênh lệch
+										</th>
+										<th scope="col">Ghi chú</th>
 									</tr>
-								))}
-							</tbody>
-						</table>
-					</section>
+								</thead>
+								<tbody>
+									{variance.items.map((item) => (
+										<tr key={item.id}>
+											<td>{formatDate(item.entryDate)}</td>
+											<td>{item.employeeName || "—"}</td>
+											<td>{item.carrier}</td>
+											<td title={item.customer}>
+												<strong>{item.customer}</strong>
+											</td>
+											<td>{item.spec}</td>
+											<td className="table-number">
+												{item.standardFee === 0
+													? "—"
+													: formatMoney(item.standardFee)}
+											</td>
+											<td className="table-number">
+												{item.actualFee === 0
+													? "—"
+													: formatMoney(item.actualFee)}
+											</td>
+											<td
+												className="table-number tone-text"
+												data-tone={varianceTone(item.difference)}
+											>
+												{formatVariance(item.difference)}
+											</td>
+											<td>{item.varianceNote || "—"}</td>
+										</tr>
+									))}
+								</tbody>
+							</table>
+						</section>
+					</ResponsiveTable>
 				) : (
 					<EmptyState>Không có phiếu chênh lệch cước phù hợp.</EmptyState>
 				)}

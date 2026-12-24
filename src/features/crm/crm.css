@@ -42,8 +42,3 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@media (max-width: 640px) {
-  .catalog-toolbar.crm-toolbar:has(select) {
-    grid-template-columns: 1fr;
-  }
-}

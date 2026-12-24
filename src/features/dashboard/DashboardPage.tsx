@@ -5,7 +5,7 @@ import {
 	Truck,
 	WalletCards,
 } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import type {
 	DashboardData,
 	DashboardFilters,
@@ -17,9 +17,12 @@ import {
 	formatPercent,
 	todayIso,
 } from "../../shared/lib/format";
-import { Alert } from "../../shared/ui/Alert";
+import { useQuery } from "../../shared/lib/useQuery";
+import { formatVariance, varianceTone } from "../../shared/lib/variance";
 import { DateInput } from "../../shared/ui/DateInput/DateInput";
 import { EmptyState, LoadingState, PanelHeader } from "../../shared/ui/Panel";
+import { QueryStatus } from "../../shared/ui/QueryStatus";
+import { StatCard } from "../../shared/ui/StatCard";
 
 const parts = [
 	["transport", "Cước vận chuyển", "transport"],
@@ -65,37 +68,86 @@ function Bar({
 
 export function DashboardPage() {
 	const [filters, setFilters] = useState(defaults);
-	const [data, setData] = useState<DashboardData | null>(null);
-	const [error, setError] = useState<string | null>(null);
+	const query = useCallback(() => dashboardRepository.get(filters), [filters]);
+	const {
+		data: catalog,
+		current,
+		error,
+		refreshing,
+		reload,
+	} = useQuery(
+		query,
+		"Không tải được tổng quan.",
+		filters.employeeId
+			? undefined
+			: "dashboard:" + filters.from + "/" + filters.to,
+	);
 	const rememberDate = (key: string, field: "from" | "to", value: string) => {
 		sessionStorage.setItem(key, value);
 		setFilters((current) => ({ ...current, [field]: value }));
 	};
-	useEffect(() => {
-		let live = true;
-		void dashboardRepository
-			.get(filters)
-			.then((next) => {
-				if (live) {
-					setData(next);
-					setError(null);
-				}
-			})
-			.catch(
-				(cause) =>
-					live &&
-					setError(
-						cause instanceof Error
-							? cause.message
-							: "Không tải được tổng quan.",
-					),
-			);
-		return () => {
-			live = false;
-		};
-	}, [filters]);
-	if (!data && !error) return <LoadingState />;
-	if (!data) return <Alert tone="error">{error}</Alert>;
+	return (
+		<div className="dashboard-page">
+			<section className="panel dashboard-intro">
+				<span className="dashboard-icon">
+					<LayoutGrid data-icon="xl" />
+				</span>
+				<div>
+					<h2>Tổng quan chi phí</h2>
+					<p>Tình hình cước phí, nhiên liệu và giao hàng trong kỳ đã chọn.</p>
+				</div>
+				<div className="dashboard-filters">
+					{catalog?.scope === "all" && (
+						<label className="dashboard-filter-field dashboard-employee-filter">
+							Nhân viên
+							<select
+								value={filters.employeeId ?? ""}
+								onChange={(event) =>
+									setFilters((current) => ({
+										...current,
+										employeeId: event.target.value || undefined,
+									}))
+								}
+							>
+								<option value="">Tất cả nhân viên</option>
+								{catalog.employees.map((item) => (
+									<option key={item.id} value={item.id}>
+										{item.name}
+									</option>
+								))}
+							</select>
+						</label>
+					)}
+					<div className="dashboard-filter-field">
+						Từ ngày
+						<DateInput
+							value={filters.from}
+							ariaLabel="Từ ngày tổng quan"
+							onChange={(from) =>
+								rememberDate(DASHBOARD_FROM_DRAFT_KEY, "from", from)
+							}
+						/>
+					</div>
+					<div className="dashboard-filter-field">
+						Đến ngày
+						<DateInput
+							value={filters.to}
+							ariaLabel="Đến ngày tổng quan"
+							onChange={(to) => rememberDate(DASHBOARD_TO_DRAFT_KEY, "to", to)}
+						/>
+					</div>
+				</div>
+			</section>
+			<QueryStatus error={error} reload={reload} refreshing={refreshing} />
+			{current ? (
+				<DashboardResults data={current} />
+			) : (
+				!error && <LoadingState />
+			)}
+		</div>
+	);
+}
+function DashboardResults({ data }: { data: DashboardData }) {
 	const maxDaily = Math.max(...data.daily.map((item) => item.total), 1);
 	// Dữ liệu tháng luôn giữ dấu, kể cả khi máy chủ cũ còn trả tổng trị tuyệt đối.
 	const netVariance = data.monthlyVariance.reduce(
@@ -125,82 +177,41 @@ export function DashboardPage() {
 	}));
 	// Chưa có chi phí: vòng trống, không tô kín màu của mục cuối (tiền xăng).
 	const hasCost = costShares.some((item) => item.amount > 0);
+	// Phần trong suốt để lộ đúng họa tiết tiền xăng dùng trên cột và chú giải.
+	const [transport, gate, other] = costShares;
+	const gateEnd = transport.share + gate.share;
+	const fuelStart = Math.min(100, gateEnd + other.share);
 	const costGradient = !hasCost
 		? "var(--surface-muted)"
-		: `conic-gradient(var(--chart-transport) 0 ${costShares[0].share}%, var(--chart-gate) ${costShares[0].share}% ${costShares[0].share + costShares[1].share}%, var(--chart-other) ${costShares[0].share + costShares[1].share}% ${costShares[0].share + costShares[1].share + costShares[2].share}%, var(--chart-fuel) ${costShares[0].share + costShares[1].share + costShares[2].share}% 100%)`;
+		: `conic-gradient(var(--chart-transport) 0 ${transport.share}%, var(--chart-gate) 0 ${gateEnd}%, var(--chart-other) 0 ${fuelStart}%, transparent 0), var(--chart-fuel-pattern)`;
+
 	return (
-		<div className="dashboard-page">
-			<section className="panel dashboard-intro">
-				<span className="dashboard-icon">
-					<LayoutGrid size={22} />
-				</span>
-				<div>
-					<h2>Tổng quan chi phí</h2>
-					<p>Tình hình cước phí, nhiên liệu và giao hàng trong kỳ đã chọn.</p>
-				</div>
-				<div className="dashboard-filters">
-					{data.scope === "all" && (
-						<label className="dashboard-filter-field dashboard-employee-filter">
-							Nhân viên
-							<select
-								value={filters.employeeId ?? ""}
-								onChange={(event) =>
-									setFilters((current) => ({
-										...current,
-										employeeId: event.target.value || undefined,
-									}))
-								}
-							>
-								<option value="">Tất cả nhân viên</option>
-								{data.employees.map((item) => (
-									<option key={item.id} value={item.id}>
-										{item.name}
-									</option>
-								))}
-							</select>
-						</label>
-					)}
-					<div className="dashboard-filter-field">
-						Từ ngày
-						<DateInput
-							value={filters.from}
-							ariaLabel="Từ ngày tổng quan"
-							onChange={(from) =>
-								rememberDate(DASHBOARD_FROM_DRAFT_KEY, "from", from)
-							}
-						/>
-					</div>
-					<div className="dashboard-filter-field">
-						Đến ngày
-						<DateInput
-							value={filters.to}
-							ariaLabel="Đến ngày tổng quan"
-							onChange={(to) => rememberDate(DASHBOARD_TO_DRAFT_KEY, "to", to)}
-						/>
-					</div>
-				</div>
-			</section>
-			{error && <Alert tone="error">{error}</Alert>}
+		<>
 			<section className="stat-overview">
-				<Stat
-					icon={<Truck size={18} />}
+				<StatCard
+					icon={<Truck data-icon="lg" />}
+					tone="success"
 					label="Tổng thanh toán"
 					value={formatMoney(data.summary.total)}
 				/>
-				<Stat
-					icon={<ReceiptText size={18} />}
+				<StatCard
+					icon={<ReceiptText data-icon="lg" />}
+					tone="neutral"
 					label="Phiếu cước"
 					value={String(data.summary.entries)}
 				/>
-				<Stat
-					icon={<Fuel size={18} />}
+				<StatCard
+					icon={<Fuel data-icon="lg" />}
+					tone="info"
 					label="Tiền xăng"
 					value={formatMoney(data.summary.fuel)}
 				/>
-				<Stat
-					icon={<WalletCards size={18} />}
+				<StatCard
+					icon={<WalletCards data-icon="lg" />}
+					tone={varianceTone(netVariance)}
+					highlight
 					label="Chênh lệch ròng"
-					value={formatMoney(netVariance)}
+					value={formatVariance(netVariance)}
 				/>
 			</section>
 			<section className="dashboard-grid">
@@ -215,7 +226,13 @@ export function DashboardPage() {
 								<div key={item.day}>
 									<span
 										className="dash-day-track"
-										title={formatMoney(item.total)}
+										title={[
+											formatMoney(item.total),
+											...parts.map(
+												([key, label]) =>
+													`${label} · ${formatMoney(item[key])}`,
+											),
+										].join("\n")}
 									>
 										<span
 											style={{
@@ -293,10 +310,10 @@ export function DashboardPage() {
 										/>
 									</div>
 									<strong
-										className={item.difference > 0 ? "is-over" : "is-under"}
+										className="tone-text"
+										data-tone={varianceTone(item.difference)}
 									>
-										{item.difference > 0 ? "+" : ""}
-										{formatMoney(item.difference)}
+										{formatVariance(item.difference)}
 									</strong>
 									<small>{item.month.split("-").reverse().join("/")}</small>
 								</div>
@@ -307,23 +324,6 @@ export function DashboardPage() {
 					<EmptyState>Chưa có chênh lệch cước trong kỳ.</EmptyState>
 				)}
 			</section>
-		</div>
-	);
-}
-function Stat({
-	icon,
-	label,
-	value,
-}: {
-	icon: ReactNode;
-	label: string;
-	value: string;
-}) {
-	return (
-		<article>
-			<span className="stat-icon success">{icon}</span>
-			<span>{label}</span>
-			<strong>{value}</strong>
-		</article>
+		</>
 	);
 }

@@ -1,7 +1,7 @@
 import { RotateCcw } from "lucide-react";
+import type { Day } from "../../domain/sales-fuel/sales";
 import { formatDate } from "../../shared/lib/format";
 import { pointLabel } from "../fuel/fuelRoute";
-import type { Day } from "./sales";
 
 export function SkippedPoints({
 	day,
@@ -31,7 +31,7 @@ export function SkippedPoints({
 						aria-label={`Khôi phục điểm ${pointLabel(index)} ngày ${formatDate(day.date)}`}
 						onClick={() => restore(index)}
 					>
-						<RotateCcw size={14} /> Khôi phục
+						<RotateCcw data-icon="sm" /> Khôi phục
 					</button>
 				)}
 			</div>

@@ -25,20 +25,15 @@
   --color-gray-850: #1c2e38;
   --color-gray-900: #14242e;
 
-  --color-teal-50: #dff2ef;
   --color-teal-100: #e8f2f5;
-  --color-teal-150: #c8e5e2;
   --color-teal-200: #aed4d2;
   --color-teal-250: #9fcfcd;
   --color-teal-275: #97c8c6;
-  --color-teal-300: #8bb7bd;
   --color-teal-325: #6fd1c4;
   --color-teal-350: #68aeab;
   --color-teal-375: #2fb3a6;
-  --color-teal-400: #258c92;
   --color-teal-425: #0f8c92;
   --color-teal-450: #0f828a;
-  --color-teal-475: #147e84;
   --color-teal-500: #0b747d;
   --color-teal-550: #0f676e;
   --color-teal-600: #075b63;
@@ -46,21 +41,14 @@
   --color-teal-800: #173c46;
 
   --color-blue-100: #e5f0f9;
-  --color-blue-200: #d1dfeb;
   --color-blue-250: #bfd2e0;
-  --color-blue-350: #7596a7;
-  --color-blue-400: #5486a7;
   --color-blue-500: #3b759b;
-  --color-blue-550: #4f7184;
   --color-blue-600: #365f7e;
   --color-blue-900: #08173a;
 
   --color-amber-100: #fbf0db;
   --color-amber-150: #fff0d5;
-  --color-amber-200: #efdbb8;
   --color-amber-250: #e7c987;
-  --color-amber-400: #e3a84a;
-  --color-amber-500: #cb8b31;
   --color-amber-600: #ae6b18;
   --color-amber-700: #8a520b;
 
@@ -107,9 +95,10 @@
   --surface-muted: var(--color-gray-100);
   --table-head-text: var(--muted);
   --table-row-bg: var(--panel);
-  --table-row-hover: var(--surface-hover-subtle);
+  --table-row-hover: var(--surface-subtle);
+  --table-row-indicator: inset var(--border-list-selected-width) 0 0 var(--teal);
   --table-row-selected: var(--teal-soft);
-  --table-row-divider: var(--line-soft);
+  --table-row-divider: var(--line);
   --teal-border: var(--color-teal-250);
   --app-overlay: color-mix(in srgb, var(--ink) 48%, transparent);
   --shadow-elevated: 0 20px 54px color-mix(in srgb, var(--ink) 22%, transparent);
@@ -156,22 +145,6 @@
   --status-danger-border: var(--danger-border-soft);
   --status-danger-text: var(--red);
   /* Thẻ số liệu: dùng chung cho các màn hình tổng quan. */
-  --stat-neutral-accent: var(--color-blue-350);
-  --stat-neutral-border: var(--color-gray-200);
-  --stat-neutral-icon-bg: var(--color-gray-100);
-  --stat-neutral-icon-text: var(--color-blue-550);
-  --stat-success-accent: var(--color-teal-400);
-  --stat-success-border: var(--color-teal-150);
-  --stat-success-icon-bg: var(--color-teal-50);
-  --stat-success-icon-text: var(--color-teal-475);
-  --stat-info-accent: var(--color-blue-400);
-  --stat-info-border: var(--color-blue-200);
-  --stat-info-icon-bg: var(--color-blue-100);
-  --stat-info-icon-text: var(--color-blue-500);
-  --stat-warning-accent: var(--color-amber-500);
-  --stat-warning-border: var(--color-amber-200);
-  --stat-warning-icon-bg: var(--color-amber-150);
-  --stat-warning-icon-text: var(--color-amber-600);
   --stat-icon-inset: color-mix(in srgb, var(--color-white) 62%, transparent);
   --shadow-soft: 0 8px 24px color-mix(in srgb, var(--ink) 12%, transparent);
   --shadow-control: 0 1px 2px color-mix(in srgb, var(--ink) 6%, transparent);
@@ -187,9 +160,15 @@
   --shadow-login: 0 20px 46px color-mix(in srgb, var(--color-blue-900) 30%, transparent);
   --shadow-sidebar: 16px 0 32px color-mix(in srgb, var(--sidebar) 24%, transparent);
   --chart-transport: var(--color-teal-450);
-  --chart-gate: var(--color-teal-300);
+  --chart-gate: var(--color-blue-600);
   --chart-other: var(--color-purple-400);
-  --chart-fuel: var(--color-amber-400);
+  --chart-fuel: var(--color-amber-600);
+  --chart-fuel-stripe: var(--color-amber-150);
+  --chart-fuel-pattern: repeating-linear-gradient(
+    135deg,
+    var(--chart-fuel) 0 var(--space-1),
+    var(--chart-fuel-stripe) var(--space-1) calc(var(--space-1) + var(--space-half))
+  );
 
   /* Màu dành riêng cho bề mặt tối của shell. */
   --sidebar-brand-start: var(--color-teal-425);
@@ -226,7 +205,6 @@
   --border-alert-width: var(--border-stat-width);
   --border-list-selected-width: var(--border-stat-width);
   --border-accent-width: 4px;
-  --opacity-subdued: 0.7;
   --opacity-disabled-on-dark: 0.6;
   --z-raised: 1;
   --z-sidebar: 5;
@@ -244,8 +222,11 @@
   --tracking-caption: 0.06em;
 
   /* Kích thước chung của nút, biểu tượng và thanh công cụ */
+  --icon-size-xs: 10px;
   --icon-size-sm: 14px;
-  --icon-size-lg: 18px;
+  --icon-size-md: 16px;
+  --icon-size-lg: 20px;
+  --icon-size-xl: 24px;
   --icon-box-sm: 30px;
   --icon-box: 34px;
   --icon-box-lg: 40px;
@@ -270,7 +251,7 @@
   --radius-dialog: var(--radius-card);
   --intro-height: 84px;
   --intro-icon-box: 42px;
-  --intro-icon-size: 22px;
+  --intro-icon-size: var(--icon-size-xl);
   --radius-pill: 999px;
   --radius-circle: 50%;
   --radius-meter: 2px;
@@ -295,7 +276,7 @@
   --control-height-xs: 28px;
   --control-height-touch: 44px;
   --control-padding-x: 10px;
-  --control-icon-size: 16px;
+  --control-icon-size: var(--icon-size-md);
   --select-padding-end: 28px;
   --control-disabled-opacity: 0.45;
   --calendar-padding: 9px;
@@ -309,7 +290,6 @@
   --badge-height: 24px;
   --status-dot-size: 5px;
   --info-accent: var(--color-blue-500);
-  --surface-chrome: var(--color-gray-50);
   --checkbox-size: 16px;
   --checkbox-size-touch: 20px;
   --table-header-height: 40px;
@@ -321,6 +301,7 @@
   --table-head-padding-y-compact: var(--space-1);
   --table-cell-padding-y: var(--space-3);
   --table-cell-padding-y-compact: var(--space-1);
+  --table-cell-padding-x-money: var(--space-2);
   --table-cell-padding-x: var(--space-3);
   --table-sticky-level: 2;
   --scrollbar-size: 10px;

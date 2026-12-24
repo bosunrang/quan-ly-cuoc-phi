@@ -1,14 +1,14 @@
 import { storedFuelPrice } from "../../domain/fuel/fuel.draft";
-import { formatMoney } from "../../shared/lib/format";
-import { DateInput } from "../../shared/ui/DateInput/DateInput";
-import { Field } from "../../shared/ui/Field";
-import { SalesEmployeePicker } from "./SalesEmployeePicker";
 import {
 	type Day,
 	regionLabels,
 	type SalesRegion,
 	type Settings,
-} from "./sales";
+} from "../../domain/sales-fuel/sales";
+import { formatMoney } from "../../shared/lib/format";
+import { DateInput } from "../../shared/ui/DateInput/DateInput";
+import { Field } from "../../shared/ui/Field";
+import { SalesEmployeePicker } from "./SalesEmployeePicker";
 import type { SalesFuelSelection } from "./useSalesFuel";
 
 interface Props {
@@ -60,7 +60,9 @@ export function SalesFuelFields({
 								members={members}
 								code={selectedCode}
 								fallbackName={editing?.name}
-								disabled={busy || !!editing}
+								disabled={
+									selection.personal || busy || !!editing || !members.length
+								}
 								onChange={changeCode}
 							/>
 						)}

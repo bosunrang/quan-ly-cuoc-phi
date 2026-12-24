@@ -3,6 +3,7 @@ import {
 	ImportFile,
 	ImportPreviewLimit,
 	ImportRowBadge,
+	ImportRowReason,
 	ImportSummary,
 } from "../../../shared/ui/ImportSummary";
 
@@ -76,7 +77,11 @@ export function CustomerImportDialog({
 								<td>{row.customerCode || "—"}</td>
 								<td>
 									<strong>{row.customerName || "—"}</strong>
-									{row.reason && <small>{row.reason}</small>}
+									{row.reason && (
+										<ImportRowReason status={row.status}>
+											{row.reason}
+										</ImportRowReason>
+									)}
 								</td>
 								<td>{row.carrier || "—"}</td>
 								<td>{row.address || "—"}</td>

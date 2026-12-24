@@ -11,7 +11,7 @@ export function ReportIntro({
 	return (
 		<section className="panel reports-intro">
 			<div className="reports-intro-icon">
-				<FileSpreadsheet size={22} />
+				<FileSpreadsheet data-icon="xl" />
 			</div>
 			<div>
 				<h2>

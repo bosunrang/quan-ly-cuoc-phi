@@ -22,11 +22,12 @@ import { formatDate, formatMoney, todayIso } from "../../shared/lib/format";
 import { useDebouncedValue } from "../../shared/lib/useDebouncedValue";
 import { usePageCount } from "../../shared/lib/usePageCount";
 import { useQuery } from "../../shared/lib/useQuery";
-import { Alert } from "../../shared/ui/Alert";
 import { ConfirmDialog } from "../../shared/ui/ConfirmDialog";
 import { DateInput } from "../../shared/ui/DateInput/DateInput";
 import { Pagination } from "../../shared/ui/Pagination";
 import { EmptyState, LoadingState } from "../../shared/ui/Panel";
+import { QueryStatus } from "../../shared/ui/QueryStatus";
+import { StatCard } from "../../shared/ui/StatCard";
 import { EntryDialog } from "./components/EntryDialog";
 import { type RateVariance, RateVarianceDrawer } from "./components/EntryRate";
 import { EntryResults } from "./components/EntryResults";
@@ -67,14 +68,34 @@ export function EntriesPage() {
 	);
 	const {
 		data,
+		current,
+		refreshing,
 		error: loadError,
 		reload: load,
-	} = useQuery(query, "Không tải được phiếu.");
-	const { data: options, error: optionsError } = useQuery(
+	} = useQuery(
+		query,
+		"Không tải được phiếu.",
+		page === 1 &&
+			!filters.from &&
+			!filters.to &&
+			!filters.employeeId &&
+			!debouncedSearch
+			? "entries"
+			: undefined,
+	);
+	const {
+		current: options,
+		error: optionsError,
+		refreshing: optionsRefreshing,
+		reload: reloadOptions,
+	} = useQuery(
 		entryRepository.formOptions,
 		"Không tải được danh mục phiếu.",
+		"entry-options",
 	);
 	const error = loadError ?? optionsError;
+	const retry = loadError ? load : reloadOptions;
+	const locked = refreshing || optionsRefreshing || !options;
 	const pageCount = usePageCount(
 		data?.count ?? 0,
 		ENTRY_PAGE_SIZE,
@@ -106,7 +127,11 @@ export function EntriesPage() {
 		});
 	};
 	if (!data)
-		return error ? <Alert tone="error">{error}</Alert> : <LoadingState />;
+		return error ? (
+			<QueryStatus error={error} reload={retry} />
+		) : (
+			<LoadingState />
+		);
 	const isAdmin = data.scope === "all";
 	// Hai cờ từ API có thể thiếu khi dùng với máy chủ cũ.
 	const ownsEntry = (entry: Entry) =>
@@ -130,66 +155,67 @@ export function EntriesPage() {
 		<>
 			<section className="panel entry-intro">
 				<div className="entry-intro-icon">
-					<Truck size={22} />
+					<Truck data-icon="xl" />
 				</div>
 				<div>
 					<h2>Nhập chi phí gửi hàng</h2>
 					<p>{subtitle}</p>
 				</div>
-				<div className="entry-create-actions">
+				<div inert={locked} className="entry-create-actions">
 					<button
 						type="button"
 						className="button primary"
 						onClick={() => openNewEntry("carrier")}
 					>
-						<Truck size={16} /> Gửi nhà xe
+						<Truck /> Gửi nhà xe
 					</button>
 					<button
 						type="button"
 						className="button secondary"
 						onClick={() => openNewEntry("direct")}
 					>
-						<MapPin size={16} /> Giao trực tiếp
+						<MapPin /> Giao trực tiếp
 					</button>
 				</div>
 			</section>
-			{error && <Alert tone="error">{error}</Alert>}
+			<QueryStatus
+				error={error}
+				reload={retry}
+				refreshing={refreshing || optionsRefreshing}
+			/>
 			<section
 				className="stat-overview stat-overview-compact entry-overview"
 				aria-label="Tổng quan chi phí"
 			>
-				<article>
-					<div className="stat-icon neutral">
-						<Truck size={18} />
-					</div>
-					<span>Phiếu cước</span>
-					<strong>{formatMoney(data.count)}</strong>
-				</article>
-				<article>
-					<div className="stat-icon success">
-						<WalletCards size={18} />
-					</div>
-					<span>
-						{data.shippingTotal == null ? "Tổng chi phí" : "Cước và phí cổng"}
-					</span>
-					<strong>{formatMoney(data.shippingTotal ?? data.total)}</strong>
-				</article>
-				<article>
-					<div className="stat-icon info">
-						<UserRoundCheck size={18} />
-					</div>
-					<span>Đang xem</span>
-					<strong>
-						{selectedEmployee?.name ?? (isAdmin ? "Tất cả" : "Của bạn")}
-					</strong>
-				</article>
+				<StatCard
+					icon={<Truck data-icon="lg" />}
+					tone="neutral"
+					label="Phiếu cước"
+					value={current ? formatMoney(current.count) : "—"}
+				/>
+				<StatCard
+					icon={<WalletCards data-icon="lg" />}
+					tone="success"
+					label={
+						data.shippingTotal == null ? "Tổng chi phí" : "Cước và phí cổng"
+					}
+					value={
+						current ? formatMoney(current.shippingTotal ?? current.total) : "—"
+					}
+				/>
+				<StatCard
+					icon={<UserRoundCheck data-icon="lg" />}
+					tone="info"
+					label="Đang xem"
+					value={selectedEmployee?.name ?? (isAdmin ? "Tất cả" : "Của bạn")}
+				/>
 			</section>
 			<section className="panel catalog-panel entry-data-panel">
 				<div className="entry-toolbar">
 					<label className="entry-search-field">
 						<span>Tìm phiếu</span>
 						<div data-focus-frame>
-							<Search size={16} />
+							<Search />
 							<input
 								value={filters.search ?? ""}
 								placeholder="Khách hàng, nhà xe, người nhận..."
@@ -236,7 +262,11 @@ export function EntriesPage() {
 						/>
 					</label>
 				</div>
-				{data.items.length === 0 ? (
+				{!current ? (
+					loadError ? null : (
+						<LoadingState />
+					)
+				) : data.items.length === 0 ? (
 					<EmptyState>
 						Chưa có phiếu cước phù hợp với điều kiện đang chọn.
 					</EmptyState>
@@ -244,24 +274,26 @@ export function EntriesPage() {
 					<EntryResults
 						items={data.items}
 						isAdmin={isAdmin}
-						canEditEntry={canEditEntry}
-						canDeleteEntry={canDeleteEntry}
+						canEditEntry={(entry) => !locked && canEditEntry(entry)}
+						canDeleteEntry={(entry) => !locked && canDeleteEntry(entry)}
 						onEdit={openEditor}
 						onDelete={setRemoving}
 						onViewVariance={setVariance}
 					/>
 				)}
-				<Pagination
-					label="Phân trang phiếu cước"
-					page={Math.min(page, pageCount)}
-					pageCount={pageCount}
-					range={{
-						total: data.count,
-						size: ENTRY_PAGE_SIZE,
-						itemLabel: "phiếu",
-					}}
-					onPageChange={setPage}
-				/>
+				{current && (
+					<Pagination
+						label="Phân trang phiếu cước"
+						page={Math.min(page, pageCount)}
+						pageCount={pageCount}
+						range={{
+							total: data.count,
+							size: ENTRY_PAGE_SIZE,
+							itemLabel: "phiếu",
+						}}
+						onPageChange={setPage}
+					/>
+				)}
 			</section>
 			{variance && (
 				<RateVarianceDrawer

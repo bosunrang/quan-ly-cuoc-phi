@@ -92,7 +92,7 @@ export function AutomaticRestoreDialog({
 								onClick={() => setSelectedAutomaticBackup(item.fileName)}
 							>
 								<span className="settings-delete-check">
-									{selected && <Check size={13} />}
+									{selected && <Check data-icon="sm" />}
 								</span>
 								<strong>
 									{item.kind === "daily"

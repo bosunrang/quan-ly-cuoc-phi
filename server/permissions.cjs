@@ -43,7 +43,7 @@ const PAGES = [
   {
     key: 'employees',
     label: pageLabels.employees,
-    description: 'Hồ sơ nhân viên giao hàng.',
+    description: 'Hồ sơ nhân viên giao hàng và kinh doanh.',
     adminOnly: true,
     ownScope: false,
   },
@@ -71,9 +71,9 @@ const PAGES = [
   {
     key: 'sales_fuel',
     label: pageLabels.sales_fuel,
-    description: 'Tính xăng giữa các điểm check-in CRM của từng nhân viên theo ngày.',
-    adminOnly: true,
-    ownScope: false,
+    description: 'Xem tuyến check-in CRM và tính xăng của chính mình.',
+    adminOnly: false,
+    ownScope: true,
   },
   {
     key: 'reports_employee',
@@ -116,17 +116,32 @@ function isValidPageKey(key) {
   return typeof key === 'string' && PAGE_KEYS.has(key);
 }
 
+// Tài khoản có thể được cấp thẻ kinh doanh theo mã CRM trước khi gắn user_id.
+// Áp dụng cả cho tài khoản cũ từng được cấp nhiều thẻ.
+function employeePages(keys, department) {
+  const allowed = keys.filter((key) => GRANTABLE_PAGES.some((page) => page.key === key));
+  if (department === 'delivery') return allowed.filter((key) => key !== 'sales_fuel');
+  if (department === 'sales' || allowed.includes('sales_fuel'))
+    return allowed.filter((key) => key === 'sales_fuel');
+  return allowed;
+}
+
 /**
  * Thẻ mà một người dùng được mở.
  * Admin luôn có toàn bộ; nhân viên lấy theo bảng user_pages.
  */
 function pagesForUser(db, user) {
   if (user.is_admin) return PAGES.map((page) => page.key);
-  const rows = db.prepare('SELECT page_key FROM user_pages WHERE user_id = ?').all(user.id);
-  // Lọc lại theo registry: thẻ đã gỡ khỏi app thì không còn hiệu lực.
-  return rows
-    .map((row) => row.page_key)
-    .filter((key) => PAGE_KEYS.has(key) && !PAGES.find((p) => p.key === key).adminOnly);
+  const rows = db
+    .prepare(`SELECT u.page_key,
+    CASE WHEN e.id IS NOT NULL THEN COALESCE(p.department,'delivery') END AS department
+    FROM user_pages u LEFT JOIN employees e ON e.user_id=u.user_id
+    LEFT JOIN employee_profiles p ON p.employee_id=e.id WHERE u.user_id=?`)
+    .all(user.id);
+  return employeePages(
+    rows.map((row) => row.page_key),
+    rows[0]?.department,
+  );
 }
 
 function canAccess(pages, key) {
@@ -167,6 +182,7 @@ module.exports = {
   GRANTABLE_PAGES,
   isValidPageKey,
   pagesForUser,
+  employeePages,
   canAccess,
   canSeeEveryone,
 };

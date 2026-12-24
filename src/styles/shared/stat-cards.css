@@ -2,7 +2,7 @@
 .stat-overview > article,
 .import-summary > :is(article, button) {
   border: var(--border-width) solid var(--stat-frame, var(--line));
-  border-left: var(--border-stat-width) solid var(--stat-accent, var(--stat-neutral-accent));
+  border-left: var(--border-stat-width) solid var(--stat-accent, var(--status-neutral-text));
   border-radius: var(--radius);
   background: var(--panel);
 }
@@ -16,6 +16,8 @@
   gap: var(--space-control);
 }
 .stat-overview > article {
+  --stat-frame: var(--tone-border);
+  --stat-accent: var(--tone-text);
   display: grid;
   grid-template-columns: var(--icon-box-lg) minmax(0, 1fr) auto;
   align-items: center;
@@ -32,27 +34,13 @@
   min-height: 0;
   padding-block: var(--space-control);
 }
-.stat-overview > article:nth-child(1) {
-  --stat-accent: var(--stat-neutral-accent);
-  --stat-frame: var(--stat-neutral-border);
-}
-.stat-overview > article:nth-child(2) {
-  --stat-accent: var(--stat-success-accent);
-  --stat-frame: var(--stat-success-border);
-}
-.stat-overview > article:nth-child(3) {
-  --stat-accent: var(--stat-info-accent);
-  --stat-frame: var(--stat-info-border);
-}
-.stat-overview > article:nth-child(4) {
-  --stat-accent: var(--stat-warning-accent);
-  --stat-frame: var(--stat-warning-border);
-}
 .stat-overview article:hover {
   transform: translateY(var(--button-hover-lift));
   box-shadow: var(--shadow-control);
 }
 .stat-icon {
+  background: var(--tone-bg);
+  color: var(--stat-accent);
   display: grid;
   width: var(--icon-box-lg);
   height: var(--icon-box-lg);
@@ -60,23 +48,7 @@
   place-items: center;
   box-shadow: inset 0 0 0 var(--border-width) var(--stat-icon-inset);
 }
-.stat-icon.neutral {
-  background: var(--stat-neutral-icon-bg);
-  color: var(--stat-neutral-icon-text);
-}
-.stat-icon.success {
-  background: var(--stat-success-icon-bg);
-  color: var(--stat-success-icon-text);
-}
-.stat-icon.warning {
-  background: var(--stat-warning-icon-bg);
-  color: var(--stat-warning-icon-text);
-}
-.stat-icon.info {
-  background: var(--stat-info-icon-bg);
-  color: var(--stat-info-icon-text);
-}
-.stat-overview article > span {
+.stat-overview article > span:not(.stat-icon) {
   align-self: center;
   min-width: 0;
   color: var(--muted);
@@ -84,30 +56,19 @@
   font-weight: var(--weight-semibold);
   line-height: var(--line-compact);
 }
-.stat-overview article > strong {
+.stat-overview article > strong:not(.tone-text) {
   color: var(--ink);
+}
+.stat-overview article > strong {
   font-size: var(--stat-value-font-size);
   font-variant-numeric: tabular-nums;
   letter-spacing: var(--tracking-stat);
   line-height: var(--line-none);
   white-space: nowrap;
 }
-/* Bốn thẻ trên một hàng mà khung chưa đủ rộng (laptop 1366): số liệu xuống dưới
-   nhãn, để nhãn không bị ép thành nhiều dòng cạnh số tiền lớn. Màn hình rộng
-   hơn giữ nhãn và số trên một hàng; từ 1320 trở xuống đã là hai thẻ mỗi hàng. */
+/* Dành trọn một hàng cho số tiền khi nhãn và số không thể đứng cạnh nhau. */
 .stat-overview {
   container: stat-overview / inline-size;
-}
-@media (min-width: 1321px) {
-  @container stat-overview (max-width: 1400px) {
-    .stat-overview:has(> article:nth-child(4)) > article {
-      grid-template-columns: var(--icon-box-lg) minmax(0, 1fr);
-      row-gap: var(--space-1);
-    }
-    .stat-overview:has(> article:nth-child(4)) > article > .stat-icon {
-      grid-row: span 2;
-    }
-  }
 }
 @media (max-width: 1320px) {
   .stat-overview {
@@ -117,5 +78,35 @@
 @media (max-width: 900px) {
   .stat-overview {
     grid-template-columns: 1fr;
+  }
+}
+@container stat-overview (max-width: 1680px) {
+  .stat-overview:has(> article:nth-child(4)) > article {
+    grid-template-columns: var(--icon-box-lg) minmax(0, 1fr);
+    row-gap: var(--space-1);
+  }
+  .stat-overview:has(> article:nth-child(4)) > article > .stat-icon {
+    grid-row: span 2;
+  }
+}
+@media (min-width: 1321px) {
+  @container stat-overview (max-width: 1280px) {
+    .stat-overview:has(> article:nth-child(4)) > article {
+      grid-template-columns: var(--control-height-sm) minmax(0, 1fr);
+    }
+    .stat-overview:has(> article:nth-child(4)) > article > .stat-icon {
+      width: var(--control-height-sm);
+      height: var(--control-height-sm);
+      grid-row: auto;
+    }
+    .stat-overview:has(> article:nth-child(4)) > article > strong {
+      grid-column: 1 / -1;
+      font-size: var(--type-heading-lg);
+    }
+  }
+}
+@media (max-width: 640px) {
+  .stat-overview article > strong {
+    font-size: var(--type-heading-lg);
   }
 }

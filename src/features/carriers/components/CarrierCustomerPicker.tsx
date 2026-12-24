@@ -8,6 +8,7 @@ import { StatusPill } from "../../../shared/ui/StatusPill";
 interface Props {
 	selectedCarrier: Carrier | null;
 	customerData: CustomerListResult;
+	ready: boolean;
 	query: string;
 	onSearch: (text: string) => void;
 	onPageChange: (page: number) => void;
@@ -18,6 +19,7 @@ interface Props {
 export function CarrierCustomerPicker({
 	selectedCarrier,
 	customerData,
+	ready,
 	query,
 	onSearch,
 	onPageChange,
@@ -36,11 +38,11 @@ export function CarrierCustomerPicker({
 					<span>BƯỚC 2</span>
 					<h2>Chọn khách hàng để gán</h2>
 				</div>
-				<strong>{customerData.resultCount} khách</strong>
+				<strong>{ready ? customerData.resultCount : "—"} khách</strong>
 			</header>
 			<div className="carrier-toolbar">
 				<label data-focus-frame className="carrier-search">
-					<Search size={16} />
+					<Search />
 					<input
 						value={query}
 						onChange={(event) => onSearch(event.target.value)}
@@ -50,44 +52,45 @@ export function CarrierCustomerPicker({
 					/>
 				</label>
 			</div>
-			<div className="carrier-customer-pool">
-				{customerData.items.map((customer) => {
-					const assigned = assignedIds.has(customer.id);
-					const checked = checkedIds.includes(customer.id);
-					return (
-						<label
-							key={customer.id}
-							className={`carrier-customer-choice ${assigned ? "is-assigned" : ""} ${checked ? "is-checked" : ""}`}
-						>
-							<input
-								type="checkbox"
-								checked={checked}
-								disabled={
-									assigned || !selectedCarrier || !selectedCarrier.isActive
-								}
-								onChange={() => onToggle(customer.id)}
-							/>
-							<span className="carrier-row-copy">
-								<strong>{customer.customerName}</strong>
-								<small title={customer.address}>
-									{customer.customerCode && `${customer.customerCode} · `}
-									{customer.address || "Chưa có địa chỉ"}
-								</small>
-							</span>
-							<StatusPill
-								icon={<i aria-hidden="true" />}
-								tone={assigned ? "success" : "neutral"}
+			<div className="carrier-customer-pool" hidden={!ready}>
+				{ready &&
+					customerData.items.map((customer) => {
+						const assigned = assignedIds.has(customer.id);
+						const checked = checkedIds.includes(customer.id);
+						return (
+							<label
+								key={customer.id}
+								className={`carrier-customer-choice ${checked ? "is-checked" : ""}`}
 							>
-								{assigned ? "Đã gán" : "Sẵn sàng"}
-							</StatusPill>
-						</label>
-					);
-				})}
-				{customerData.resultCount === 0 && (
+								<input
+									type="checkbox"
+									checked={checked}
+									disabled={
+										assigned || !selectedCarrier || !selectedCarrier.isActive
+									}
+									onChange={() => onToggle(customer.id)}
+								/>
+								<span className="carrier-row-copy">
+									<strong>{customer.customerName}</strong>
+									<small title={customer.address}>
+										{customer.customerCode && `${customer.customerCode} · `}
+										{customer.address || "Chưa có địa chỉ"}
+									</small>
+								</span>
+								<StatusPill
+									icon={<i aria-hidden="true" />}
+									tone={assigned ? "success" : "neutral"}
+								>
+									{assigned ? "Đã gán" : "Sẵn sàng"}
+								</StatusPill>
+							</label>
+						);
+					})}
+				{ready && customerData.resultCount === 0 && (
 					<p className="carrier-empty">Chưa có khách hàng trong danh mục.</p>
 				)}
 			</div>
-			{customerData.pageCount > 1 && (
+			{ready && customerData.pageCount > 1 && (
 				<Pagination
 					range={{
 						total: customerData.resultCount,
@@ -102,7 +105,7 @@ export function CarrierCustomerPicker({
 			)}
 			<footer className="carrier-selection-bar">
 				<span>
-					<ListChecks size={16} />
+					<ListChecks />
 					{checkedIds.length
 						? `${checkedIds.length} khách hàng đã chọn`
 						: "Chưa chọn khách hàng nào"}
@@ -110,11 +113,11 @@ export function CarrierCustomerPicker({
 				<button
 					className="button primary"
 					type="button"
-					disabled={!checkedIds.length || !selectedCarrier?.isActive}
+					disabled={!ready || !checkedIds.length || !selectedCarrier?.isActive}
 					onClick={() => void onAssign()}
 				>
 					<span>Gán cho {selectedCarrier?.name ?? "nhà xe"}</span>
-					<ArrowRight size={16} />
+					<ArrowRight />
 				</button>
 			</footer>
 		</section>

@@ -1,0 +1,215 @@
+'use strict';
+const { app, BrowserWindow } = require('electron');
+const { setTimeout: wait } = require('node:timers/promises');
+const assert = require('node:assert/strict');
+const labels = require('../../shared/page-labels.json');
+const scan = require('./scan.cjs');
+const { roles } = require('../../tools/ui-roles.cjs');
+const pages = {
+  dashboard: '.dash-costs',
+  entries: '.entry-toolbar',
+  fuel: '.fuel-layout .fuel-history-list',
+  sales_fuel: '.fuel-layout .fuel-history-list',
+  reports_employee: '.report-form',
+  reports_carrier: '.report-variance-filters',
+  customers: '.customer-toolbar',
+  carriers: '.carrier-choice',
+  employees: '.employee-toolbar',
+  misa: '.misa-import-card',
+  crm: '.crm-toolbar',
+  users: '.user-toolbar',
+  settings: '.settings-page',
+};
+const dialogs = {
+  entries: '.entry-create-actions button',
+  customers: '.customer-import-card .primary',
+  fuel: '.fuel-history-actions button:not(:disabled)',
+  sales_fuel: '.fuel-history-actions button',
+  carriers: '.carrier-rate-button',
+  employees: '.employee-intro .primary',
+  users: '.user-intro .primary',
+};
+const tables = new Set([
+  'entries',
+  'reports_carrier',
+  'customers',
+  'employees',
+  'misa',
+  'crm',
+  'users',
+]);
+const focusPages = new Set(['entries', 'customers', 'employees', 'users', 'fuel', 'sales_fuel']);
+const stable = {};
+for (const q of [
+  '.dialog-header h3',
+  '.dialog-drawer .dialog-header',
+  '.dialog-footer',
+  '.table-scroll .data-table th',
+  '.status-pill',
+  '.form-title',
+  '.panel',
+  '.table-title',
+  '.fuel-section-head',
+  '.field > label',
+  '.field',
+  '.row-action > svg',
+  '.button > svg',
+  '.status-pill > svg',
+  ...Object.keys(roles).filter((k) => k.startsWith('.status-pill-')),
+])
+  stable[q] = roles[q];
+stable['.button'] = { 'font-size': 'type-button', 'font-weight': 'weight-bold' };
+stable['.button:not(.fuel-consumption-action)'] = { 'border-radius': 'radius-control' };
+stable['.fuel-vehicle-option.is-active .fuel-consumption-action'] = {
+  background: 'teal',
+  color: 'on-accent',
+};
+stable['.pagination'] = { color: 'muted', 'font-size': 'type-caption' };
+stable['.pagination:not(.pagination-range)'] = { gap: 'space-2' };
+stable['.pagination-range'] = { gap: 'space-4' };
+stable['.pagination-footer'] = { background: 'pagination-footer-bg' };
+
+async function test() {
+  console.log('Khởi động Electron');
+  assert.deepEqual(Object.keys(pages).sort(), Object.keys(labels).sort());
+  const origin = 'http://127.0.0.1:' + process.argv[2];
+  const win = new BrowserWindow({
+    show: false,
+    width: 1366,
+    height: 768,
+    frame: false,
+    useContentSize: true,
+    webPreferences: { partition: 'ui-check', backgroundThrottling: false },
+  });
+  const failures = new Set();
+  const wc = win.webContents;
+  wc.on('did-fail-load', (_e, code, reason) => failures.add('Lỗi tài liệu ' + code + ' ' + reason));
+  const run = (code) => wc.executeJavaScript(code);
+
+  wc.on('render-process-gone', (_e, details) => {
+    console.error(details.reason);
+    app.exit(1);
+  });
+  wc.session.webRequest.onBeforeRequest((req, allow) =>
+    allow({ cancel: !req.url.startsWith(origin + '/') && !req.url.startsWith('data:') }),
+  );
+
+  const command = (method, params) => wc.debugger.sendCommand(method, params);
+
+  let count = 0,
+    samples = 0;
+  async function until(condition, description = condition) {
+    for (let i = 0; i < 120; i++) {
+      if (await run(condition)) return;
+      await wait(75);
+    }
+    throw Error('Hết thời gian chờ ' + description);
+  }
+  const exists = (q) => until('!!document.querySelector(' + JSON.stringify(q) + ')', q);
+  async function settle() {
+    await run(
+      'document.fonts.ready.then(()=>{document.body.getBoundingClientRect();for(const a of document.getAnimations())if(a.effect?.getTiming().iterations===1)a.finish()})',
+    );
+    await wc.capturePage();
+  }
+  async function measure(name, state = name) {
+    await settle();
+    const result = await run(
+      '(' + scan.toString() + ')(' + JSON.stringify(stable) + ',' + JSON.stringify(state) + ')',
+    );
+    count++;
+    samples += result.samples;
+    for (const text of result.fail) failures.add(name + ' / ' + state + ' / ' + text);
+  }
+  async function resize(width, height) {
+    win.setContentSize(width, height);
+    await until('innerWidth===' + width);
+    await wait(100);
+  }
+  const click = async (q) => {
+    await exists(q);
+    await run('document.querySelector(' + JSON.stringify(q) + ').click()');
+  };
+  console.log('Mở trang thử nghiệm');
+  await win.loadURL(origin + '/#/dashboard');
+  wc.debugger.attach();
+  await command('Emulation.setFocusEmulationEnabled', { enabled: true });
+  await exists('.dash-costs');
+  for (const [key, q] of Object.entries(pages)) {
+    const nav = '.nav-item[title="' + labels[key] + '"]';
+    await click(nav);
+    await exists(nav + '[aria-current=page]');
+    await exists(q);
+    if (tables.has(key)) await exists('.data-table tbody tr:nth-child(2)');
+    await until("!document.querySelector('.page-stack [aria-busy=true]')");
+    await measure(key);
+    if (tables.has(key) || ['fuel', 'sales_fuel', 'carriers'].includes(key)) {
+      const point = await run(
+        "(()=>{const e=document.querySelector('tbody tr:nth-child(2) td:first-child,.carrier-choice:not(.is-selected),.fuel-history-list article:not(.is-voided)');e.scrollIntoView({block:'center',behavior:'instant'});const r=e.getBoundingClientRect();return {x:Math.round(r.x+15),y:Math.round(r.y+10)}})()",
+      );
+      await settle();
+      wc.sendInputEvent({ type: 'mouseMove', ...point });
+      await exists('tbody tr:hover,.carrier-choice:hover,.fuel-history-list article:hover');
+      await measure(key, 'hover');
+      wc.sendInputEvent({ type: 'mouseMove', x: 1, y: 1 });
+    }
+    if (focusPages.has(key)) {
+      const button =
+        "document.querySelector('tbody button:enabled,.fuel-history-list button:enabled')";
+      await run(button + '.focus()');
+      for (const type of ['rawKeyDown', 'keyUp'])
+        await command('Input.dispatchKeyEvent', {
+          type,
+          key: 'Tab',
+          code: 'Tab',
+          windowsVirtualKeyCode: 9,
+        });
+      await run(button + '.focus()');
+      await measure(key, 'focus');
+      await run('document.activeElement.blur()');
+    }
+    if (dialogs[key]) {
+      await click(dialogs[key]);
+      await exists('.dialog-header');
+      await measure(key, 'dialog');
+      await resize(390, 844);
+      await exists('.dialog-header');
+      await measure(key, 'dialog-mobile');
+      await resize(1366, 768);
+      await click('.dialog-close');
+      await until("!document.querySelector('.dialog')");
+    }
+    await resize(390, 844);
+    if (tables.has(key)) {
+      await click('.mobile-record-card summary');
+      await exists('.mobile-record-card[open]');
+    }
+    await measure(key, 'mobile');
+    await resize(1366, 768);
+    console.log('Đã đo', labels[key]);
+  }
+  for (const kind of ['customers', 'carriers', 'rates', 'misa', 'crm']) {
+    await win.loadURL(origin + '/tests/ui/preview.html?' + kind);
+    await exists('.dialog tbody tr');
+    await measure('import-' + kind, 'all');
+    if (kind !== 'customers') {
+      await click('.import-summary button.is-duplicate');
+      await exists('.is-duplicate[aria-pressed=true]');
+      await measure('import-' + kind, 'duplicate');
+    }
+  }
+  console.log(count + ' trạng thái, ' + samples + ' mẫu chữ và biểu tượng');
+  if (failures.size) throw Error([...failures].join('\n'));
+}
+process.on('uncaughtException', (e) => {
+  console.error(e);
+  app.exit(1);
+});
+app
+  .whenReady()
+  .then(test)
+  .then(() => app.exit(0))
+  .catch((e) => {
+    console.error(e);
+    app.exit(1);
+  });

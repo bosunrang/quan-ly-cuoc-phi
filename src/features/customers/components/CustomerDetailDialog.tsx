@@ -28,17 +28,17 @@ export function CustomerDetailDialog({
 			footer={
 				<>
 					<button type="button" className="button danger" onClick={onDelete}>
-						<Trash2 size={15} /> Xóa khách hàng
+						<Trash2 /> Xóa khách hàng
 					</button>
 					<button type="button" className="button primary" onClick={onEdit}>
-						<Pencil size={15} /> Chỉnh sửa hồ sơ
+						<Pencil /> Chỉnh sửa hồ sơ
 					</button>
 				</>
 			}
 		>
 			<section className="panel">
 				<PanelHeader
-					icon={<Building2 size={18} />}
+					icon={<Building2 data-icon="lg" />}
 					title={customer.customerName}
 					description={
 						customer.customerCode
@@ -49,13 +49,13 @@ export function CustomerDetailDialog({
 				<dl className="customer-detail-fields">
 					<div>
 						<dt>
-							<Truck size={16} /> Nhà xe
+							<Truck /> Nhà xe
 						</dt>
 						<dd>{customer.carrier || "Chưa gán nhà xe"}</dd>
 					</div>
 					<div>
 						<dt>
-							<MapPin size={16} /> Địa chỉ giao hàng
+							<MapPin /> Địa chỉ giao hàng
 						</dt>
 						<dd>{customer.address || "Chưa cập nhật"}</dd>
 					</div>

@@ -36,7 +36,7 @@ export function ImportFile({
 }) {
 	return (
 		<div className="import-file">
-			<FileSpreadsheet size={22} aria-hidden="true" />
+			<FileSpreadsheet data-icon="xl" aria-hidden="true" />
 			<div>
 				<strong title={name}>{name}</strong>
 				<span>{children}</span>
@@ -66,6 +66,23 @@ export function ImportPreviewLimit({
 	);
 }
 
+export function ImportRowReason({
+	status,
+	children,
+}: {
+	status: ImportRowStatus;
+	children: ReactNode;
+}) {
+	return (
+		<small
+			className="import-row-reason tone-text"
+			data-tone={statusLabels[status][0]}
+		>
+			{children}
+		</small>
+	);
+}
+
 export function ImportRowBadge({
 	status,
 	showIcon = false,
@@ -75,7 +92,10 @@ export function ImportRowBadge({
 }) {
 	const [tone, label, Icon] = statusLabels[status];
 	return (
-		<StatusPill tone={tone} icon={showIcon ? <Icon size={13} /> : undefined}>
+		<StatusPill
+			tone={tone}
+			icon={showIcon ? <Icon data-icon="sm" /> : undefined}
+		>
 			{label}
 		</StatusPill>
 	);
@@ -93,7 +113,7 @@ export function ImportSummary({ counts, filter, onFilter }: Props) {
 				const content = (
 					<>
 						<span className="import-summary-icon">
-							<Icon size={17} aria-hidden="true" />
+							<Icon aria-hidden="true" />
 						</span>
 						<span>{label}</span>
 						<strong>{counts[key].toLocaleString("vi-VN")}</strong>

@@ -39,7 +39,7 @@ export function Pagination({
 				disabled={page <= 1}
 				onClick={() => onPageChange(Math.max(1, page - 1))}
 			>
-				<ChevronLeft size={16} />
+				<ChevronLeft />
 			</button>
 			{range ? (
 				<span>
@@ -57,7 +57,7 @@ export function Pagination({
 				disabled={page >= pageCount}
 				onClick={() => onPageChange(Math.min(pageCount, page + 1))}
 			>
-				<ChevronRight size={16} />
+				<ChevronRight />
 			</button>
 		</nav>
 	);

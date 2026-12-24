@@ -1,3 +1,9 @@
+.import-row-reason {
+  display: block;
+  margin-top: var(--space-half);
+  font-size: var(--type-caption);
+}
+
 .import-file {
   display: flex;
   align-items: center;

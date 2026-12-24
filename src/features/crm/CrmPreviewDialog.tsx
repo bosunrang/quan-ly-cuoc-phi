@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import type { CrmPreview } from "../../domain/crm/repository";
 import { formatDate, formatMoney } from "../../shared/lib/format";
 import {
 	type ImportCounts,
@@ -12,7 +13,6 @@ import {
 	ImportRowBadge,
 	ImportSummary,
 } from "../../shared/ui/ImportSummary";
-import type { CrmPreview } from "./repository";
 
 interface Props {
 	preview: CrmPreview;

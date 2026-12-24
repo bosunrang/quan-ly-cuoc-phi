@@ -7,6 +7,7 @@
       "src/**/*.css",
       "electron/**/*.css",
       "tests/**/*.tsx",
+      "tests/ui/*.jsx",
       "tests/**/*.ts",
       "tests/**/*.cjs",
       "server/**/*.cjs",

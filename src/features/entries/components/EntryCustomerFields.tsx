@@ -191,7 +191,7 @@ export function EntryCustomerFields({
 								{context?.customer.name} · đến {formatDate(form.entryDate)}
 							</span>
 						</div>
-						<PackageSearch size={18} />
+						<PackageSearch data-icon="lg" />
 					</header>
 					{orders.length ? (
 						<div>

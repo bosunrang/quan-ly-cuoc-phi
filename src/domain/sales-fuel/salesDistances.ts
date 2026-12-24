@@ -20,7 +20,12 @@ export function distanceTasks(previews: ReturnType<typeof preview>[]) {
 interface LookupCallbacks {
 	stopped: () => boolean;
 	onProgress: (message: string) => void;
-	onResult: (key: string, value: number | string, cleared: string[]) => void;
+	onResult: (
+		key: string,
+		value: number | string,
+		cleared: string[],
+		proof?: string,
+	) => void;
 }
 
 export async function lookupDistances(
@@ -36,14 +41,17 @@ export async function lookupDistances(
 		for (const { leg, cleared } of queue) {
 			if (stopped()) break;
 			let value: number | string;
+			let proof: string | undefined;
 			try {
-				value = (await repo.estimate(leg)).km;
+				const result = await repo.estimate(leg);
+				value = result.km;
+				proof = result.proof;
 			} catch (e) {
 				value = e instanceof Error ? e.message : "Không lấy được km.";
 				failures++;
 			}
 			if (stopped()) break;
-			onResult(leg.key, value, cleared);
+			onResult(leg.key, value, cleared, proof);
 			done++;
 			report();
 		}

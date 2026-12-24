@@ -39,7 +39,7 @@ export function FuelHistoryLayout({
 			<div className="fuel-section-head">
 				<div className="fuel-section-title">
 					<span className="fuel-section-icon history">
-						<ClipboardList size={19} />
+						<ClipboardList data-icon="lg" />
 					</span>
 					<strong>Lịch sử</strong>
 				</div>

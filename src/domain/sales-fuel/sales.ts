@@ -1,8 +1,7 @@
 import { segmentKind } from "../../../shared/sales-address.mjs";
-import { fuelCost, storedFuelPrice } from "../../domain/fuel/fuel.draft";
-import type { FuelData, FuelPrice } from "../../domain/fuel/fuel.repository";
 import { normalizeText } from "../../shared/lib/text";
-import type { VehicleType } from "../fuel/fuelRoute";
+import { fuelCost, storedFuelPrice } from "../fuel/fuel.draft";
+import type { FuelData, FuelPrice, VehicleType } from "../fuel/fuel.repository";
 
 export type SalesRegion = FuelPrice["region"];
 export const regionLabels = { region1: "Vùng 1", region2: "Vùng 2" } as const;
@@ -30,6 +29,9 @@ export interface Day extends CrmDay {
 	region?: SalesRegion | null;
 }
 export interface Settings {
+	ownCode?: string;
+	from?: string;
+	to?: string;
 	members?: { name: string; code: string }[];
 	days?: CrmDay[];
 	employees: {
@@ -45,6 +47,7 @@ export interface Settings {
 	priceSyncFailed?: boolean;
 }
 export interface Result extends Day {
+	proofs?: (string | null)[];
 	distances: number[];
 	manualZeroLegs?: number[];
 	distanceKm: number;
@@ -85,6 +88,7 @@ export function route(day: Day) {
 		const fromRef = day.visits[fromIndex].refId;
 		const toRef = day.visits[toIndex].refId;
 		return {
+			date: day.date,
 			fromIndex,
 			toIndex,
 			from,
@@ -186,7 +190,9 @@ export function preview(
 	else if (
 		legs.some((leg) => leg.kind === "unresolved" && leg.value === undefined)
 	)
-		status = "Cần sửa địa chỉ, nhập km hoặc bỏ qua điểm";
+		status = settings.ownCode
+			? "Cần sửa hoặc bỏ qua điểm thiếu vị trí"
+			: "Cần sửa địa chỉ, nhập km hoặc bỏ qua điểm";
 	else if (legs.some((leg) => typeof leg.value === "string"))
 		status = "Lỗi VietMap";
 	else if (complete) status = "Đã tính";

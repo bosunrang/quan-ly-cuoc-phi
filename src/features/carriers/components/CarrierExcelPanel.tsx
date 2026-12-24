@@ -95,7 +95,7 @@ export function CarrierExcelPanel({ onImported, setError }: Props) {
 		<>
 			<section className="panel customer-import-card carrier-import-card">
 				<div className="customer-import-icon">
-					<Truck size={22} />
+					<Truck data-icon="xl" />
 				</div>
 				<div className="customer-import-copy">
 					<h2>Dữ liệu nhà xe</h2>
@@ -123,7 +123,7 @@ export function CarrierExcelPanel({ onImported, setError }: Props) {
 						className="button secondary"
 						onClick={() => void exportExcel()}
 					>
-						<Download size={16} /> Xuất Excel
+						<Download /> Xuất Excel
 					</button>
 					<button
 						type="button"
@@ -131,8 +131,7 @@ export function CarrierExcelPanel({ onImported, setError }: Props) {
 						disabled={isExcelReading}
 						onClick={() => carrierExcelInputRef.current?.click()}
 					>
-						<Upload size={16} />{" "}
-						{isExcelReading ? "Đang đọc file..." : "Nhập nhà xe"}
+						<Upload /> {isExcelReading ? "Đang đọc file..." : "Nhập nhà xe"}
 					</button>
 					<button
 						type="button"
@@ -140,7 +139,7 @@ export function CarrierExcelPanel({ onImported, setError }: Props) {
 						disabled={isExcelReading}
 						onClick={() => rateExcelInputRef.current?.click()}
 					>
-						<Upload size={16} /> Nhập bảng cước
+						<Upload /> Nhập bảng cước
 					</button>
 				</div>
 			</section>

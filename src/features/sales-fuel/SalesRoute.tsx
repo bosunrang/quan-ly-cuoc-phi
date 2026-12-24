@@ -1,8 +1,14 @@
+import { isMissingLocation } from "../../../shared/sales-address.mjs";
 import { fuelLegCosts } from "../../domain/fuel/fuel.draft";
+import type {
+	CrmDay,
+	Day,
+	preview,
+	VisitChange,
+} from "../../domain/sales-fuel/sales";
 import { formatDate, formatMoney } from "../../shared/lib/format";
 import { formatLegFee, pointLabel } from "../fuel/fuelRoute";
 import { SkippedPoints } from "./SkippedPoints";
-import type { Day, preview, VisitChange } from "./sales";
 import { VietMapAddress } from "./VietMapAddress";
 
 interface PointProps {
@@ -62,10 +68,14 @@ function CheckInPoint({
 type Preview = ReturnType<typeof preview>;
 interface Props
 	extends Pick<PointProps, "configured" | "disabled" | "updatePoint"> {
+	personal: boolean;
+	source?: CrmDay;
 	item: Preview;
 	setKm: (id: string, value: string) => void;
 }
 export function SalesRoute({
+	personal,
+	source,
 	item,
 	disabled,
 	configured,
@@ -80,6 +90,19 @@ export function SalesRoute({
 		updatePoint,
 		canSkip: legs.length > 1,
 	};
+	function point(index: number, showSkip: boolean) {
+		// Luôn xét ô CRM ban đầu để điểm vừa sửa vẫn gõ tiếp được ở cả hai chặng.
+		const editable =
+			!personal || isMissingLocation(source?.visits[index]?.address ?? "");
+		return (
+			<CheckInPoint
+				{...pointProps}
+				index={index}
+				disabled={disabled || !editable}
+				showSkip={editable && showSkip}
+			/>
+		);
+	}
 	const fees = result
 		? fuelLegCosts(
 				result.distances.map((km) => ({ km })),
@@ -95,14 +118,13 @@ export function SalesRoute({
 				<strong>
 					{formatDate(day.date)} · {legs.length} chặng
 					{item.fuelPrice !== null &&
-						" · " + formatMoney(item.fuelPrice) + " đ/lít"}
+						" · Giá xăng (đ/lít) " + formatMoney(item.fuelPrice)}
 				</strong>
 				<span>
 					{result
 						? result.distanceKm.toLocaleString("vi-VN") +
 							" km · " +
-							formatMoney(result.totalFee) +
-							" đ"
+							formatMoney(result.totalFee)
 						: item.status}
 				</span>
 			</div>
@@ -122,17 +144,14 @@ export function SalesRoute({
 							<span>{i + 1}</span>
 							{i + 1 < legs.length && <i />}
 						</div>
-						<CheckInPoint
-							{...pointProps}
-							index={leg.fromIndex}
-							showSkip={i === 0}
-						/>
-						<CheckInPoint {...pointProps} index={leg.toIndex} showSkip />
+						{point(leg.fromIndex, i === 0)}
+						{point(leg.toIndex, true)}
 						<label>
 							Km
 							<input
 								aria-label={`Km chặng ${i + 1} ngày ${formatDate(day.date)}`}
 								inputMode="decimal"
+								readOnly={personal}
 								disabled={disabled || leg.kind === "same"}
 								title={typeof value === "string" ? value : undefined}
 								placeholder={typeof value === "string" ? "Lỗi" : ""}
@@ -140,7 +159,10 @@ export function SalesRoute({
 									leg.input ?? (typeof value === "number" ? String(value) : "")
 								}
 								onChange={(e) => {
-									if (/^(?:\d{1,6}([,.]\d{0,2})?)?$/.test(e.target.value))
+									if (
+										!personal &&
+										/^(?:\d{1,6}([,.]\d{0,2})?)?$/.test(e.target.value)
+									)
 										setKm(leg.id, e.target.value);
 								}}
 							/>

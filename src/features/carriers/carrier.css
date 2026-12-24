@@ -42,7 +42,6 @@
   overflow-wrap: anywhere;
 }
 .carrier-toolbar {
-  padding: var(--space-3);
   border-bottom: var(--border-width) solid var(--line);
 }
 .carrier-search {
@@ -88,11 +87,16 @@
 .carrier-choice {
   grid-template-columns: minmax(0, 1fr) auto;
 }
-.carrier-choice:hover,
-.carrier-customer-choice:not(.is-checked):has(input:enabled):hover,
-.carrier-assigned-list article:hover {
+.carrier-choice:not(.is-selected):is(:hover, :focus-within),
+.carrier-customer-choice:not(.is-checked):has(input:enabled):is(:hover, :focus-within),
+.carrier-assigned-list article:is(:hover, :focus-within) {
   border-color: var(--line-hover);
   background: var(--table-row-hover);
+}
+.carrier-choice:not(.is-selected):has(:focus-visible),
+.carrier-customer-choice:not(.is-checked):has(input:focus-visible),
+.carrier-assigned-list article:has(:focus-visible) {
+  box-shadow: var(--table-row-indicator);
 }
 .carrier-choice.is-selected,
 .carrier-customer-choice.is-checked {
@@ -493,9 +497,14 @@
 .rate-change summary::-webkit-details-marker {
   display: none;
 }
-.rate-change summary:hover,
-.rate-change[open] summary {
+.rate-change summary:is(:hover, :focus-visible) {
   background: var(--table-row-hover);
+}
+.rate-change summary:focus-visible {
+  box-shadow: var(--table-row-indicator);
+}
+.rate-change[open] summary {
+  background: var(--table-row-selected);
 }
 .rate-change summary > svg {
   color: var(--muted);
@@ -670,9 +679,8 @@
 .carrier-rate-list table {
   min-width: var(--layout-rates-table-min);
 }
-.carrier-rate-list .data-table .table-number,
 .carrier-rate-inputs > label:not(:first-child) input {
-  text-align: center;
+  text-align: right;
 }
 .carrier-rate-list .inline-actions {
   justify-content: flex-end;

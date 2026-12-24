@@ -41,7 +41,7 @@ export function EntryResults({
 						aria-label="Sửa phiếu"
 						onClick={() => onEdit(entry)}
 					>
-						<Pencil size={14} />
+						<Pencil data-icon="sm" />
 					</button>
 				)}
 				{canDelete && (
@@ -52,7 +52,7 @@ export function EntryResults({
 						aria-label="Xóa phiếu"
 						onClick={() => onDelete(entry)}
 					>
-						<Trash2 size={14} />
+						<Trash2 data-icon="sm" />
 					</button>
 				)}
 			</div>
@@ -61,7 +61,7 @@ export function EntryResults({
 		);
 	return (
 		<>
-			<div className="entry-mobile-table-toggle">
+			<div className="mobile-record-table-toggle">
 				<button
 					type="button"
 					className="button secondary"
@@ -73,11 +73,11 @@ export function EntryResults({
 				</button>
 				{showFullTable && <span>Vuốt ngang để xem thêm cột.</span>}
 			</div>
-			<div className="entry-mobile-results" hidden={showFullTable}>
+			<div className="mobile-record-results" hidden={showFullTable}>
 				{rows.map(({ entry, canEdit, canDelete }) => (
-					<details className="entry-mobile-card" key={entry.id}>
+					<details className="mobile-record-card" key={entry.id}>
 						<summary>
-							<span className="entry-mobile-summary-copy">
+							<span className="mobile-record-summary-copy">
 								<strong>{entry.customer}</strong>
 								<span>{formatDate(entry.entryDate)}</span>
 							</span>
@@ -85,9 +85,9 @@ export function EntryResults({
 								<span className="visually-hidden">Cước và phí cổng</span>
 								{formatMoney(entry.transportFee + entry.gateFee)}
 							</strong>
-							<ChevronDown size={16} aria-hidden="true" />
+							<ChevronDown aria-hidden="true" />
 						</summary>
-						<div className="entry-mobile-detail">
+						<div className="mobile-record-detail">
 							<dl>
 								{isAdmin && (
 									<>
@@ -185,10 +185,10 @@ export function EntryResults({
 							<th className="entry-col-short entry-center" scope="col">
 								Quy cách
 							</th>
-							<th className="entry-col-fee entry-center" scope="col">
+							<th className="entry-col-fee table-number" scope="col">
 								Cước phí
 							</th>
-							<th className="entry-col-fee entry-center" scope="col">
+							<th className="entry-col-fee table-number" scope="col">
 								Phí vào cổng
 							</th>
 							<th className="entry-col-short entry-center" scope="col">
@@ -224,10 +224,10 @@ export function EntryResults({
 								</td>
 								<td>{entry.note || "—"}</td>
 								<td className="entry-center">{entry.spec || "—"}</td>
-								<td className="entry-center entry-money">
+								<td className="table-number entry-money">
 									<EntryRate entry={entry} onView={onViewVariance} />
 								</td>
-								<td className="entry-center entry-money">
+								<td className="table-number entry-money">
 									{entry.gateFee ? formatMoney(entry.gateFee) : "—"}
 								</td>
 								<td className="entry-center">

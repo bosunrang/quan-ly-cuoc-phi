@@ -116,6 +116,20 @@
   min-height: 0;
   max-height: inherit;
 }
+/* Ngăn bên phải dùng cùng nền với tiêu đề các thẻ bên trong. */
+.dialog-header,
+.mobile-search-head,
+.vn-date-head {
+  background: var(--surface-subtle);
+}
+.dialog-drawer .dialog-header {
+  background: var(--panel-head-bg);
+}
+.dialog-footer,
+.mobile-search-footer,
+.vn-date-foot {
+  background: var(--footer-bg);
+}
 .dialog-header,
 .dialog-footer {
   flex: none;
@@ -159,7 +173,6 @@
   padding: var(--space-4) var(--space-5);
   border-top: var(--border-width) solid var(--line);
   border-radius: 0 0 var(--radius-dialog) var(--radius-dialog);
-  background: var(--surface-subtle);
 }
 
 .dialog-footer-start {
@@ -299,18 +312,6 @@
 }
 .dialog-drawer > form {
   height: 100%;
-}
-.dialog-drawer .dialog-header {
-  background: var(--bg);
-}
-/* Bảng xem trước, bảng cước và danh sách chi tiết, kể cả khi chưa có dòng. */
-.dialog:has(.data-table, .carrier-rate-list, .fuel-record-itinerary, .entry-misa-orders)
-.dialog-header {
-  background: var(--panel-head-bg);
-}
-.dialog:has(.data-table, .carrier-rate-list, .fuel-record-itinerary, .entry-misa-orders)
-  .dialog-footer {
-  background: var(--table-footer-bg);
 }
 .dialog-drawer .dialog-header > div {
   min-width: 0;

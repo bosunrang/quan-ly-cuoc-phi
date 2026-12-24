@@ -1773,6 +1773,29 @@ test('CRM phân quyền, xem trước, nhập không trùng và lên tuyến the
   const list = await call('GET', '/api/crm' + query + '&search=diem', admin);
   assert.equal(list.data.count, 2);
   const result = await call('GET', '/api/sales-fuel' + query, admin);
+  assert.deepEqual(result.data.members, [{ code: 'KD1', name: employee.fullName }]);
+  const delivery = (await call('GET', '/api/fuel', admin)).data;
+  assert.ok(delivery.employees.some((e) => e.id === staffAEmployeeId));
+  assert.ok(!delivery.employees.some((e) => e.id === created.data.id));
+  assert.ok(!delivery.locations.some((e) => e.type === 'employee' && e.id === created.data.id));
+  assert.equal(
+    (
+      await call('POST', '/api/fuel/records', {
+        ...admin,
+        body: {
+          employeeId: created.data.id,
+          periodFrom: row.date,
+          periodTo: row.date,
+          vehicleType: 'motorcycle',
+          consumptionLiters: 1,
+          consumptionBaseKm: 40,
+          fuelPrice: 20000,
+          legs: [{ from: 'Kho', to: 'Đơn vị', km: 4 }],
+        },
+      })
+    ).status,
+    400,
+  );
   assert.equal(result.data.employees.find((e) => e.code === 'KD1').vehicle, 'truck');
   assert.equal(result.data.days.length, 1);
   assert.deepEqual(
@@ -1919,9 +1942,8 @@ test('xăng kinh doanh chỉ tính giữa các check-in, kiểm tra quyền, tí
     'home' in (await call('GET', path + query + '&code=KD1', admin)).data.defaults[0],
     false,
   );
-  const other = (await call('GET', path + query + '&code=KD2', admin)).data;
-  assert.deepEqual(other.existing, []);
-  assert.deepEqual(other.defaults, []);
+  // KD2 có check-in trong CRM nhưng chưa có hồ sơ kinh doanh.
+  assert.equal((await call('GET', path + query + '&code=KD2', admin)).status, 400);
   assert.ok(data.employees.every((e) => !('address' in e)));
   const backup = await call('GET', '/api/settings/backup', admin);
   assert.equal(backup.data.data.salesFuel[0].home, '');
@@ -2127,10 +2149,7 @@ describe('phân quyền thẻ', () => {
     for (const page of admin.data.menu) assert.equal(page.label, labels[page.key]);
     const grantable = (await call('GET', '/api/pages', { token: adminToken })).data.pages;
     assert.equal(grantable.find((page) => page.key === 'fuel').label, 'Tính xăng giao hàng');
-    assert.equal(
-      grantable.some((page) => page.key === 'sales_fuel'),
-      false,
-    );
+    assert.equal(grantable.find((page) => page.key === 'sales_fuel').label, 'Tính xăng kinh doanh');
     for (const page of grantable) assert.equal(page.label, labels[page.key]);
     assert.deepEqual(
       admin.data.menu.map((m) => m.key),
@@ -3132,6 +3151,241 @@ describe('xóa dữ liệu theo nhóm', () => {
       0,
     );
   });
+});
+
+test('kinh doanh chỉ lưu tuyến của mã CRM đã cấp, chỉ sửa điểm lỗi và dùng km VietMap', async (t) => {
+  const admin = { token: adminToken };
+  const path = '/api/sales-fuel';
+  const date = '2026-11-17';
+  const code = 'SALES1';
+  const missing = 'Không tìm thấy vị trí'.repeat(2);
+  const visits = ['Đầu tuyến', missing, missing, 'Cuối tuyến'].map((address, i) => ({
+    address,
+    time: '1' + i + ':00:00',
+  }));
+  const items = [code, 'SALES2'].flatMap((id) =>
+    visits.map((v) => ({ ...v, date, code: id, name: id })),
+  );
+  const imported = await call('POST', '/api/crm/import', {
+    ...admin,
+    body: { fileName: 'sales.xlsx', rows: items },
+  });
+  assert.equal(imported.data.added, 8);
+  for (const crmCode of [code, 'SALES2']) {
+    const result = await call('POST', '/api/employees', {
+      ...admin,
+      body: {
+        fullName: crmCode,
+        department: 'sales',
+        crmCode,
+      },
+    });
+    assert.equal(result.status, 200);
+  }
+  const account = {
+    username: 'sales1',
+    fullName: 'Kinh doanh',
+    password: 'MatKhau123',
+    pages: ['sales_fuel', 'entries', 'fuel', 'dashboard', 'reports_employee'],
+  };
+  const create = (body) => call('POST', '/api/users', { ...admin, body });
+  assert.equal((await create(account)).status, 400);
+  const user = await create({ ...account, crmCode: code });
+  assert.equal(user.data.crmCode, code);
+  assert.deepEqual(user.data.pages, ['sales_fuel']);
+  // Các quyền trộn sẵn trên tài khoản cũ cũng phải bị lọc khi đăng nhập.
+  app.db
+    .prepare("INSERT INTO user_pages (user_id,page_key) VALUES (?, 'entries')")
+    .run(user.data.id);
+  assert.equal((await create({ ...account, username: 'sales2', crmCode: code })).status, 400);
+  const staff = { token: await login(account.username, account.password) };
+  for (const other of ['/api/entries', '/api/fuel', '/api/dashboard', '/api/users']) {
+    assert.equal((await call('GET', other, staff)).status, 403, other);
+  }
+  assert.deepEqual(
+    (await call('GET', '/api/me', staff)).data.menu.map((p) => p.key),
+    ['sales_fuel'],
+  );
+  assert.equal((await call('GET', '/api/crm', staff)).status, 403);
+  const original = global.fetch;
+  t.mock.method(global, 'fetch', async (input, options) => {
+    if (String(input).startsWith(baseUrl + '/')) return original(input, options);
+    const url = new URL(input);
+    if (url.pathname === '/api/search/v4')
+      return Response.json([{ ref_id: url.searchParams.get('text') }]);
+    if (url.pathname === '/api/place/v4') return Response.json({ lat: 13, lng: 109 });
+    if (url.pathname === '/api/route/v4') return Response.json({ paths: [{ distance: 2250 }] });
+    return Response.json([]);
+  });
+  await call('PATCH', '/api/settings/vietmap', { ...admin, body: { key: 'test-sales' } });
+  await call('POST', '/api/fuel/prices', {
+    ...admin,
+    body: { effectiveDate: date, fuelType: 'Xăng E10', region: 'region1', price: 20000 },
+  });
+  const data = (await call('GET', path, staff)).data;
+  assert.deepEqual(data.members, [{ code, name: code }]);
+  assert.equal(data.from, date);
+  assert.equal(data.to, date);
+  assert.equal(data.ownCode, code);
+  assert.deepEqual(data.days[0].visits, visits);
+  for (const params of [
+    '?code=SALES2',
+    '/history?code=SALES2',
+    '/history?code=SALES2&date=' + date,
+  ])
+    assert.equal((await call('GET', path + params, staff)).status, 403);
+  const vehicle = 'motorcycle';
+  const estimate = (fromIndex, toIndex, from, to) =>
+    call('POST', path + '/distance', {
+      ...staff,
+      body: { date, vehicle, fromIndex, toIndex, from, to },
+    });
+  assert.equal((await estimate(0, 3, 'Tùy ý', visits[3].address)).status, 403);
+  const first = await estimate(0, 1, visits[0].address, 'Địa chỉ đúng');
+  const last = await estimate(1, 3, 'Địa chỉ đúng', visits[3].address);
+  assert.equal(first.data.km, 2.3);
+  const row = {
+    ...data.days[0],
+    ...data.profiles.motorcycle,
+    vehicle,
+    fuelPrice: 20000,
+    visits: [
+      visits[0],
+      { ...visits[1], address: 'Địa chỉ đúng' },
+      { ...visits[2], skipped: true },
+      visits[3],
+    ],
+    distances: [first.data.km, last.data.km],
+    proofs: [first.data.proof, last.data.proof],
+  };
+  const save = (changes, auth = staff) =>
+    call('POST', path, { ...auth, body: { rows: [{ ...row, ...changes }] } });
+  assert.equal((await save({ code: 'SALES2' })).status, 403);
+  assert.equal((await save({ distances: [9, 2.3] })).status, 400);
+  assert.equal((await save({ proofs: [] })).status, 400);
+  assert.equal((await save({ vehicle: 'truck', ...data.profiles.truck })).status, 400);
+  assert.equal(
+    (await save({ visits: [{ ...visits[0], address: 'Khác' }, ...row.visits.slice(1)] })).status,
+    403,
+  );
+  assert.equal(
+    (
+      await save({
+        visits: [{ ...visits[0], skipped: true }, ...row.visits.slice(1)],
+        distances: [2.3],
+      })
+    ).status,
+    403,
+  );
+  assert.equal((await save({})).data.saved, 1);
+  assert.equal((await save({ code: 'SALES2', name: 'SALES2' }, admin)).data.saved, 1);
+  assert.deepEqual((await call('GET', path, staff)).data.days[0].visits, visits);
+  const history = (await call('GET', path + '/history', staff)).data;
+  assert.equal(history.count, 1);
+  assert.equal(history.items[0].code, code);
+  assert.equal(history.items[0].distanceKm, 4.6);
+  assert.equal(history.items[0].proofs, undefined);
+  assert.deepEqual(history.members, []);
+  const month = await call('GET', path + '/history?month=2026-11', staff);
+  assert.deepEqual(
+    month.data.map((d) => d.code),
+    [code],
+  );
+  for (const method of ['PATCH', 'DELETE'])
+    assert.equal(
+      (
+        await call(method, path + '/' + history.items[0].id, {
+          ...staff,
+          body: method === 'PATCH' ? row : undefined,
+        })
+      ).status,
+      403,
+    );
+  const update = (body) => call('PATCH', '/api/users/' + user.data.id, { ...admin, body });
+  assert.equal((await update({ pages: [] })).data.crmCode, '');
+  assert.equal((await call('GET', path, staff)).status, 403);
+  assert.equal((await update({ pages: account.pages, crmCode: 'SALES2' })).data.crmCode, 'SALES2');
+  assert.equal((await call('GET', path, staff)).data.ownCode, 'SALES2');
+  const second = app.db
+    .prepare("SELECT employee_id AS id FROM employee_profiles WHERE crm_code='SALES2'")
+    .get();
+  await call('PATCH', '/api/employees/' + second.id, {
+    ...admin,
+    body: {
+      fullName: 'SALES2',
+      department: 'sales',
+      crmCode: 'SALES2',
+      isActive: false,
+    },
+  });
+  assert.equal((await call('GET', path, staff)).status, 403);
+  const archived = (await call('GET', path + '/history', admin)).data;
+  assert.ok(archived.items.some((item) => item.code === 'SALES2'));
+  assert.ok(!archived.members.some((item) => item.code === 'SALES2'));
+});
+
+test('hồ sơ kinh doanh dùng chung mã CRM với thẻ của tài khoản liên kết', async () => {
+  const admin = { token: adminToken };
+  const add = (body) => call('POST', '/api/employees', { ...admin, body });
+  const account = await call('POST', '/api/users', {
+    ...admin,
+    body: {
+      username: 'nvkinhdoanh',
+      fullName: 'Nhân viên KD',
+      password: 'MatKhau123',
+      pages: [],
+    },
+  });
+  const userId = account.data.id;
+  const updateUser = (body) => call('PATCH', '/api/users/' + userId, { ...admin, body });
+  const input = { fullName: 'Nhân viên KD', department: 'sales', userId };
+  await updateUser({ pages: ['entries', 'dashboard', 'fuel'] });
+  assert.equal((await add(input)).status, 400);
+  const created = await add({ ...input, crmCode: ' kd007 ' });
+  assert.equal(created.data.department, 'sales');
+  assert.equal(created.data.crmCode, 'KD007');
+  const employeeToken = await login('nvkinhdoanh', 'MatKhau123');
+  assert.deepEqual((await call('GET', '/api/me', { token: employeeToken })).data.pages, []);
+  assert.equal((await add({ ...input, userId: null, crmCode: 'kd007' })).status, 400);
+  const importCrm = await call('POST', '/api/crm/import', {
+    ...admin,
+    body: {
+      fileName: 'nhanvien.xlsx',
+      rows: ['KD007', 'KD008'].map((code) => ({
+        code,
+        name: code,
+        date: '2026-11-01',
+        time: '09:00:00',
+        address: 'Văn phòng',
+      })),
+    },
+  });
+  assert.equal(importCrm.status, 200);
+  const list = (await call('GET', '/api/employees?search=kd007', admin)).data;
+  assert.deepEqual(
+    list.items.map((item) => item.id),
+    [created.data.id],
+  );
+  assert.ok(list.crmMembers.some((m) => m.code === 'KD007'));
+  const user = (await call('GET', '/api/users', admin)).data.items.find((u) => u.id === userId);
+  assert.equal(user.profileCrmCode, 'KD007');
+  assert.deepEqual(user.pages, []);
+  assert.equal((await updateUser({ pages: ['sales_fuel'], crmCode: 'KD008' })).status, 400);
+  assert.equal((await updateUser({ pages: ['sales_fuel'] })).data.crmCode, 'KD007');
+  assert.deepEqual((await call('GET', '/api/me', { token: employeeToken })).data.pages, [
+    'sales_fuel',
+  ]);
+  const updateProfile = (changes) =>
+    call('PATCH', '/api/employees/' + created.data.id, {
+      ...admin,
+      body: { ...input, ...changes },
+    });
+  assert.equal((await updateProfile({ crmCode: 'KD008' })).status, 400);
+  assert.equal((await updateProfile({ address: 'Nhà mới' })).data.crmCode, 'KD007');
+  await updateUser({ pages: [] });
+  const changed = await updateProfile({ department: 'delivery' });
+  assert.equal(changed.data.department, 'delivery');
+  assert.equal(changed.data.crmCode, '');
 });
 
 describe('khôi phục quản trị viên', () => {

@@ -4,6 +4,7 @@ const { transaction } = require('../db.cjs');
 const { writeAudit } = require('../audit.cjs');
 const { badRequest, notFound } = require('../http.cjs');
 const { ownEmployee } = require('../permissions.cjs');
+const { deliveryEmployees } = require('./employees.cjs');
 const { dates } = require('../validation.cjs');
 const { requireVersion, nextVersion } = require('../record-version.cjs');
 const { calculateFuelTotal, toFuelPrice, fuelRecordInput } = require('./calculation.cjs');
@@ -35,17 +36,19 @@ function activeEmployee(db, user, isAdmin, requestedEmployeeId, currentEmployeeI
     return { id: currentEmployeeId };
   }
   const employee = isAdmin
-    ? db
-        .prepare('SELECT id FROM employees WHERE id = ? AND is_active = 1')
-        .get(Number(requestedEmployeeId))
-    : ownEmployee(db, user);
-  if (!employee) throw badRequest('Vui lòng chọn nhân viên đang hoạt động.');
+    ? db.prepare(`SELECT e.id ${deliveryEmployees} AND e.id=?`).get(Number(requestedEmployeeId))
+    : currentEmployee(db, user, false);
+  if (!employee) throw badRequest('Vui lòng chọn nhân viên giao hàng đang hoạt động.');
   return employee;
 }
 
 function currentEmployee(db, user, isAdmin) {
   if (isAdmin) return null;
-  return ownEmployee(db, user);
+  const employee = ownEmployee(db, user);
+  if (!employee) return null;
+  return (
+    db.prepare(`SELECT e.id, e.full_name ${deliveryEmployees} AND e.id=?`).get(employee.id) ?? null
+  );
 }
 
 function extraCosts(value) {
@@ -157,7 +160,7 @@ function fuelCatalog(db, user, isAdmin, fuelTypes) {
   const employees = isAdmin
     ? db
         .prepare(
-          'SELECT id, full_name FROM employees WHERE is_active = 1 ORDER BY full_name COLLATE NOCASE',
+          `SELECT e.id, e.full_name ${deliveryEmployees} ORDER BY e.full_name COLLATE NOCASE`,
         )
         .all()
     : employee
@@ -184,7 +187,7 @@ function fuelCatalog(db, user, isAdmin, fuelTypes) {
       .all(),
     ...db
       .prepare(
-        "SELECT id, full_name AS name, address, 'employee' AS type FROM employees WHERE is_active = 1 AND trim(full_name) <> ''",
+        `SELECT e.id, e.full_name AS name, e.address, 'employee' AS type ${deliveryEmployees} AND trim(e.full_name) <> ''`,
       )
       .all(),
   ].sort((left, right) => left.name.localeCompare(right.name, 'vi'));

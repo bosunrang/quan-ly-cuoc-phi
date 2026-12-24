@@ -26,7 +26,7 @@ export function FuelRecordItinerary({
 		<section className="fuel-record-itinerary">
 			<header>
 				<h4>
-					<Route size={17} /> Lộ trình{" "}
+					<Route /> Lộ trình{" "}
 					{legs.length > 0 && <span>· {legs.length} chặng</span>}
 				</h4>
 				<strong>{formatMoney(distanceKm)} km</strong>
@@ -50,7 +50,7 @@ export function FuelRecordItinerary({
 								{leg && nextLeg !== null && (
 									<div className="fuel-record-leg">
 										<div className="fuel-record-distance">
-											<ArrowDown size={14} /> {formatMoney(leg.km)} km
+											<ArrowDown data-icon="sm" /> {formatMoney(leg.km)} km
 										</div>
 										<dl>
 											<div>

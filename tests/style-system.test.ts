@@ -76,13 +76,29 @@ describe("hệ thống giao diện dùng chung", () => {
 		}
 	});
 
-	it("giữ bảng màu tiêu đề, focus và hover của Hợp đồng", () => {
+	it("giữ màu tiêu đề, focus, dòng đang trỏ và dòng đang chọn", () => {
 		expect(resolveToken("ink")).toBe("#14242e");
 		expect(resolveToken("muted")).toBe("#566a77");
 		expect(resolveToken("focus-color")).toBe("#0b747d");
 		expect(resolveToken("focus-border-soft")).toBe("#97c8c6");
 		expect(resolveToken("line-hover")).toBe("#68aeab");
-		expect(resolveToken("table-row-hover")).toBe("#fbfcfd");
+		expect(resolveToken("table-row-hover")).toBe("#f5f8fa");
+		expect(resolveToken("table-row-selected")).toBe("#e8f2f5");
+		expect(resolveToken("table-row-divider")).toBe("#dde4e8");
+	});
+
+	it("giữ màu ngữ nghĩa trên ô bảng và không làm mờ bản ghi đã hủy", () => {
+		expect(components).toMatch(
+			/\[data-tone\]\.tone-text[^{]*\{[^}]*color:\s*var\(--tone-text\)/,
+		);
+		const css = readFileSync(
+			resolve("src/features/fuel/fuel-history.css"),
+			"utf8",
+		);
+		expect(css).not.toMatch(/article\.is-voided\s*\{[^}]*opacity:/);
+		expect(css).toMatch(
+			/\.fuel-history-main \.fuel-history-status\s*\{[^}]*color:\s*var\(--status-danger-text\)/,
+		);
 	});
 
 	it("phân biệt tiêu đề biểu mẫu, dải tên bảng và hàng tên cột", () => {
@@ -105,6 +121,12 @@ describe("hệ thống giao diện dùng chung", () => {
 		);
 	});
 
+	it("giữ đầu hộp thoại xám nhạt, phần nội dung và chân trắng", () => {
+		expect(resolveToken("surface-subtle")).toBe("#f5f8fa");
+		expect(resolveToken("panel")).toBe("#fff");
+		expect(resolveToken("footer-bg")).toBe("#fff");
+	});
+
 	it("dùng chung nền trắng cho thanh lọc và khung tìm kiếm trên bảng", () => {
 		const filter = resolveToken("filter-bg");
 		expect(filter).toBe("#fff");
@@ -123,19 +145,66 @@ describe("hệ thống giao diện dùng chung", () => {
 	});
 
 	it.each([
-		["on-accent", "teal", 4.5],
+		...[
+			"teal",
+			"teal-dark",
+			"accent-pressed",
+			"danger-action",
+			"danger-action-hover",
+			"danger-action-pressed",
+		].map((bg) => ["on-accent", bg, 4.5] as const),
+		...[
+			"ink",
+			"text-body",
+			"muted",
+			"text-faint",
+			"text-accent",
+			"teal",
+			"status-danger-text",
+		].flatMap((fg) =>
+			["panel", "surface-subtle", "table-row-selected", "panel-head-bg"].map(
+				(bg) => [fg, bg, 4.5] as const,
+			),
+		),
+		...[
+			"sidebar-text",
+			"sidebar-text-muted",
+			"sidebar-section",
+			"sidebar-footer",
+			"sidebar-footer-strong",
+		].map((fg) => [fg, "sidebar", 4.5] as const),
+		["nav-active-icon", "nav-active-bg", 3],
+		["focus-color", "panel", 3],
+		["focus-color", "surface-subtle", 3],
+		["focus-color", "table-row-selected", 3],
+		["chart-fuel", "chart-fuel-stripe", 3],
 		["teal", "table-row-hover", 4.5],
+		["chart-gate", "panel", 3],
+		["chart-fuel", "panel", 3],
+		["chart-transport", "panel", 3],
+		["chart-other", "panel", 3],
+		["text-body", "surface-subtle", 4.5],
+
+		["status-success-text", "table-row-selected", 4.5],
+		...["success", "warning", "info", "neutral", "danger"].flatMap((tone) =>
+			["panel", "table-row-hover", `status-${tone}-bg`].map(
+				(bg) => [`status-${tone}-text`, bg, 4.5] as const,
+			),
+		),
 		["table-head-text", "table-head-bg", 4.5],
 		["text-faint", "table-row-bg", 4.5],
 		["scrollbar-thumb", "scrollbar-track", 3],
 		["sidebar-scroll", "sidebar", 3],
-	])("giữ độ tương phản của %s trên %s", (foreground, background, minimum) => {
-		const a = luminance(resolveToken(foreground));
-		const b = luminance(resolveToken(background));
-		expect(
-			(Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05),
-		).toBeGreaterThanOrEqual(minimum);
-	});
+	] as const)(
+		"giữ độ tương phản của %s trên %s",
+		(foreground, background, minimum) => {
+			const a = luminance(resolveToken(foreground));
+			const b = luminance(resolveToken(background));
+			expect(
+				(Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05),
+			).toBeGreaterThanOrEqual(minimum);
+		},
+	);
 
 	it.each(["success", "warning", "info", "neutral", "danger"])(
 		"có đủ nền, viền và chữ cho trạng thái %s",

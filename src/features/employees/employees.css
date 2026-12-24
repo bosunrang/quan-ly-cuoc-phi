@@ -13,9 +13,7 @@
     flex-grow: 1;
   }
 }
-.employee-toolbar {
-  row-gap: var(--space-label);
-}
+
 .employee-toolbar .catalog-field {
   width: min(var(--layout-filter-search), 100%);
 }
@@ -40,4 +38,11 @@
 }
 .employee-table .inline-actions {
   justify-content: center;
+}
+
+.employee-table :is(th, td):nth-child(2) {
+  min-width: var(--layout-filter-employee-compact);
+}
+.employee-table :is(th, td):nth-child(3) {
+  min-width: var(--layout-col-customer);
 }

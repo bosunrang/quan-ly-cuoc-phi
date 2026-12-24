@@ -1,4 +1,4 @@
-import type { FuelData } from "../../domain/fuel/fuel.repository";
+import type { FuelData, VehicleType } from "../../domain/fuel/fuel.repository";
 import { formatMoney } from "../../shared/lib/format";
 
 export function hasDistance(km: string | number | undefined) {
@@ -13,10 +13,7 @@ export function formatLegFee(km: string | number | undefined, fee?: number) {
 		: "—";
 }
 
-export type VehicleType = Exclude<
-	FuelData["records"][number]["vehicleType"],
-	""
->;
+export type { VehicleType } from "../../domain/fuel/fuel.repository";
 export const vehicleLabels: Record<VehicleType, string> = {
 	motorcycle: "Xe máy",
 	truck: "Ô tô",

@@ -30,8 +30,6 @@
   grid-template-columns: var(--entry-search-column) var(--layout-filter-date-range);
   justify-content: start;
   align-items: end;
-  gap: var(--space-3);
-  padding: var(--space-3);
   border-bottom: var(--border-width) solid var(--line);
 }
 .entry-toolbar:has(.entry-employee-field) {
@@ -126,7 +124,7 @@
   text-align: center;
 }
 .table-scroll .entry-list-table :is(.entry-col-fee, .entry-money) {
-  padding-inline: var(--space-2);
+  padding-inline: var(--table-cell-padding-x-money);
 }
 .entry-list-table .entry-row-actions {
   justify-content: center;
@@ -153,15 +151,9 @@
   text-decoration: underline;
   text-underline-offset: var(--space-half);
 }
-:is(.entry-rate-link, .entry-rate-summary).is-over-rate {
-  color: var(--status-danger-text);
-  --rate-surface: var(--status-danger-bg);
-  --rate-border: var(--status-danger-border);
-}
-:is(.entry-rate-link, .entry-rate-summary).is-under-rate {
-  color: var(--status-success-text);
-  --rate-surface: var(--status-success-bg);
-  --rate-border: var(--status-success-border);
+.entry-rate-link,
+.entry-rate-summary {
+  color: var(--tone-text);
 }
 .entry-rate-summary,
 .entry-rate-details > div {
@@ -173,9 +165,9 @@
 .entry-rate-summary {
   flex-wrap: wrap;
   padding: var(--space-4);
-  border: var(--border-width) solid var(--rate-border);
+  border: var(--border-width) solid var(--tone-border);
   border-radius: var(--radius-panel);
-  background: var(--rate-surface);
+  background: var(--tone-bg);
   font-weight: var(--weight-semibold);
 }
 .entry-rate-summary strong {
@@ -226,11 +218,6 @@
   display: flex;
   gap: var(--space-2);
 }
-.entry-mobile-results,
-.entry-mobile-table-toggle {
-  display: none;
-}
-
 @media (max-width: 640px) {
   .entry-intro {
     min-height: 0;
@@ -262,28 +249,6 @@
     height: var(--control-height-touch);
   }
 
-  .entry-mobile-table-toggle {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-3);
-    color: var(--muted);
-    font-size: var(--type-note);
-  }
-  .entry-mobile-table-toggle > button {
-    min-height: var(--control-height-touch);
-  }
-  .entry-mobile-table-toggle > button[aria-expanded="true"] {
-    background: var(--table-row-selected);
-    border-color: var(--teal);
-    color: var(--text-accent);
-  }
-  .entry-mobile-results:not([hidden]) {
-    display: grid;
-    gap: var(--space-2);
-    padding: 0 var(--space-3) var(--space-3);
-  }
   .entry-list-table-wrap:not(.is-mobile-visible) {
     display: none;
   }
@@ -294,61 +259,6 @@
   }
   .entry-list-table .entry-col-actions {
     width: calc(2 * var(--control-height-touch) + 2 * var(--space-2) + var(--border-width));
-  }
-  .entry-mobile-card {
-    min-width: 0;
-    border: var(--border-width) solid var(--line);
-    border-radius: var(--radius);
-    background: var(--table-row-bg);
-  }
-  .entry-mobile-card > summary {
-    min-height: var(--control-height-touch);
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    gap: var(--space-2);
-    align-items: center;
-    padding: var(--space-3);
-    border-radius: inherit;
-    cursor: pointer;
-  }
-  .entry-mobile-card > summary::-webkit-details-marker {
-    display: none;
-  }
-  .entry-mobile-summary-copy {
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-  .entry-mobile-summary-copy > span {
-    display: block;
-    margin-top: var(--space-1);
-    color: var(--text-faint);
-    font-size: var(--type-note);
-  }
-  .entry-mobile-card > summary > strong {
-    font-variant-numeric: tabular-nums;
-  }
-  .entry-mobile-card[open] > summary {
-    background: var(--table-row-selected);
-  }
-  .entry-mobile-card[open] > summary svg {
-    transform: rotate(180deg);
-  }
-  .entry-mobile-detail {
-    padding: var(--space-3);
-  }
-  .entry-mobile-detail dl {
-    display: grid;
-    grid-template-columns: minmax(var(--layout-entry-detail-label), 0.42fr) minmax(0, 1fr);
-    gap: var(--space-1) var(--space-3);
-    margin: 0 0 var(--space-2);
-    font-size: var(--type-table);
-  }
-  .entry-mobile-detail dt {
-    color: var(--table-head-text);
-  }
-  .entry-mobile-detail dd {
-    margin: 0;
-    overflow-wrap: anywhere;
   }
   .entry-row-actions .row-action {
     width: var(--control-height-touch);

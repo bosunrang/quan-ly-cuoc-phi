@@ -50,7 +50,7 @@ export function AssignedCustomersPanel({
 			</header>
 			<div className="carrier-toolbar">
 				<label data-focus-frame className="carrier-search">
-					<Search size={16} />
+					<Search />
 					<input
 						value={assignedQuery}
 						onChange={(event) => setAssignedQuery(event.target.value)}
@@ -65,13 +65,13 @@ export function AssignedCustomersPanel({
 				{visibleAssignedCustomers.map((customer) => (
 					<article key={customer.id}>
 						<span>
-							<Building2 size={16} />
+							<Building2 />
 						</span>
 						<div className="carrier-row-copy">
 							<strong>{customer.customerName}</strong>
 							<small className="carrier-location">
 								{customer.customerCode && <span>{customer.customerCode}</span>}
-								<MapPin size={15} />
+								<MapPin />
 								<span title={customer.address}>
 									{customer.address || "Chưa có địa chỉ"}
 								</span>
@@ -85,7 +85,7 @@ export function AssignedCustomersPanel({
 								aria-label={`Thiết lập bảng cước cho ${customer.customerName}`}
 								onClick={() => onRates(customer)}
 							>
-								<SlidersHorizontal size={16} />
+								<SlidersHorizontal />
 							</button>
 							<button
 								type="button"
@@ -94,7 +94,7 @@ export function AssignedCustomersPanel({
 								aria-label={`Bỏ gán ${customer.customerName}`}
 								onClick={() => onRemove(customer)}
 							>
-								<UserMinus size={16} />
+								<UserMinus />
 							</button>
 						</div>
 					</article>

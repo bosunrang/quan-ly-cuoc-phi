@@ -42,7 +42,7 @@ export function CarrierListPanel({
 		currentCarrierPage * CARRIERS_PER_PAGE,
 	);
 	return (
-		<aside className="panel carrier-list-panel">
+		<aside className="panel">
 			<header className="carrier-panel-head">
 				<div>
 					<span>BƯỚC 1</span>
@@ -54,13 +54,13 @@ export function CarrierListPanel({
 					type="button"
 					onClick={onCreate}
 				>
-					<Plus size={16} /> <span>Thêm nhà xe</span>
+					<Plus /> <span>Thêm nhà xe</span>
 					<span className="carrier-add-short">Thêm</span>
 				</button>
 			</header>
 			<div className="carrier-toolbar">
 				<label data-focus-frame className="carrier-search">
-					<Search size={16} />
+					<Search />
 					<input
 						value={carrierQuery}
 						onChange={(event) => {
@@ -105,7 +105,7 @@ export function CarrierListPanel({
 							aria-label={`Xem chi tiết ${carrier.name}`}
 							onClick={() => onDetail(carrier)}
 						>
-							<SlidersHorizontal size={16} />
+							<SlidersHorizontal />
 						</button>
 					</article>
 				))}

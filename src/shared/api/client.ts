@@ -1,3 +1,5 @@
+import { resetPageCache } from "../lib/pageCache";
+
 /**
  * Lớp gọi máy chủ duy nhất.
  *
@@ -59,6 +61,7 @@ export class ApiError extends Error {
 }
 
 export function setToken(value: string | null): void {
+	resetPageCache();
 	token = value;
 	if (value) sessionStorage.setItem(TOKEN_KEY, value);
 	else sessionStorage.removeItem(TOKEN_KEY);
@@ -80,7 +83,7 @@ export async function api<T>(
 	options: ApiRequestOptions = {},
 ): Promise<T> {
 	let response: Response;
-	const sentToken = Boolean(token);
+	const sentToken = token;
 	const controller = new AbortController();
 	const timeout = window.setTimeout(
 		() => controller.abort(),
@@ -129,16 +132,28 @@ export async function api<T>(
 	if (!response.ok) {
 		// Chỉ coi là "hết phiên" khi yêu cầu có gửi token. Sai mã khôi phục hay
 		// sai mật khẩu ở màn đăng nhập không được làm hiện thông báo hết phiên.
-		if (response.status === 401 && sentToken && path !== "/api/login") {
+		if (
+			response.status === 401 &&
+			sentToken &&
+			sentToken === token &&
+			path !== "/api/login"
+		) {
 			setToken(null);
 			onUnauthorized();
 		}
+		if (response.status === 403) resetPageCache();
 		throw new ApiError(
 			data?.error ?? "Máy chủ không xử lý được yêu cầu.",
 			response.status,
 			data?.code,
 		);
 	}
+	if (
+		method !== "GET" &&
+		sentToken === token &&
+		!/\/(preview|suggestions|distance|route-estimate|check)$/.test(path)
+	)
+		resetPageCache();
 	return data as T;
 }
 

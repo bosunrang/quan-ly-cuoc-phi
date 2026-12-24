@@ -7,25 +7,25 @@ import {
 	useState,
 } from "react";
 import { readSheet } from "read-excel-file/browser";
+import {
+	type CrmFilters,
+	type CrmPreview,
+	crmRepository,
+} from "../../domain/crm/repository";
+import { parseCrmRows } from "../../domain/crm/workbook";
 import { formatDate, formatDateTime } from "../../shared/lib/format";
+import { useQuery } from "../../shared/lib/useQuery";
 import { Alert } from "../../shared/ui/Alert";
 import { DateInput } from "../../shared/ui/DateInput/DateInput";
 import { Pagination } from "../../shared/ui/Pagination";
 import { EmptyState, LoadingState } from "../../shared/ui/Panel";
+import { QueryStatus } from "../../shared/ui/QueryStatus";
+import { ResponsiveTable } from "../../shared/ui/ResponsiveTable";
 import { CrmPreviewDialog } from "./CrmPreviewDialog";
-import {
-	type CrmFilters,
-	type CrmList,
-	type CrmPreview,
-	crmRepository,
-} from "./repository";
-import { parseCrmRows } from "./workbook";
 
 const initial: CrmFilters = { search: "", code: "", from: "", to: "", page: 1 };
 export default function CrmPage() {
 	const inputRef = useRef<HTMLInputElement>(null);
-	const requestIdRef = useRef(0);
-	const [data, setData] = useState<CrmList | null>(null);
 	const [searchInput, setSearchInput] = useState("");
 	const [filters, setFilters] = useState<CrmFilters>(initial);
 	const [preview, setPreview] = useState<CrmPreview | null>(null);
@@ -33,27 +33,24 @@ export default function CrmPage() {
 	const [error, setError] = useState<string | null>(null);
 	const [importNotice, setImportNotice] = useState<string | null>(null);
 
-	const load = useCallback(async () => {
-		const requestId = ++requestIdRef.current;
-		try {
-			setError(null);
-			const result = await crmRepository.list(filters);
-			if (requestId === requestIdRef.current) setData(result);
-		} catch (cause) {
-			if (requestId === requestIdRef.current) {
-				setError(
-					cause instanceof Error
-						? cause.message
-						: "Không tải được dữ liệu CRM.",
-				);
-			}
-		}
-	}, [filters]);
-
-	useEffect(() => {
-		void load();
-	}, [load]);
-
+	const query = useCallback(() => crmRepository.list(filters), [filters]);
+	const {
+		data,
+		current,
+		error: loadError,
+		refreshing,
+		reload: load,
+	} = useQuery(
+		query,
+		"Không tải được dữ liệu CRM.",
+		filters.page === 1 &&
+			!filters.search &&
+			!filters.code &&
+			!filters.from &&
+			!filters.to
+			? "crm"
+			: undefined,
+	);
 	useEffect(() => {
 		const timer = window.setTimeout(() => {
 			setFilters((current) => {
@@ -104,7 +101,7 @@ export default function CrmPage() {
 		<>
 			<section className="panel misa-import-card">
 				<div className="misa-import-icon">
-					<Database size={22} />
+					<Database data-icon="xl" />
 				</div>
 				<div className="misa-import-copy">
 					<h2>Dữ liệu check-in CRM</h2>
@@ -132,23 +129,26 @@ export default function CrmPage() {
 					disabled={isReading}
 					onClick={() => inputRef.current?.click()}
 				>
-					<Upload size={16} />
+					<Upload />
 					{isReading ? "Đang kiểm tra file..." : "Chọn file CRM"}
 				</button>
 			</section>
 
+			<QueryStatus error={loadError} reload={load} refreshing={refreshing} />
 			{error && <Alert tone="error">{error}</Alert>}
 			{importNotice && <Alert tone="success">{importNotice}</Alert>}
 
 			{!data ? (
-				<LoadingState />
+				loadError ? null : (
+					<LoadingState />
+				)
 			) : (
 				<section className="panel catalog-panel">
 					<div className="catalog-toolbar crm-toolbar">
 						<label className="catalog-field">
 							<span>Tìm kiếm</span>
 							<div data-focus-frame className="catalog-search">
-								<Search size={16} />
+								<Search />
 								<input
 									value={searchInput}
 									placeholder="Tên, mã CRM hoặc địa chỉ..."
@@ -190,75 +190,97 @@ export default function CrmPage() {
 						</div>
 					</div>
 
-					{data.items.length === 0 ? (
+					{!current ? (
+						loadError ? null : (
+							<LoadingState />
+						)
+					) : data.items.length === 0 ? (
 						<EmptyState>
 							Chưa có dữ liệu phù hợp. Bấm “Chọn file CRM” để nhập dữ liệu.
 						</EmptyState>
 					) : (
-						<section
-							aria-label="Bảng dữ liệu CRM"
-							// biome-ignore lint/a11y/noNoninteractiveTabindex: đặt focus để cuộn bảng bằng phím mũi tên.
-							tabIndex={0}
-							className="table-scroll"
+						<ResponsiveTable
+							label="Bảng dữ liệu CRM"
+							rows={data.items}
+							describe={(row) => ({
+								title: row.name,
+								subtitle: formatDate(row.date) + " · " + row.code,
+								value: row.time,
+								fields: {
+									"Địa chỉ check-in": row.address,
+									"Check-out": row.checkoutAt || "—",
+									"Địa chỉ check-out": row.checkoutAddress || "—",
+								},
+							})}
 						>
-							<table className="data-table crm-table">
-								<thead>
-									<tr>
-										<th scope="col" className="crm-date">
-											Ngày
-										</th>
-										<th scope="col" className="crm-code">
-											Mã CRM
-										</th>
-										<th scope="col" className="crm-name">
-											Nhân viên
-										</th>
-										<th scope="col" className="crm-time">
-											Check-in
-										</th>
-										<th scope="col">Địa chỉ check-in</th>
-										<th scope="col" className="crm-date">
-											Check-out
-										</th>
-										<th scope="col">Địa chỉ check-out</th>
-									</tr>
-								</thead>
-								<tbody>
-									{data.items.map((row) => (
-										<tr key={row.id}>
-											<td>{formatDate(row.date)}</td>
-											<td>{row.code}</td>
-											<td>
-												<strong>{row.name}</strong>
-											</td>
-											<td className="crm-time">{row.time}</td>
-											<td className="misa-address-cell">{row.address}</td>
-											<td title={row.checkoutAt}>
-												{row.checkoutAt.slice(11) || "—"}
-											</td>
-											<td className="misa-address-cell">
-												{row.checkoutAddress || "—"}
-											</td>
+							<section
+								aria-label="Bảng dữ liệu CRM"
+								// biome-ignore lint/a11y/noNoninteractiveTabindex: đặt focus để cuộn bảng bằng phím mũi tên.
+								tabIndex={0}
+								inert={refreshing}
+								className="table-scroll"
+							>
+								<table className="data-table crm-table">
+									<thead>
+										<tr>
+											<th scope="col" className="crm-date">
+												Ngày
+											</th>
+											<th scope="col" className="crm-code">
+												Mã CRM
+											</th>
+											<th scope="col" className="crm-name">
+												Nhân viên
+											</th>
+											<th scope="col" className="crm-time">
+												Check-in
+											</th>
+											<th scope="col">Địa chỉ check-in</th>
+											<th scope="col" className="crm-date">
+												Check-out
+											</th>
+											<th scope="col">Địa chỉ check-out</th>
 										</tr>
-									))}
-								</tbody>
-							</table>
-						</section>
+									</thead>
+									<tbody>
+										{data.items.map((row) => (
+											<tr key={row.id}>
+												<td>{formatDate(row.date)}</td>
+												<td>{row.code}</td>
+												<td>
+													<strong>{row.name}</strong>
+												</td>
+												<td className="crm-time">{row.time}</td>
+												<td className="misa-address-cell">{row.address}</td>
+												<td title={row.checkoutAt}>
+													{row.checkoutAt.slice(11) || "—"}
+												</td>
+												<td className="misa-address-cell">
+													{row.checkoutAddress || "—"}
+												</td>
+											</tr>
+										))}
+									</tbody>
+								</table>
+							</section>
+						</ResponsiveTable>
 					)}
 
-					<Pagination
-						label="Phân trang dữ liệu CRM"
-						page={data.page}
-						pageCount={Math.max(1, Math.ceil(data.count / data.pageSize))}
-						range={{
-							total: data.count,
-							size: data.pageSize,
-							itemLabel: "dòng",
-						}}
-						onPageChange={(page) =>
-							setFilters((current) => ({ ...current, page }))
-						}
-					/>
+					{current && (
+						<Pagination
+							label="Phân trang dữ liệu CRM"
+							page={data.page}
+							pageCount={Math.max(1, Math.ceil(data.count / data.pageSize))}
+							range={{
+								total: data.count,
+								size: data.pageSize,
+								itemLabel: "dòng",
+							}}
+							onPageChange={(page) =>
+								setFilters((current) => ({ ...current, page }))
+							}
+						/>
+					)}
 				</section>
 			)}
 

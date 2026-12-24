@@ -6,8 +6,6 @@
 .fuel-history-filter {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-control);
-  padding: var(--space-4) var(--space-3);
   border-bottom: var(--border-width) solid var(--line-soft);
 }
 .fuel-history-filter > .field {
@@ -36,17 +34,19 @@
   gap: var(--space-3);
   align-items: center;
   padding: var(--space-3);
-  border: var(--border-width) solid var(--line-soft);
+  border: var(--border-width) solid var(--table-row-divider);
   border-radius: var(--radius);
   background: var(--table-row-bg);
 }
-.fuel-history-list article:hover {
+.fuel-history-list article:is(:hover, :focus-within) {
   border-color: var(--teal-border);
   background: var(--table-row-hover);
 }
+.fuel-history-list article:has(:focus-visible) {
+  box-shadow: var(--table-row-indicator);
+}
 .fuel-history-list article.is-voided {
   background: var(--surface-subtle);
-  opacity: var(--opacity-subdued);
 }
 .fuel-history-main,
 .fuel-history-metric {
@@ -66,7 +66,7 @@
   color: var(--muted);
   font-size: var(--type-caption);
 }
-.fuel-history-status {
+.fuel-history-main .fuel-history-status {
   color: var(--status-danger-text);
   font-size: var(--type-caption);
 }

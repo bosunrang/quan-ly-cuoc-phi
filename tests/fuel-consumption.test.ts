@@ -1,4 +1,4 @@
-import { act, createElement } from "react";
+import { act, createElement, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -475,6 +475,94 @@ const historyData: FuelData = {
 		},
 	],
 };
+
+function fuelUser() {
+	return {
+		id: 1,
+		username: "admin",
+		fullName: "Admin",
+		isAdmin: true,
+		mustChangePassword: false,
+	};
+}
+
+it("quay lại hiện ngay trang đầu, làm mới giá ngầm và giữ lộ trình đang nhập", async () => {
+	const user = fuelUser();
+	const open = () =>
+		act(async () =>
+			root.render(
+				createElement(StrictMode, null, createElement(FuelPage, { user })),
+			),
+		);
+	vi.mocked(fuelRepository.list).mockResolvedValue(historyData);
+	await open();
+	expect(fuelRepository.list).toHaveBeenCalledTimes(1);
+	expect(fuelRepository.history).not.toHaveBeenCalled();
+	await selectValue(".fuel-history-filter select", "2");
+	expect(container.querySelector(".fuel-history-main")).toBeNull();
+	await act(async () => root.render(null));
+
+	let finish!: (value: FuelData) => void;
+	vi.mocked(fuelRepository.list).mockReturnValueOnce(
+		new Promise((resolve) => {
+			finish = resolve;
+		}),
+	);
+	await open();
+	expect(fuelRepository.list).toHaveBeenCalledTimes(2);
+	expect(container.textContent).not.toContain("Đang tải");
+	expect(container.querySelector(".fuel-history-main")?.textContent).toContain(
+		"Nhân viên A",
+	);
+	expect(priceSelect().textContent).toContain("20.000");
+	await selectEmployee("1");
+	await fill('input[aria-label="Điểm B"]', "Kho mới");
+	await fill('.fuel-leg input[inputmode="decimal"]', "22");
+	const save = () =>
+		container.querySelector<HTMLButtonElement>(
+			".fuel-calculator-footer .primary",
+		);
+	expect(save()?.disabled).toBe(true);
+	await act(async () =>
+		finish({ ...adminData, prices: [{ ...data.prices[0], price: 23000 }] }),
+	);
+	expect(priceSelect().textContent).toContain("23.000");
+	expect(container.querySelector(".fuel-history-main")).toBeNull();
+	expect(firstKm()).toBe("22");
+	expect(save()?.disabled).toBe(false);
+});
+
+it("không dùng lại dữ liệu khi đăng nhập lại hoặc bị thu hồi quyền", async () => {
+	const user = fuelUser();
+	vi.mocked(fuelRepository.list).mockResolvedValue(historyData);
+	await act(async () => root.render(createElement(FuelPage, { user })));
+	await act(async () => root.render(null));
+	vi.mocked(fuelRepository.list).mockReturnValueOnce(new Promise(() => {}));
+	await act(async () =>
+		root.render(createElement(FuelPage, { user: fuelUser() })),
+	);
+	expect(container.textContent).toContain("Đang tải");
+	await act(async () => root.render(null));
+	vi.mocked(fuelRepository.list).mockRejectedValueOnce(
+		new ApiError("Không có quyền", 403),
+	);
+	await act(async () => root.render(createElement(FuelPage, { user })));
+	expect(container.textContent).toContain("Không có quyền");
+	expect(container.querySelector(".fuel-layout")).toBeNull();
+	await act(async () => root.render(null));
+	vi.mocked(fuelRepository.list).mockReturnValueOnce(new Promise(() => {}));
+	await act(async () => root.render(createElement(FuelPage, { user })));
+	expect(container.textContent).toContain("Đang tải");
+});
+
+it("nhân viên mở trang chỉ tải một lần, lịch sử đã được máy chủ lọc", async () => {
+	await act(async () =>
+		root.render(createElement(StrictMode, null, createElement(FuelPage))),
+	);
+	expect(fuelRepository.list).toHaveBeenCalledTimes(1);
+	expect(fuelRepository.history).not.toHaveBeenCalled();
+	expect(getSelect(".fuel-history-filter select").value).toBe("1");
+});
 
 it.each([0, 24910])(
 	"sửa lịch sử giữ giá đã lưu %i, hủy sửa trở về tự động",

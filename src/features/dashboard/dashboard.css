@@ -54,17 +54,17 @@
 .dash-bar i {
   min-width: var(--layout-chart-segment-min);
 }
-.transport {
+:is(.dash-bar, .dash-costs) .transport {
   background: var(--chart-transport);
 }
-.gate {
+:is(.dash-bar, .dash-costs) .gate {
   background: var(--chart-gate);
 }
-.other {
+:is(.dash-bar, .dash-costs) .other {
   background: var(--chart-other);
 }
-.fuel {
-  background: var(--chart-fuel);
+:is(.dash-bar, .dash-costs) .fuel {
+  background: var(--chart-fuel-pattern);
 }
 .dash-daily {
   height: var(--layout-chart-day-height);
@@ -254,12 +254,6 @@
   font-size: var(--type-caption);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-.dash-monthly-variance strong.is-over {
-  color: var(--status-danger-text);
-}
-.dash-monthly-variance strong.is-under {
-  color: var(--teal);
 }
 .dash-monthly-variance small {
   color: var(--muted);

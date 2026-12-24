@@ -1,27 +1,7 @@
 import { ArrowLeft, Search, X } from "lucide-react";
-import {
-	useId,
-	useLayoutEffect,
-	useRef,
-	useState,
-	useSyncExternalStore,
-} from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 
-const mobileScreen =
-	typeof window === "undefined"
-		? undefined
-		: window.matchMedia?.("(max-width: 640px)");
-function subscribe(notify: () => void) {
-	mobileScreen?.addEventListener("change", notify);
-	return () => mobileScreen?.removeEventListener("change", notify);
-}
-export function useMobileSearch() {
-	return useSyncExternalStore(
-		subscribe,
-		() => Boolean(mobileScreen?.matches),
-		() => false,
-	);
-}
+export { useMobileLayout as useMobileSearch } from "../lib/useMobileLayout";
 
 interface SearchOption {
 	key: string | number;
@@ -56,7 +36,7 @@ export function MobileSearchField(props: Props) {
 				onClick={() => setOpen(true)}
 			>
 				<span>{props.value || props.placeholder}</span>
-				<Search size={17} aria-hidden="true" />
+				<Search aria-hidden="true" />
 			</button>
 			{open && <SearchDialog {...props} close={() => setOpen(false)} />}
 		</>
@@ -129,12 +109,12 @@ function SearchDialog({
 		>
 			<div className="mobile-search-head">
 				<button type="button" aria-label="Hủy tìm kiếm" onClick={close}>
-					<ArrowLeft size={20} />
+					<ArrowLeft data-icon="lg" />
 				</button>
 				<strong id={titleId}>{label}</strong>
 			</div>
 			<div className="mobile-search-box" data-focus-frame>
-				<Search size={18} aria-hidden="true" />
+				<Search data-icon="lg" aria-hidden="true" />
 				<input
 					ref={inputRef}
 					type="search"
@@ -161,7 +141,7 @@ function SearchDialog({
 							inputRef.current?.focus();
 						}}
 					>
-						<X size={18} />
+						<X data-icon="lg" />
 					</button>
 				)}
 			</div>

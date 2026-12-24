@@ -52,12 +52,12 @@ export function FuelRecordDetailDialog({
 							type="button"
 							onClick={remove}
 						>
-							<Trash2 size={16} /> Xóa lần tính
+							<Trash2 /> Xóa lần tính
 						</button>
 					)}
 					{record.canEdit ? (
 						<button className="button primary" type="button" onClick={edit}>
-							<Pencil size={16} /> Sửa lần tính
+							<Pencil /> Sửa lần tính
 						</button>
 					) : (
 						<button className="button secondary" type="button" onClick={close}>
@@ -92,19 +92,19 @@ export function FuelRecordDetailDialog({
 				<div className="fuel-record-specs">
 					<span>
 						{record.vehicleType === "truck" ? (
-							<CarFront size={16} />
+							<CarFront />
 						) : (
-							record.vehicleType === "motorcycle" && <Bike size={16} />
+							record.vehicleType === "motorcycle" && <Bike />
 						)}
 						{savedVehicleLabel(record.vehicleType)}
 					</span>
 					<span>
-						<Fuel size={16} />
+						<Fuel />
 						Giá xăng (đ/lít) {formatMoney(record.fuelPrice)}
 					</span>
 					{record.consumptionBaseKm > 0 && (
 						<span>
-							<Gauge size={16} />
+							<Gauge />
 							{formatMoney(record.consumptionLiters)} lít /{" "}
 							{formatMoney(record.consumptionBaseKm)} km
 						</span>

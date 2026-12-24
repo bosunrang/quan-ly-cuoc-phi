@@ -5,18 +5,34 @@ const { text } = require('../validation.cjs');
 const { normalizeSearchText, transaction } = require('../db.cjs');
 const { writeAudit } = require('../audit.cjs');
 const { badRequest, notFound } = require('../http.cjs');
+const { members } = require('./crm.cjs');
 
 const PAGE = 'employees';
 const employeeColumns = `employees.*, p.crm_code, p.department, p.vehicle`;
 const profileJoin = 'LEFT JOIN employee_profiles p ON p.employee_id = employees.id';
 
 function saveProfile(db, id, body, previous) {
-  const code =
-    text(body.crmCode ?? previous?.crm_code, 'mã CRM', { max: 100 }).toUpperCase() || null;
   const department = body.department ?? previous?.department ?? 'delivery';
+  const code =
+    department === 'sales'
+      ? text(body.crmCode ?? previous?.crm_code, 'mã CRM của nhân viên kinh doanh', {
+          required: true,
+          max: 100,
+        }).toUpperCase()
+      : null;
   const vehicle = body.vehicle ?? previous?.vehicle ?? 'motorcycle';
   if (!['delivery', 'sales'].includes(department) || !['motorcycle', 'truck'].includes(vehicle))
     throw badRequest('Bộ phận hoặc phương tiện không hợp lệ.');
+  const accountId = userId(body.userId);
+  if (code && accountId) {
+    if (
+      db
+        .prepare(`SELECT 1 FROM sales_fuel_access
+      WHERE (user_id=? AND crm_code<>?) OR (crm_code=? AND user_id<>?)`)
+        .get(accountId, code, code, accountId)
+    )
+      throw badRequest('Mã CRM không khớp với tài khoản đã cấp thẻ Tính xăng kinh doanh.');
+  }
   if (
     code &&
     db.prepare('SELECT 1 FROM employee_profiles WHERE crm_code=? AND employee_id<>?').get(code, id)
@@ -109,6 +125,7 @@ function register(router) {
       .get();
     return {
       items: rows.map(toApi),
+      crmMembers: members(c.db),
       count: Number(summary.count),
       activeCount: Number(summary.active_count ?? 0),
       linkedUserCount: Number(summary.linked_user_count ?? 0),

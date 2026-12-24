@@ -119,3 +119,61 @@
     cursor: pointer;
   }
 }
+
+@media (max-width: 640px) {
+  .employee-intro,
+  .reports-intro:has(.reports-intro-action) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .employee-intro > .button,
+  .reports-intro-action {
+    width: 100%;
+    grid-column: 1 / -1;
+  }
+  .button,
+  .entry-rate-link,
+  .settings-data-card .button,
+  .dialog .field > input:not([type="checkbox"], [type="file"], [type="radio"]),
+  .carrier-rate-inputs input,
+  .catalog-search,
+  .carrier-search,
+  .manage-date,
+  .page-content select,
+  .dialog select,
+  .settings-form-card input:not([type="checkbox"], [type="file"]) {
+    min-height: var(--control-height-touch);
+  }
+  .entry-search-field input,
+  .carrier-search input {
+    height: 100%;
+  }
+  .datebox .datepick {
+    min-width: var(--control-height-touch);
+  }
+  .dialog-header .dialog-close,
+  .row-action,
+  .fuel-consumption-edit {
+    min-width: var(--control-height-touch);
+    min-height: var(--control-height-touch);
+  }
+  .user-actions-column {
+    width: calc(
+      4 *
+      var(--control-height-touch) +
+      3 *
+      var(--space-1) +
+      2 *
+      var(--table-cell-padding-x)
+    );
+  }
+  .customer-table th.customer-actions {
+    width: calc(var(--control-height-touch) + 2 * var(--table-cell-padding-x));
+  }
+  .crm-toolbar > label {
+    grid-column: 1 / -1;
+  }
+  .crm-toolbar .manage-date input.date-text {
+    padding-inline: var(--space-half);
+  }
+}

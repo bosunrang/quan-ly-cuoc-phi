@@ -1249,3 +1249,32 @@ test('Excel chỉ có lộ trình xăng vẫn xuất STT và ngày', async () =>
     );
   }
 });
+
+test('lỗi ghi nhật ký phải hoàn tác xóa mốc giá xăng', async () => {
+  const price = await call('POST', '/api/fuel/prices', {
+    effectiveDate: '2026-12-17',
+    fuelType: 'Xăng E10',
+    region: 'region1',
+    price: 20000,
+  });
+  assert.equal(price.status, 200);
+  const id = price.data.id;
+  const priceAt = app.db.prepare('SELECT id FROM fuel_prices WHERE id = ?');
+  const audit = app.db.prepare(
+    "SELECT COUNT(*) AS n FROM audit_log WHERE action = 'fuel.price.delete' AND entity_id = ?",
+  );
+  const remove = () => call('DELETE', '/api/fuel/prices/' + id);
+  app.db.exec(`CREATE TEMP TRIGGER fail_price_delete_audit BEFORE INSERT ON audit_log
+    WHEN NEW.action = 'fuel.price.delete'
+    BEGIN SELECT RAISE(ABORT, 'test audit failure'); END`);
+  try {
+    assert.equal((await remove()).status, 500);
+    assert.equal(priceAt.get(id).id, id);
+    assert.equal(audit.get(String(id)).n, 0);
+  } finally {
+    app.db.exec('DROP TRIGGER fail_price_delete_audit');
+  }
+  assert.equal((await remove()).status, 200);
+  assert.equal(priceAt.get(id), undefined);
+  assert.equal(audit.get(String(id)).n, 1);
+});

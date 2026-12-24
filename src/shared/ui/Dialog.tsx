@@ -249,7 +249,7 @@ export function Dialog({
 								onClick={requestClose}
 								aria-label="Đóng"
 							>
-								<X size={16} />
+								<X />
 							</button>
 						</div>
 						<div className="dialog-body">
@@ -329,7 +329,7 @@ function DiscardDialog({
 		>
 			<div className="discard-message">
 				<span aria-hidden="true">
-					<TriangleAlert size={20} />
+					<TriangleAlert data-icon="lg" />
 				</span>
 				<div>
 					<p className="confirm-message">

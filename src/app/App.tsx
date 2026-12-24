@@ -157,9 +157,9 @@ export function App() {
 			case "carriers":
 				return <CarriersPage />;
 			case "fuel":
-				return <FuelPage />;
+				return <FuelPage user={profile.user} />;
 			case "sales_fuel":
-				return <SalesFuelPage />;
+				return <SalesFuelPage user={profile.user} />;
 			case "reports_employee":
 				return <ReportsPage section="employee" />;
 			case "reports_carrier":

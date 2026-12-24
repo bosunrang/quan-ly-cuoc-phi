@@ -119,7 +119,7 @@ export function FuelRouteEditor({ route, locations, fees }: Props) {
 								aria-label="Xóa chặng"
 								onClick={() => removeLeg(index)}
 							>
-								<Trash2 size={16} />
+								<Trash2 />
 							</button>
 						)}
 						{leg.extraCosts.length > 0 && (
@@ -173,7 +173,7 @@ export function FuelRouteEditor({ route, locations, fees }: Props) {
 												})
 											}
 										>
-											<Trash2 size={16} />
+											<Trash2 />
 										</button>
 									</div>
 								))}
@@ -197,7 +197,7 @@ export function FuelRouteEditor({ route, locations, fees }: Props) {
 						revealNewRow();
 					}}
 				>
-					<Plus size={15} />
+					<Plus />
 					Thêm điểm giao
 				</button>
 				<button
@@ -217,7 +217,7 @@ export function FuelRouteEditor({ route, locations, fees }: Props) {
 						revealNewRow();
 					}}
 				>
-					<Plus size={15} />
+					<Plus />
 					Thêm chi phí khác
 				</button>
 				<button
@@ -226,7 +226,7 @@ export function FuelRouteEditor({ route, locations, fees }: Props) {
 					disabled={!origin.trim() || estimatingLegId !== null}
 					onClick={() => void estimateAllLegs()}
 				>
-					<RefreshCw size={15} />
+					<RefreshCw />
 					Cập nhật km còn thiếu (VietMap)
 				</button>
 			</div>

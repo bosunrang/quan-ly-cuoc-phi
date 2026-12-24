@@ -51,7 +51,7 @@ export function Sidebar({
 						collapsed ? "Mở thanh điều hướng" : "Thu gọn thanh điều hướng"
 					}
 				>
-					<ChevronLeft size={17} />
+					<ChevronLeft />
 				</button>
 			</div>
 			<nav className="nav-groups" aria-label="Điều hướng chính">
@@ -74,7 +74,7 @@ export function Sidebar({
 										aria-label={item.label}
 										aria-current={active ? "page" : undefined}
 									>
-										<Icon size={18} strokeWidth={1.9} />
+										<Icon data-icon="lg" strokeWidth={1.9} />
 										{!collapsed && <span>{item.label}</span>}
 									</button>
 								);
@@ -86,7 +86,7 @@ export function Sidebar({
 
 			<div className="sidebar-footer">
 				<div className="security-mark">
-					<ShieldCheck size={18} />
+					<ShieldCheck data-icon="lg" />
 				</div>
 				{!collapsed && (
 					<div>

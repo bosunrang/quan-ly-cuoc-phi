@@ -1,10 +1,10 @@
 import { useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { isMissingLocation } from "../../../shared/sales-address.mjs";
+import { salesRepository } from "../../domain/sales-fuel/repository";
+import type { AddressSuggestion } from "../../domain/sales-fuel/sales";
 import { ApiError } from "../../shared/api/client";
 import { useInputMenuPosition } from "../../shared/ui/useInputMenuPosition";
-import { salesRepository } from "./repository";
-import type { AddressSuggestion } from "./sales";
 
 interface Props {
 	label: string;
@@ -94,6 +94,9 @@ export function VietMapAddress({
 				maxLength={500}
 				disabled={disabled}
 				value={value}
+				onFocus={(event) => {
+					if (isMissingLocation(value)) event.currentTarget.select();
+				}}
 				onCompositionStart={() => {
 					setComposing(true);
 					reset();

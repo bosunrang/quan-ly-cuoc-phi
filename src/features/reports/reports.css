@@ -93,8 +93,6 @@
   display: grid;
   grid-template-columns: var(--layout-filter-employee) repeat(2, var(--layout-filter-date));
   justify-content: start;
-  gap: var(--space-3);
-  padding: var(--space-control) var(--space-3) var(--space-3);
   border-bottom: var(--border-width) solid var(--line);
 }
 .report-variance-filters .field > select {
@@ -131,8 +129,7 @@
   text-overflow: ellipsis;
 }
 .report-variance-table :is(th, td):nth-child(-n + 3),
-.report-variance-table :is(th, td):nth-child(5),
-.report-variance-table .data-table .table-number {
+.report-variance-table :is(th, td):nth-child(5) {
   text-align: center;
 }
 .report-variance-table td:nth-child(4) {
@@ -140,12 +137,7 @@
   text-overflow: clip;
   white-space: normal;
 }
-.report-variance-table .is-over {
-  color: var(--status-danger-text);
-  font-weight: var(--weight-bold);
-}
-.report-variance-table .is-under {
-  color: var(--teal);
+.report-variance-table .tone-text {
   font-weight: var(--weight-bold);
 }
 @media (max-width: 1320px) {

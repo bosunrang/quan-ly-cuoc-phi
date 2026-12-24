@@ -1,10 +1,11 @@
 import { KeyRound, PlugZap, Save } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
 	settingsRepository,
 	type VietMapStatus,
 } from "../../domain/settings/settings.repository";
 import { ApiError } from "../../shared/api/client";
+import { useQuery } from "../../shared/lib/useQuery";
 import { Alert, type AlertTone } from "../../shared/ui/Alert";
 import { StatusPill } from "../../shared/ui/StatusPill";
 
@@ -20,7 +21,18 @@ interface Props {
 }
 
 export function VietMapSettings({ showNotice }: Props) {
-	const [source, setSource] = useState<VietMapStatus["source"] | null>(null);
+	const {
+		current,
+		error: statusError,
+		refreshing,
+	} = useQuery(
+		settingsRepository.vietMapStatus,
+		"Không tải được trạng thái VietMap.",
+		"vietmap-status",
+	);
+	const [saved, setSource] = useState<VietMapStatus["source"] | null>(null);
+	const source =
+		saved ?? current?.source ?? (statusError ? "unreadable" : null);
 	const [key, setKey] = useState("");
 	const [pending, setPending] = useState<"save" | "check" | null>(null);
 	const [feedback, setFeedback] = useState<{
@@ -28,22 +40,8 @@ export function VietMapSettings({ showNotice }: Props) {
 		message: string;
 	} | null>(null);
 	const configured = source === "saved" || source === "environment";
-	const disabled = !source || pending !== null;
+	const disabled = refreshing || !source || pending !== null;
 	const draft = key.trim();
-	useEffect(() => {
-		let active = true;
-		settingsRepository
-			.vietMapStatus()
-			.then((status) => {
-				if (active) setSource(status.source);
-			})
-			.catch(() => {
-				if (active) setSource("unreadable");
-			});
-		return () => {
-			active = false;
-		};
-	}, []);
 
 	const check = async () => {
 		if (disabled || (!draft && !configured)) return;
@@ -106,7 +104,7 @@ export function VietMapSettings({ showNotice }: Props) {
 			}}
 		>
 			<div className="settings-data-head form-title">
-				<KeyRound size={18} />
+				<KeyRound data-icon="lg" />
 				<h2>Kết nối VietMap</h2>
 				<div className="settings-database-status">
 					<StatusPill
@@ -155,7 +153,7 @@ export function VietMapSettings({ showNotice }: Props) {
 									: "Kiểm tra khóa đang dùng"
 							}
 						>
-							<PlugZap size={16} />{" "}
+							<PlugZap />{" "}
 							{pending === "check" ? "Đang kiểm tra…" : "Kiểm tra kết nối"}
 						</button>
 						<button
@@ -163,7 +161,7 @@ export function VietMapSettings({ showNotice }: Props) {
 							type="submit"
 							disabled={disabled || !draft}
 						>
-							<Save size={16} /> {pending === "save" ? "Đang lưu…" : "Lưu khóa"}
+							<Save /> {pending === "save" ? "Đang lưu…" : "Lưu khóa"}
 						</button>
 					</div>
 				</div>

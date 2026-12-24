@@ -127,3 +127,8 @@ export const fuelRepository = {
 		return api("DELETE", `/api/fuel/records/${record.id}?${query}`);
 	},
 };
+
+export type VehicleType = Exclude<
+	FuelData["records"][number]["vehicleType"],
+	""
+>;

@@ -27,17 +27,17 @@ export function CarrierDetailDialog({
 			footer={
 				<>
 					<button type="button" className="button danger" onClick={onDelete}>
-						<Trash2 size={15} /> Xóa nhà xe
+						<Trash2 /> Xóa nhà xe
 					</button>
 					<button type="button" className="button primary" onClick={onEdit}>
-						<Pencil size={15} /> Chỉnh sửa hồ sơ
+						<Pencil /> Chỉnh sửa hồ sơ
 					</button>
 				</>
 			}
 		>
 			<section className="carrier-detail-hero">
 				<span className="carrier-detail-icon">
-					<Truck size={23} />
+					<Truck data-icon="xl" />
 				</span>
 				<div>
 					<strong>{carrier.name}</strong>
@@ -49,22 +49,22 @@ export function CarrierDetailDialog({
 			</section>
 			<section className="carrier-detail-grid">
 				<div>
-					<UserRound size={16} />
+					<UserRound />
 					<span>Người liên hệ</span>
 					<strong>{carrier.contact || "Chưa cập nhật"}</strong>
 				</div>
 				<div>
-					<Phone size={16} />
+					<Phone />
 					<span>Điện thoại</span>
 					<strong>{carrier.phone || "Chưa cập nhật"}</strong>
 				</div>
 				<div>
-					<MapPin size={16} />
+					<MapPin />
 					<span>Địa chỉ</span>
 					<strong>{carrier.address || "Chưa cập nhật"}</strong>
 				</div>
 				<div>
-					<MapPin size={16} />
+					<MapPin />
 					<span>Điểm giao / Bến xe</span>
 					<strong>
 						{carrier.deliveryPoint || "Giao trực tiếp tại nhà xe"}

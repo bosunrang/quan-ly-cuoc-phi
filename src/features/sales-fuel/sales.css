@@ -136,3 +136,17 @@
 .sales-leg .fuel-leg-fee {
   grid-column: auto;
 }
+
+@media (max-width: 640px) {
+  /* Cuộn một lần qua các chặng tới nút cập nhật và phần tổng tiền. */
+  .fuel-route:has(> .sales-leg) {
+    max-height: none;
+    overflow: visible;
+  }
+  .sales-leg + .fuel-route-actions {
+    margin-inline-start: 0;
+  }
+  .sales-leg + .fuel-route-actions .button {
+    width: 100%;
+  }
+}

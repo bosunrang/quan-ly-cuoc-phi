@@ -174,9 +174,6 @@
   .fuel-history-panel .fuel-section-head {
     align-items: center;
   }
-  .fuel-history-filter {
-    padding: var(--space-3) var(--space-2);
-  }
   .fuel-history-filter > .field {
     flex-basis: 100%;
   }

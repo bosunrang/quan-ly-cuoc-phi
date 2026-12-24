@@ -60,7 +60,7 @@
   border: var(--border-width) solid var(--line);
   border-radius: var(--radius-panel);
   box-shadow: var(--shadow-calendar);
-  padding: var(--calendar-padding);
+  padding: 0 var(--calendar-padding) var(--calendar-padding);
   font-family: var(--sans);
   font-size: var(--type-meta);
   line-height: var(--line-compact);
@@ -73,7 +73,8 @@
   grid-template-columns: var(--layout-calendar-nav) 1fr var(--layout-calendar-nav);
   align-items: center;
   gap: var(--space-label);
-  margin-bottom: var(--space-label);
+  margin-inline: calc(0px - var(--calendar-padding));
+  padding: var(--calendar-padding) var(--calendar-padding) var(--space-label);
 }
 .vn-date-head button,
 .vn-date-foot button,
@@ -88,6 +89,7 @@
   cursor: pointer;
 }
 .vn-date-head button {
+  background: transparent;
   height: var(--calendar-button-height);
   font-size: var(--type-symbol-xl);
   line-height: var(--line-none);

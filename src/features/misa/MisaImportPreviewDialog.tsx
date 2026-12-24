@@ -11,6 +11,7 @@ import {
 	ImportFile,
 	ImportPreviewLimit,
 	ImportRowBadge,
+	ImportRowReason,
 	ImportSummary,
 } from "../../shared/ui/ImportSummary";
 
@@ -88,7 +89,11 @@ export function MisaImportPreviewDialog({
 									<td>{row.customerCode || "—"}</td>
 									<td className="misa-preview-customer">
 										<strong>{row.customerName || "—"}</strong>
-										{row.reason && <span>{row.reason}</span>}
+										{row.reason && (
+											<ImportRowReason status={row.status}>
+												{row.reason}
+											</ImportRowReason>
+										)}
 									</td>
 									<td>{row.address || "—"}</td>
 									<td>{row.productName || "—"}</td>

@@ -79,10 +79,40 @@ test('không ghi đè màu nhãn trạng thái, nhịp bảng hoặc nạp CSS t
   assert.ok(cssErrors('.example .status-pill { color: inherit; }').length);
   assert.ok(cssErrors('.example th { height: 39px; }').length);
   assert.ok(cssErrors('.field input { height: 38px; }').length);
-  assert.deepEqual(cssErrors('.field input { height: 100%; min-height: 0; }'), []);
+  assert.deepEqual(cssErrors('.flexible input { height: 100%; min-height: 0; }'), []);
+  assert.ok(
+    cssErrors('.field input { height: 100%; }').some((e) => e.includes('var(--control-height)')),
+  );
   assert.ok(auditUi('src/Example.tsx', '<input style={{outline: "none"}} />;').length);
   assert.ok(auditUi('src/features/example/Example.tsx', 'import "./example.css";').length);
   assert.ok(auditUi('src/main.tsx', 'export {};').some((error) => error.includes('điểm nhập')));
+});
+
+test('đầu ngăn trượt theo nền đầu thẻ, chân ngăn và hộp thoại cùng màu trắng', () => {
+  for (const rule of [
+    '.dialog-drawer .dialog-header { background: var(--surface-subtle) }',
+    '.dialog-drawer .dialog-header { background: transparent }',
+    '.dialog:has(.data-table, .carrier-rate-list) .dialog-footer { background-color: inherit }',
+    '.user-dialog .dialog-header, .dialog-footer { background-image: none }',
+    '.mobile-search-head { background: transparent }',
+    '.mobile-search[open] .mobile-search-footer { background: inherit }',
+    '.vn-date-picker .vn-date-head { background-color: transparent }',
+    '.vn-date-foot { background: inherit }',
+  ]) {
+    for (const path of ['src/styles/shared/forms.css', 'src/features/example/example.css'])
+      assert.ok(
+        cssErrors(rule, path).some((error) => error.includes('nền đầu và chân hộp thoại')),
+        rule,
+      );
+  }
+  assert.deepEqual(
+    cssErrors(`
+      .dialog-drawer .dialog-footer { flex-wrap: wrap }
+      .dialog-header .dialog-close:hover, .dialog-footer button { background: transparent }
+      .vn-date-head button, .mobile-search-head button { background: transparent }
+    `),
+    [],
+  );
 });
 
 test('dropdown giữ màu và chữ chung, feature chỉ điều chỉnh bố cục', () => {
@@ -444,4 +474,48 @@ test('@media chỉ dùng ba mốc chung; truy vấn không theo độ rộng v�
     '(max-width: 640px), print',
   ])
     assert.equal(breakpointErrors(query).length, 1, query);
+});
+
+test('đối chiếu JSX tĩnh, nhánh, template và spread với selector thực', () => {
+  const { collectClasses } = require('../tools/ui-classes.cjs');
+  const classes = new Set();
+  collectClasses('.one, :is(.two,.three){color:var(--ink)} .empty{} /* .ghost{} */', classes);
+  const check = (source) => auditUi('sample.tsx', source, new Set(), new Set(), classes);
+  assert.deepEqual(
+    check(`const base="one"; <div className={\`\${base} \${active ? "two" : "three"}\`} />`),
+    [],
+  );
+  const errors = check(
+    'const group={className: "one ghost"}; <><div {...group}/><i className={active ? "empty" : "two"}/><b className={["one",active && "lost"].filter(Boolean).join(" ")}/></>',
+  );
+  for (const name of ['ghost', 'empty', 'lost'])
+    assert.ok(
+      errors.some((x) => x.includes('.' + name)),
+      name,
+    );
+});
+test('icon dùng token kể cả khi import đổi tên hoặc truyền qua spread', () => {
+  const icon = (source) => auditUi('a.tsx', 'import {Truck as Van} from "lucide-react"; ' + source);
+  assert.deepEqual(icon('<Van data-icon="lg"/>'), []);
+  assert.ok(icon('const props={size:17}; <Van {...props}/>').length);
+  assert.ok(icon('<Van data-icon="huge"/>').length);
+  assert.ok(icon('<svg width="18"/>').length);
+  assert.ok(
+    icon('<Van style={{width:"var(--space-4)"}}/>').some((error) => error.includes('cỡ icon')),
+  );
+  assert.ok(
+    cssErrors('.custom > svg{width:var(--space-3)}').some((error) => error.includes('thang icon')),
+  );
+});
+test('chặn nhầm vai trò dù token có cùng giá trị', () => {
+  assert.ok(
+    cssErrors('.button{font-size:var(--type-body)}').some((e) =>
+      e.includes('phải dùng var(--type-button)'),
+    ),
+  );
+  assert.ok(
+    cssErrors('.table-title{background:var(--panel)}').some((e) =>
+      e.includes('phải dùng var(--table-title-bg)'),
+    ),
+  );
 });

@@ -1,15 +1,19 @@
-import { act, useState } from "react";
+import { act, StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
+import { crmRepository } from "../src/domain/crm/repository";
 import { fuelRepository } from "../src/domain/fuel/fuel.repository";
+import {
+	type HistoryPage,
+	salesRepository as repo,
+} from "../src/domain/sales-fuel/repository";
+import type { Saved, Settings } from "../src/domain/sales-fuel/sales";
 import CrmPage from "../src/features/crm/CrmPage";
-import { crmRepository } from "../src/features/crm/repository";
 import { PriceDialog } from "../src/features/fuel/FuelDialogs";
 import { History } from "../src/features/sales-fuel/History";
-import { salesRepository as repo } from "../src/features/sales-fuel/repository";
 import { SalesEmployeePicker } from "../src/features/sales-fuel/SalesEmployeePicker";
 import SalesFuelPage from "../src/features/sales-fuel/SalesFuelPage";
-import type { Saved } from "../src/features/sales-fuel/sales";
+import { useSalesHistory } from "../src/features/sales-fuel/useSalesHistory";
 import { VietMapAddress } from "../src/features/sales-fuel/VietMapAddress";
 
 vi.mock("read-excel-file/browser", () => ({
@@ -20,6 +24,286 @@ vi.mock("read-excel-file/browser", () => ({
 		["Bình (KD02)", "17/12/2026 10:00", "C"],
 	],
 }));
+
+it("kinh doanh tự nhận tuyến, chỉ sửa hoặc bỏ điểm CRM lỗi, lưu km VietMap", async () => {
+	const host = document.createElement("div");
+	document.body.appendChild(host);
+	const root = createRoot(host);
+	const user = {
+		id: 10,
+		username: "an",
+		fullName: "An",
+		isAdmin: false,
+		mustChangePassword: false,
+	};
+	const date = "2026-12-17";
+	const member = { code: "KD01", name: "An" };
+	const missing = "Không tìm thấy vị trí".repeat(2);
+	const visits = ["Nhà A", missing, missing, "Nhà B"].map((address, i) => ({
+		address,
+		time: `1${i}:00:00`,
+	}));
+	const settings = vi.spyOn(repo, "settings").mockResolvedValue({
+		ownCode: member.code,
+		from: date,
+		to: date,
+		members: [member],
+		days: [{ ...member, date, visits }],
+		configured: true,
+		employees: [],
+		defaults: [],
+		existing: [],
+		profiles: {
+			motorcycle: { consumptionBaseKm: 40, consumptionLiters: 1 },
+			truck: { consumptionBaseKm: 100, consumptionLiters: 7 },
+		},
+		prices: [
+			{
+				id: 1,
+				fuelType: "Xăng E10",
+				region: "region1",
+				effectiveDate: date,
+				price: 20000,
+				source: "",
+			},
+		],
+	});
+	const history = vi.spyOn(repo, "history").mockResolvedValue({
+		page: 1,
+		pageSize: 20,
+		count: 0,
+		items: [],
+		members: [],
+	});
+	const estimate = vi
+		.spyOn(repo, "estimate")
+		.mockResolvedValueOnce({ km: 2, proof: "p1" })
+		.mockResolvedValueOnce({ km: 3, proof: "p2" });
+	const save = vi.spyOn(repo, "save").mockImplementation(async ([day]) => {
+		history.mockResolvedValue({
+			page: 1,
+			pageSize: 20,
+			count: 1,
+			items: [{ ...day, id: 1, createdAt: "" }],
+			members: [],
+		});
+		return { saved: 1 };
+	});
+	const click = async (selector: string) => {
+		const button = host.querySelector<HTMLButtonElement>(selector);
+		if (!button) throw new Error(selector);
+		await act(async () => button.click());
+	};
+	try {
+		await act(async () => root.render(<SalesFuelPage user={user} />));
+		expect(settings).toHaveBeenCalledWith("", "", "");
+		expect(
+			host.querySelector<HTMLInputElement>(
+				".fuel-period-fields .field input:disabled",
+			)?.value,
+		).toBe("An · KD01");
+		expect(
+			host.querySelector(".fuel-price-action, .fuel-consumption-edit"),
+		).toBeNull();
+		expect(
+			host.querySelector(".fuel-history-filter select:disabled"),
+		).toBeTruthy();
+		expect(host.querySelectorAll(".sales-skip")).toHaveLength(2);
+		expect(host.querySelectorAll(".sales-address:disabled")).toHaveLength(2);
+		expect(host.querySelectorAll(".sales-leg input[readonly]")).toHaveLength(3);
+		expect(
+			host.querySelector(".fuel-calculator-footer .primary:disabled"),
+		).toBeTruthy();
+		const input = host.querySelector<HTMLTextAreaElement>(
+			"textarea.sales-address:enabled",
+		);
+		if (!input) throw new Error("Thiếu ô sửa địa chỉ");
+		for (const value of ["Đ", "Địa chỉ mới"]) {
+			await act(async () => {
+				Object.getOwnPropertyDescriptor(
+					HTMLTextAreaElement.prototype,
+					"value",
+				)?.set?.call(input, value);
+				input.dispatchEvent(new Event("input", { bubbles: true }));
+			});
+		}
+		expect(
+			host.querySelectorAll<HTMLTextAreaElement>(".sales-address")[2].value,
+		).toBe("Địa chỉ mới");
+		await click('[aria-label^="Bỏ qua điểm C"]');
+		expect(host.querySelectorAll(".fuel-update-distance")).toHaveLength(1);
+		expect(
+			host.querySelector(
+				".sales-leg + .fuel-route-actions:last-child .fuel-update-distance",
+			),
+		).toBeTruthy();
+		await click(".fuel-update-distance");
+		expect(estimate).toHaveBeenCalledTimes(2);
+		expect(estimate.mock.calls[1][0]).toMatchObject({
+			fromIndex: 1,
+			toIndex: 3,
+			date,
+			from: "Địa chỉ mới",
+			to: "Nhà B",
+		});
+		expect(
+			host.querySelector(".fuel-calculator-footer")?.textContent,
+		).toContain("2.500");
+		await click(".fuel-calculator-footer .primary");
+		expect(save.mock.calls[0][0][0]).toMatchObject({
+			code: "KD01",
+			distances: [2, 3],
+			proofs: ["p1", "p2"],
+			totalFee: 2500,
+		});
+		expect(visits[1].address).toBe(missing);
+		await click(".fuel-history-actions button");
+		expect(host.textContent).toContain("Chi tiết lần tính xăng");
+		expect(host.textContent).not.toMatch(/Xóa lộ trình|Sửa lộ trình/);
+	} finally {
+		await act(async () => root.unmount());
+		host.remove();
+		vi.restoreAllMocks();
+	}
+});
+
+it("tải song song và hiện ngay danh mục, lịch sử chưa lọc khi quay lại cùng phiên", async () => {
+	vi.stubGlobal("localStorage", { getItem: () => "2026-12-17/2026-12-17" });
+	const host = document.createElement("div");
+	document.body.appendChild(host);
+	const root = createRoot(host);
+	const user = {
+		id: 1,
+		username: "admin",
+		fullName: "Admin",
+		isAdmin: true,
+		mustChangePassword: false,
+	};
+	const open = (session = user) =>
+		act(async () =>
+			root.render(
+				<StrictMode>
+					<SalesFuelPage user={session} />
+				</StrictMode>,
+			),
+		);
+	const result: Settings = {
+		members: [{ code: "KD01", name: "An" }],
+		configured: true,
+		employees: [],
+		defaults: [],
+		existing: [],
+		profiles: {
+			motorcycle: { consumptionBaseKm: 40, consumptionLiters: 1 },
+			truck: { consumptionBaseKm: 100, consumptionLiters: 7.5 },
+		},
+		prices: [
+			{
+				id: 1,
+				fuelType: "Xăng E10",
+				region: "region1",
+				effectiveDate: "2020-01-01",
+				price: 20000,
+				source: "",
+			},
+		],
+	};
+	const page: HistoryPage = {
+		page: 1,
+		pageSize: 20,
+		count: 1,
+		members: result.members ?? [],
+		items: [
+			{
+				id: 1,
+				createdAt: "",
+				name: "An",
+				code: "KD01",
+				date: "2026-12-17",
+				vehicle: "motorcycle",
+				visits: [],
+				distances: [],
+				distanceKm: 10,
+				consumptionLiters: 1,
+				consumptionBaseKm: 40,
+				fuelPrice: 20000,
+				totalFee: 5000,
+			},
+		],
+	};
+	let finish!: (value: Settings) => void;
+	const settings = vi.spyOn(repo, "settings").mockImplementation(
+		() =>
+			new Promise((resolve) => {
+				finish = resolve;
+			}),
+	);
+	const history = vi.spyOn(repo, "history").mockResolvedValue(page);
+	try {
+		await open();
+		expect(settings).toHaveBeenCalledTimes(1);
+		expect(history).toHaveBeenCalledTimes(1);
+		expect(host.textContent).toContain("Đang tải");
+		await act(async () => finish(result));
+		history.mockResolvedValueOnce({ ...page, count: 0, items: [] });
+		await choose(host, ".fuel-history-filter select", "KD01");
+		expect(host.querySelector(".fuel-history-main")).toBeNull();
+		await act(async () => root.render(null));
+
+		let finishHistory!: (value: HistoryPage) => void;
+		history.mockReturnValueOnce(
+			new Promise((resolve) => {
+				finishHistory = resolve;
+			}),
+		);
+		await open();
+		expect(host.textContent).not.toContain("Đang tải");
+		expect(host.querySelector(".fuel-history-main")?.textContent).toContain(
+			"KD01",
+		);
+		expect(host.querySelector(".fuel-price-field")?.textContent).toContain(
+			"20.000",
+		);
+		expect(host.querySelector(".fuel-price-action:disabled")).not.toBeNull();
+		expect(
+			host.querySelector(".fuel-history-actions button:disabled"),
+		).not.toBeNull();
+		await act(async () => finishHistory({ ...page, count: 0, items: [] }));
+		expect(host.querySelector(".fuel-history-main")).toBeNull();
+		await act(async () =>
+			finish({ ...result, prices: [{ ...result.prices[0], price: 22000 }] }),
+		);
+		expect(host.querySelector(".fuel-price-field")?.textContent).toContain(
+			"22.000",
+		);
+		expect(host.querySelector(".fuel-price-action:disabled")).toBeNull();
+		await act(async () => root.render(null));
+		await open();
+		const previous = finish;
+		await chooseEmployee(host, "KD01");
+		expect(settings).toHaveBeenLastCalledWith(
+			"2026-12-17",
+			"2026-12-17",
+			"KD01",
+		);
+		await act(async () =>
+			finish({ ...result, prices: [{ ...result.prices[0], price: 23000 }] }),
+		);
+		await act(async () => previous(result));
+		expect(host.querySelector(".fuel-price-field")?.textContent).toContain(
+			"23.000",
+		);
+		await act(async () => root.render(null));
+		await open({ ...user });
+		expect(host.textContent).toContain("Đang tải");
+		expect(host.querySelector(".fuel-layout")).toBeNull();
+	} finally {
+		await act(async () => root.unmount());
+		host.remove();
+		vi.unstubAllGlobals();
+		vi.restoreAllMocks();
+	}
+});
 
 it("lịch sử lọc theo ngày và nhân viên, giữ bộ lọc khi phân trang", async () => {
 	const host = document.createElement("div");
@@ -64,8 +348,10 @@ it("lịch sử lọc theo ngày và nhân viên, giữ bộ lọc khi phân tra
 		});
 	function TestHistory() {
 		const [detail, setDetail] = useState<Saved | null>(null);
+		const list = useSalesHistory();
 		return (
 			<History
+				list={list}
 				detail={detail}
 				setDetail={setDetail}
 				locked={false}
@@ -117,7 +403,7 @@ it("lịch sử lọc theo ngày và nhân viên, giữ bộ lọc khi phân tra
 		);
 		expect(
 			drawer?.querySelector(".fuel-record-amounts strong")?.textContent,
-		).toBe("5.000 đ");
+		).toBe("5.000");
 		expect(
 			Array.from(
 				drawer?.querySelectorAll(".fuel-record-place time") ?? [],
@@ -456,7 +742,7 @@ it("chọn từ ngày đến ngày, chỉ tính từ điểm đầu đến đi�
 		expect(
 			host.querySelector(".dialog-drawer .fuel-record-amounts strong")
 				?.textContent,
-		).toBe("5.250 đ");
+		).toBe("5.250");
 		await act(async () =>
 			host.querySelector<HTMLButtonElement>(".dialog-close")?.click(),
 		);

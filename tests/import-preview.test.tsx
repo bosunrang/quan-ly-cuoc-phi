@@ -6,10 +6,23 @@ import { CustomerImportDialog } from "../src/features/customers/components/Custo
 import { previewRows } from "../src/shared/lib/importPreview";
 import {
 	ImportPreviewLimit,
+	ImportRowReason,
 	ImportSummary,
 } from "../src/shared/ui/ImportSummary";
 
 describe("Xem trước file nhập", () => {
+	it.each([
+		["ready", "success"],
+		["duplicate", "warning"],
+		["skipped", "neutral"],
+		["update", "info"],
+	] as const)("dùng màu trạng thái %s cho lý do", (status, tone) => {
+		const html = renderToStaticMarkup(
+			<ImportRowReason status={status}>Giải thích</ImportRowReason>,
+		);
+		expect(html).toContain(`data-tone="${tone}"`);
+	});
+
 	it("đếm cả khách hàng cập nhật trong số dòng sẵn sàng", () => {
 		const html = renderToStaticMarkup(
 			<CustomerImportDialog

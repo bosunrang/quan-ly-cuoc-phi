@@ -9,17 +9,21 @@ import { refreshOnConflict } from "../../shared/api/refreshOnConflict";
 import { formatDate, formatMoney } from "../../shared/lib/format";
 import { Dialog } from "../../shared/ui/Dialog";
 import { Pagination } from "../../shared/ui/Pagination";
+import { LoadingState } from "../../shared/ui/Panel";
+import { QueryStatus } from "../../shared/ui/QueryStatus";
 import { FuelHistoryLayout } from "./FuelHistoryLayout";
 import { FuelRecordDetailDialog } from "./FuelRecordDetailDialog";
 import type { useFuelData } from "./useFuelData";
 
 interface Props {
+	refreshing: boolean;
 	data: FuelData;
 	history: ReturnType<typeof useFuelData>["history"];
 	editRecord: (record: FuelRecord) => void;
 	loadHistory: () => Promise<void>;
 }
 export function FuelHistoryPanel({
+	refreshing,
 	data,
 	history,
 	editRecord,
@@ -69,7 +73,11 @@ export function FuelHistoryPanel({
 					</>
 				}
 			>
-				{historyRecords.length ? (
+				{history.historyError ? (
+					<QueryStatus error={history.historyError} reload={loadHistory} />
+				) : !history.matches ? (
+					<LoadingState />
+				) : historyRecords.length ? (
 					<div
 						className="fuel-history-list"
 						key={`${historyEmployeeId}-${historyPage}-${history.historyRange.from}-${history.historyRange.to}`}
@@ -111,12 +119,13 @@ export function FuelHistoryPanel({
 									<div className="fuel-history-actions">
 										<button
 											className="row-action"
+											disabled={refreshing}
 											type="button"
 											title="Xem chi tiết"
 											aria-label="Xem chi tiết"
 											onClick={() => setDetailRecord(item)}
 										>
-											<SlidersHorizontal size={16} />
+											<SlidersHorizontal />
 										</button>
 									</div>
 								</article>
@@ -125,7 +134,7 @@ export function FuelHistoryPanel({
 					</div>
 				) : (
 					<div className="fuel-history-empty">
-						<ClipboardList size={24} />
+						<ClipboardList data-icon="xl" />
 						{history.historyRange.from || history.historyRange.to ? (
 							<strong>Không có lần tính xăng trong khoảng ngày đã chọn.</strong>
 						) : (
@@ -136,17 +145,19 @@ export function FuelHistoryPanel({
 						)}
 					</div>
 				)}
-				<Pagination
-					label="Phân trang lịch sử tính xăng"
-					page={historyPage}
-					pageCount={historyPageCount}
-					onPageChange={setHistoryPage}
-					range={{
-						total: data.recordsTotal,
-						size: historyPageSize,
-						itemLabel: "lần tính",
-					}}
-				/>
+				{history.matches && (
+					<Pagination
+						label="Phân trang lịch sử tính xăng"
+						page={historyPage}
+						pageCount={historyPageCount}
+						onPageChange={setHistoryPage}
+						range={{
+							total: data.recordsTotal,
+							size: historyPageSize,
+							itemLabel: "lần tính",
+						}}
+					/>
+				)}
 			</FuelHistoryLayout>
 			{deletingRecord && (
 				<DeleteFuelRecordDialog

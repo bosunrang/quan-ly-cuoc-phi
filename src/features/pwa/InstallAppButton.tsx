@@ -62,7 +62,7 @@ export function InstallAppButton() {
 				}
 			}}
 		>
-			<Download size={17} />
+			<Download />
 		</button>
 	);
 }

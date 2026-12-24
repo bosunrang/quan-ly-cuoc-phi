@@ -20,6 +20,7 @@ import { Alert } from "../../../shared/ui/Alert";
 import { ConfirmDialog } from "../../../shared/ui/ConfirmDialog";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { MoneyInput } from "../../../shared/ui/MoneyInput";
+import { ResponsiveTable } from "../../../shared/ui/ResponsiveTable";
 import { CarrierRateHistory } from "./CarrierRateHistory";
 
 interface Props {
@@ -115,6 +116,28 @@ export function CarrierCustomerRatesDialog({
 		await load();
 	};
 
+	const renderActions = (rate: CarrierCustomerRate) => (
+		<div className="inline-actions">
+			<button
+				className="row-action"
+				type="button"
+				title="Sửa mức cước"
+				aria-label={`Sửa mức cước ${rate.spec}`}
+				onClick={() => startEdit(rate)}
+			>
+				<Pencil data-icon="sm" />
+			</button>
+			<button
+				className="row-action is-danger"
+				type="button"
+				title="Xóa mức cước"
+				aria-label={`Xóa mức cước ${rate.spec}`}
+				onClick={() => setRemoving(rate)}
+			>
+				<Trash2 data-icon="sm" />
+			</button>
+		</div>
+	);
 	const total = form.transportFee + form.gateFee;
 	const original = editing ? toInput(editing) : emptyCarrierCustomerRateInput();
 	return (
@@ -147,12 +170,12 @@ export function CarrierCustomerRatesDialog({
 				<section className="carrier-rate-context">
 					<div className="carrier-rate-provider">
 						<span>
-							<Truck size={18} />
+							<Truck data-icon="lg" />
 						</span>
 						<strong>{carrier.name}</strong>
 					</div>
 					<div className="carrier-rate-customer">
-						<Building2 size={16} />
+						<Building2 />
 						<span>{customer.customerName}</span>
 					</div>
 				</section>
@@ -191,7 +214,7 @@ export function CarrierCustomerRatesDialog({
 									document.getElementById(`${tabId}-${next}`)?.focus();
 								}}
 							>
-								<Icon size={16} aria-hidden="true" />
+								<Icon aria-hidden="true" />
 								{key === "current"
 									? "Bảng cước hiện tại"
 									: "Lịch sử thay đổi cước"}
@@ -230,70 +253,63 @@ export function CarrierCustomerRatesDialog({
 						{loading ? (
 							<p className="carrier-rate-empty">Đang tải bảng cước…</p>
 						) : rates.length ? (
-							<section
-								aria-label="Bảng cước khách hàng"
-								// biome-ignore lint/a11y/noNoninteractiveTabindex: đặt focus để cuộn bảng bằng phím mũi tên.
-								tabIndex={0}
-								className="table-scroll"
+							<ResponsiveTable
+								label="Bảng cước khách hàng"
+								rows={rates}
+								describe={(row) => ({
+									title: row.spec,
+									value: formatMoney(row.transportFee + row.gateFee),
+									fields: {
+										"Cước vận chuyển": formatMoney(row.transportFee),
+										"Phí vào cổng": formatMoney(row.gateFee),
+									},
+									actions: renderActions(row),
+								})}
 							>
-								<table className="data-table">
-									<thead>
-										<tr>
-											<th scope="col">Quy cách</th>
-											<th scope="col" className="table-number">
-												Cước vận chuyển
-											</th>
-											<th scope="col" className="table-number">
-												Phí vào cổng
-											</th>
-											<th scope="col" className="table-number">
-												Tổng chuẩn
-											</th>
-											<th scope="col" aria-label="Thao tác" />
-										</tr>
-									</thead>
-									<tbody>
-										{rates.map((rate) => (
-											<tr key={rate.id}>
-												<td>
-													<strong>{rate.spec}</strong>
-												</td>
-												<td className="table-number">
-													{formatMoney(rate.transportFee)}
-												</td>
-												<td className="table-number">
-													{formatMoney(rate.gateFee)}
-												</td>
-												<td className="table-number strong-number">
-													{formatMoney(rate.transportFee + rate.gateFee)}
-												</td>
-												<td>
-													<div className="inline-actions">
-														<button
-															className="row-action"
-															type="button"
-															title="Sửa mức cước"
-															aria-label={`Sửa mức cước ${rate.spec}`}
-															onClick={() => startEdit(rate)}
-														>
-															<Pencil size={14} />
-														</button>
-														<button
-															className="row-action is-danger"
-															type="button"
-															title="Xóa mức cước"
-															aria-label={`Xóa mức cước ${rate.spec}`}
-															onClick={() => setRemoving(rate)}
-														>
-															<Trash2 size={14} />
-														</button>
-													</div>
-												</td>
+								<section
+									aria-label="Bảng cước khách hàng"
+									// biome-ignore lint/a11y/noNoninteractiveTabindex: đặt focus để cuộn bảng bằng phím mũi tên.
+									tabIndex={0}
+									className="table-scroll"
+								>
+									<table className="data-table">
+										<thead>
+											<tr>
+												<th scope="col">Quy cách</th>
+												<th scope="col" className="table-number">
+													Cước vận chuyển
+												</th>
+												<th scope="col" className="table-number">
+													Phí vào cổng
+												</th>
+												<th scope="col" className="table-number">
+													Tổng chuẩn
+												</th>
+												<th scope="col" aria-label="Thao tác" />
 											</tr>
-										))}
-									</tbody>
-								</table>
-							</section>
+										</thead>
+										<tbody>
+											{rates.map((rate) => (
+												<tr key={rate.id}>
+													<td>
+														<strong>{rate.spec}</strong>
+													</td>
+													<td className="table-number">
+														{formatMoney(rate.transportFee)}
+													</td>
+													<td className="table-number">
+														{formatMoney(rate.gateFee)}
+													</td>
+													<td className="table-number strong-number">
+														{formatMoney(rate.transportFee + rate.gateFee)}
+													</td>
+													<td>{renderActions(rate)}</td>
+												</tr>
+											))}
+										</tbody>
+									</table>
+								</section>
+							</ResponsiveTable>
 						) : (
 							<p className="carrier-rate-empty">
 								Chưa có quy cách nào. Thêm dòng đầu tiên ở phần bên dưới.

@@ -2,14 +2,16 @@ import { Bike, CarFront, Pencil, RefreshCw, Route } from "lucide-react";
 import { type VehicleType, vehicleLabels } from "./fuelRoute";
 
 interface Props {
+	refreshing?: boolean;
 	isAdmin: boolean;
 	vehicleType: VehicleType;
 	selectVehicleType: (type: VehicleType) => void;
 	vehicleProfileLabel: (type: VehicleType) => string;
-	setConsumptionEditor: (type: VehicleType) => void;
+	setConsumptionEditor?: (type: VehicleType) => void;
 	onEditPrice: () => void;
 }
 export function FuelVehicleHeader({
+	refreshing,
 	isAdmin,
 	vehicleType,
 	selectVehicleType,
@@ -21,7 +23,7 @@ export function FuelVehicleHeader({
 		<div className="fuel-section-head">
 			<div className="fuel-section-title">
 				<span className="fuel-section-icon">
-					<Route size={17} />
+					<Route />
 				</span>
 				<strong>Lập tuyến tính xăng</strong>
 			</div>
@@ -42,20 +44,23 @@ export function FuelVehicleHeader({
 									onClick={() => selectVehicleType(type)}
 									aria-pressed={vehicleType === type}
 								>
-									<Icon size={17} />
+									<Icon />
 									<span>
 										{label}: {vehicleProfileLabel(type)}
 									</span>
 								</button>
-								<button
-									className="fuel-consumption-edit"
-									type="button"
-									onClick={() => setConsumptionEditor(type)}
-									aria-label={editLabel}
-									title={editLabel}
-								>
-									<Pencil size={15} />
-								</button>
+								{setConsumptionEditor && (
+									<button
+										className="fuel-consumption-edit"
+										disabled={refreshing}
+										type="button"
+										onClick={() => setConsumptionEditor(type)}
+										aria-label={editLabel}
+										title={editLabel}
+									>
+										<Pencil />
+									</button>
+								)}
 							</div>
 						);
 					})}
@@ -63,10 +68,11 @@ export function FuelVehicleHeader({
 				{isAdmin && (
 					<button
 						className="button primary fuel-price-action"
+						disabled={refreshing}
 						type="button"
 						onClick={onEditPrice}
 					>
-						<RefreshCw size={15} />
+						<RefreshCw />
 						Cập nhật giá xăng
 					</button>
 				)}

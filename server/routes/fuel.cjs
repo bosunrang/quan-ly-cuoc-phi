@@ -82,11 +82,13 @@ function register(router) {
   router.delete('/api/fuel/prices/:id', async (c) => {
     c.requirePage(PAGE);
     if (!canSeeEveryone(c.user)) throw badRequest('Chỉ quản trị viên được xóa giá xăng.');
-    const row = c.db.prepare('SELECT * FROM fuel_prices WHERE id = ?').get(Number(c.params.id));
-    if (!row) throw notFound('Không tìm thấy mốc giá xăng.');
-    c.db.prepare('DELETE FROM fuel_prices WHERE id = ?').run(row.id);
-    writeAudit(c.db, c.user, 'fuel.price.delete', 'fuel_price', row.id, toFuelPrice(row));
-    return { ok: true };
+    return transaction(c.db, () => {
+      const row = c.db.prepare('SELECT * FROM fuel_prices WHERE id = ?').get(Number(c.params.id));
+      if (!row) throw notFound('Không tìm thấy mốc giá xăng.');
+      c.db.prepare('DELETE FROM fuel_prices WHERE id = ?').run(row.id);
+      writeAudit(c.db, c.user, 'fuel.price.delete', 'fuel_price', row.id, toFuelPrice(row));
+      return { ok: true };
+    });
   });
 
   router.patch('/api/fuel/consumption', async (c) => {
