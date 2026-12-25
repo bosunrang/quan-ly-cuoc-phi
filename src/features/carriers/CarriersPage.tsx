@@ -237,6 +237,7 @@ export function CarriersPage() {
 			{removing && (
 				<ConfirmDialog
 					title="Bỏ gán khách hàng"
+					notice="warning"
 					message={`Bỏ “${removing.customerName}” khỏi ${selectedCarrier?.name}? Bảng cước sau này sẽ không còn được áp dụng cho cặp này.`}
 					confirmLabel="Bỏ gán"
 					onConfirm={() => unassign(removing)}

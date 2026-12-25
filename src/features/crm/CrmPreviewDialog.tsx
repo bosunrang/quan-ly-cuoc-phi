@@ -91,7 +91,7 @@ export function CrmPreviewDialog({ preview, onClose, onConfirm }: Props) {
 										<strong>{row.name}</strong>
 									</td>
 									<td className="crm-time">{row.time}</td>
-									<td className="crm-address">{row.address}</td>
+									<td className="crm-address">{row.address || "—"}</td>
 									<td>
 										<ImportRowBadge status={row.status} showIcon />
 									</td>

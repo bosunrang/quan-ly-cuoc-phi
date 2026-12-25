@@ -22,10 +22,9 @@ const ROOT = resolve(__dirname, '..');
 const STAT_CARDS = 'src/styles/shared/stat-cards.css';
 const IMPORT_SUMMARY = 'src/styles/shared/import-summary.css';
 const DIALOG_BACKGROUNDS = new Map([
-  ['.dialog-header', 'var(--surface-subtle)'],
-  ['.dialog-drawer .dialog-header', 'var(--panel-head-bg)'],
-  ['.mobile-search-head', 'var(--surface-subtle)'],
-  ['.vn-date-head', 'var(--surface-subtle)'],
+  ['.dialog-header', 'var(--panel-head-bg)'],
+  ['.mobile-search-head', 'var(--panel-head-bg)'],
+  ['.vn-date-head', 'var(--panel-head-bg)'],
   ['.dialog-footer', 'var(--footer-bg)'],
   ['.mobile-search-footer', 'var(--footer-bg)'],
   ['.vn-date-foot', 'var(--footer-bg)'],
@@ -89,7 +88,7 @@ const CONTRACT = {
   '--header-bg': 'var(--color-gray-10)',
   '--panel-head-bg': 'var(--header-bg)',
   '--surface-subtle': 'var(--color-gray-25)',
-  '--table-title-bg': 'var(--color-white)',
+  '--table-title-bg': 'var(--panel-head-bg)',
   '--table-head-bg': 'var(--color-gray-100)',
   '--table-row-bg': 'var(--panel)',
   '--filter-bg': 'var(--color-white)',
@@ -98,9 +97,10 @@ const CONTRACT = {
   '--footer-bg': 'var(--color-white)',
   '--table-footer-bg': 'var(--footer-bg)',
   '--pagination-footer-bg': 'var(--footer-bg)',
-  '--table-row-hover': 'var(--surface-subtle)',
-  '--table-row-divider': 'var(--line)',
-  '--table-row-selected': 'var(--teal-soft)',
+  '--table-body-text': 'var(--color-gray-775)',
+  '--table-row-hover': 'color-mix(in srgb, var(--table-row-selected) 53.5%, var(--table-row-bg))',
+  '--table-row-divider': 'color-mix(in srgb, var(--line-soft) 93%, var(--color-blue-500))',
+  '--table-row-selected': 'var(--color-teal-125)',
   '--table-row-indicator': 'inset var(--border-list-selected-width) 0 0 var(--teal)',
   '--table-head-padding-y': '8px',
   '--table-cell-padding-y': 'var(--space-3)',
@@ -126,7 +126,7 @@ const CONTRACT = {
   '--border-width-strong': '2px',
   '--border-stat-width': '3px',
   '--border-list-selected-width': 'var(--border-stat-width)',
-  '--border-accent-width': '4px',
+  '--radius-check': '4px',
   '--tracking-page': '-0.035em',
   '--tracking-heading': '-0.015em',
   '--motion-layout': '200ms',
@@ -170,6 +170,7 @@ const CONTAINER_WIDTHS = new Map([
 ]);
 const CONTAINER_HEIGHTS = new Map([
   ['src/features/fuel/fuel-responsive.css', ['fuel-workspace', 600]],
+  ['src/features/users/users.css', ['user-page', 600]],
 ]);
 function validContainer(file, params) {
   const match = /^(?:([\w-]+)\s+)?\(\s*max-(width|height)\s*:\s*(\d+)px\s*\)$/.exec(params.trim());

@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 import type {
 	EmployeeInput,
 	EmployeeListResult,
@@ -7,6 +7,7 @@ import { validateEmployee } from "../../../domain/employees/employee.model";
 import type { ManagedUser } from "../../../domain/users/user.model";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { Field, FieldGrid } from "../../../shared/ui/Field";
+import { CrmCodePicker } from "./CrmCodePicker";
 
 interface EmployeeDialogProps {
 	initial: EmployeeInput;
@@ -26,7 +27,6 @@ export function EmployeeDialog({
 	onClose,
 }: EmployeeDialogProps) {
 	const [form, setForm] = useState<EmployeeInput>(initial);
-	const optionsId = useId();
 	const sales = form.department === "sales";
 	const code = form.crmCode.trim().toUpperCase();
 	const linked = users.find((user) => user.id === form.userId);
@@ -62,7 +62,7 @@ export function EmployeeDialog({
 			onConfirm={confirm}
 			onClose={onClose}
 		>
-			<FieldGrid>
+			<div className="field-grid employee-identity">
 				<Field label="Bộ phận">
 					{(id) => (
 						<select
@@ -89,48 +89,35 @@ export function EmployeeDialog({
 								? `Nhân viên CRM · ${crmName}`
 								: code
 									? "Mã này chưa có lượt check-in trong CRM."
-									: "Chọn mã có sẵn hoặc nhập mã mới."
+									: undefined
 						}
 					>
 						{(id) => (
-							<>
-								<input
-									id={id}
-									list={optionsId}
-									autoComplete="off"
-									spellCheck={false}
-									placeholder="Ví dụ TK002"
-									maxLength={100}
-									value={form.crmCode}
-									onChange={(event) => changeCode(event.target.value)}
-								/>
-								<datalist id={optionsId}>
-									{crmMembers.map((member) => (
-										<option key={member.code} value={member.code}>
-											{member.name}
-										</option>
-									))}
-								</datalist>
-							</>
+							<CrmCodePicker
+								id={id}
+								members={crmMembers}
+								code={form.crmCode}
+								onChange={changeCode}
+							/>
 						)}
 					</Field>
 				)}
-			</FieldGrid>
-			<Field label="Họ tên *">
-				{(id) => (
-					<input
-						id={id}
-						value={form.fullName}
-						onChange={(event) =>
-							setForm((current) => ({
-								...current,
-								fullName: event.target.value,
-							}))
-						}
-						autoFocus
-					/>
-				)}
-			</Field>
+				<Field label="Họ tên *">
+					{(id) => (
+						<input
+							id={id}
+							value={form.fullName}
+							onChange={(event) =>
+								setForm((current) => ({
+									...current,
+									fullName: event.target.value,
+								}))
+							}
+							autoFocus
+						/>
+					)}
+				</Field>
+			</div>
 			<Field label="Địa chỉ">
 				{(id) => (
 					<input

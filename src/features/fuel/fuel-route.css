@@ -7,6 +7,9 @@
   border-radius: 0;
   background: var(--panel);
 }
+.fuel-route > .form-alert + .form-alert {
+  margin-top: var(--space-2);
+}
 .fuel-leg {
   position: relative;
   display: grid;
@@ -120,6 +123,7 @@
 }
 .fuel-leg-fee strong {
   text-align: center;
+  font-weight: var(--weight-bold);
   font-size: var(--type-body-sm);
   font-variant-numeric: tabular-nums;
 }
@@ -188,7 +192,7 @@
   border-radius: var(--radius-circle);
   background: var(--teal);
   color: var(--on-accent);
-  font-size: var(--type-overline);
+  font-size: var(--type-caption);
   font-weight: var(--weight-bold);
   box-shadow: 0 0 0 var(--border-width) var(--teal-border);
 }

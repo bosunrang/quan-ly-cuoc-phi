@@ -26,6 +26,20 @@
   min-width: var(--layout-misa-table-min);
   table-layout: fixed;
 }
+@media (min-width: 901px) {
+  .catalog-toolbar.misa-toolbar:has(select) {
+    grid-template-columns: minmax(0, var(--layout-filter-search)) var(--layout-filter-province) 1fr;
+  }
+  .misa-toolbar .button {
+    justify-self: end;
+  }
+}
+.misa-table[data-compact="true"] td > :is(strong, span) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
 /* Tên khách, địa chỉ và mặt hàng chia đều phần còn lại. */
 .misa-table th.misa-col-date {
   width: var(--layout-col-date);

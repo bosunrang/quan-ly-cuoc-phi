@@ -2,6 +2,8 @@
 
 const { createReadStream, existsSync, statSync } = require('node:fs');
 const { extname, join, normalize, sep } = require('node:path');
+const { pipeline } = require('node:stream');
+const { createGzip } = require('node:zlib');
 
 // Biểu mẫu thông thường rất nhỏ. Route nhập dữ liệu hoặc khôi phục backup
 // khai báo giới hạn lớn hơn của riêng nó khi đăng ký với router.
@@ -69,15 +71,43 @@ function localIsoDate(date = new Date()) {
 
 // ---------------------------------------------------------------- phản hồi
 
+function acceptsGzip(res) {
+  // Trên cùng máy, gửi trực tiếp nhanh hơn nén và giải nén từng yêu cầu.
+  const address = res.socket?.remoteAddress;
+  if (address === '127.0.0.1' || address === '::1' || address === '::ffff:127.0.0.1') return false;
+  const encodings = res.req?.headers['accept-encoding'] ?? '';
+  return encodings.split(',').some((part) => {
+    const [encoding, quality] = part
+      .trim()
+      .toLowerCase()
+      .split(/\s*;\s*/);
+    return encoding === 'gzip' && (!quality || Number(quality.replace(/^q\s*=\s*/, '')) > 0);
+  });
+}
+
 function sendJson(res, status, payload) {
   const body = JSON.stringify(payload);
+  const length = Buffer.byteLength(body);
+  // Chỉ nén danh sách lớn, loại trừ phiên đăng nhập, thiết lập và tệp sao lưu.
+  const compress =
+    status === 200 &&
+    length >= 16384 &&
+    res.req?.method === 'GET' &&
+    /^\/api\/(?:fuel|sales-fuel|customers|carriers|entries|crm|misa|reports|dashboard)(?:[/?]|$)/.test(
+      res.req.url,
+    ) &&
+    acceptsGzip(res);
   res.writeHead(status, {
     'content-type': 'application/json; charset=utf-8',
-    'content-length': Buffer.byteLength(body),
+    ...(compress ? { 'content-encoding': 'gzip' } : { 'content-length': length }),
+    vary: 'Accept-Encoding',
     'cache-control': 'no-store',
     ...SECURITY_HEADERS,
   });
-  res.end(body);
+  if (!compress) return res.end(body);
+  const gzip = createGzip({ level: 1 });
+  pipeline(gzip, res, () => {});
+  gzip.end(body);
 }
 
 /** context: "METHOD /đường-dẫn" để log lỗi máy chủ biết thao tác nào gây ra. */
@@ -217,8 +247,11 @@ function serveStatic(root, pathname, res) {
   const type = MIME[extname(file).toLowerCase()] ?? 'application/octet-stream';
   const isHtml = type.startsWith('text/html');
   const isPwaMetadata = file.endsWith('sw.js') || file.endsWith('manifest.webmanifest');
+  const compress = acceptsGzip(res) && /\.(js|css)$/i.test(file) && statSync(file).size >= 4096;
   res.writeHead(200, {
     'content-type': type,
+    vary: 'Accept-Encoding',
+    ...(compress ? { 'content-encoding': 'gzip' } : {}),
     ...SECURITY_HEADERS,
     ...(isHtml ? { 'content-security-policy': CONTENT_SECURITY_POLICY } : {}),
     'cache-control':
@@ -231,9 +264,9 @@ function serveStatic(root, pathname, res) {
     ...(file.endsWith('sw.js') ? { 'service-worker-allowed': '/' } : {}),
   });
   // Lỗi đọc file (bị khóa/thay trong lúc cập nhật) không được làm sập tiến trình.
-  createReadStream(file)
-    .on('error', () => res.destroy())
-    .pipe(res);
+  const stream = createReadStream(file);
+  if (compress) pipeline(stream, createGzip(), res, () => {});
+  else pipeline(stream, res, () => {});
   return true;
 }
 

@@ -39,10 +39,12 @@ it("kinh doanh tự nhận tuyến, chỉ sửa hoặc bỏ điểm CRM lỗi, l
 	const date = "2026-12-17";
 	const member = { code: "KD01", name: "An" };
 	const missing = "Không tìm thấy vị trí".repeat(2);
-	const visits = ["Nhà A", missing, missing, "Nhà B"].map((address, i) => ({
-		address,
-		time: `1${i}:00:00`,
-	}));
+	const visits = ["Nhà A", missing, "Chưa xác định vị trí", "Nhà B"].map(
+		(address, i) => ({
+			address,
+			time: `1${i}:00:00`,
+		}),
+	);
 	const settings = vi.spyOn(repo, "settings").mockResolvedValue({
 		ownCode: member.code,
 		from: date,

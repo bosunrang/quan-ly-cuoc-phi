@@ -35,7 +35,7 @@ export function UsersPage({ currentUser, onRenameSelf }: UsersPageProps) {
 	const [status, setStatus] = useState("");
 	const [requestedPage, setPage] = useState(1);
 	const searchInput = useRef<HTMLInputElement>(null);
-	const table = useRef<HTMLElement>(null);
+	const panel = useRef<HTMLElement>(null);
 
 	const loadUsers = useCallback(
 		() => Promise.all([userRepository.list(), userRepository.grantablePages()]),
@@ -145,7 +145,10 @@ export function UsersPage({ currentUser, onRenameSelf }: UsersPageProps) {
 	const visible = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 	const changePage = (next: number) => {
 		setPage(next);
-		if (table.current) table.current.scrollTop = 0;
+		const list = panel.current?.querySelector(
+			".table-scroll, .mobile-record-results",
+		);
+		if (list) list.scrollTop = 0;
 	};
 	const changeSearch = (value: string) => {
 		setSearch(value);
@@ -173,7 +176,8 @@ export function UsersPage({ currentUser, onRenameSelf }: UsersPageProps) {
 				/>
 			</section>
 			<section
-				className="panel data-panel user-panel"
+				ref={panel}
+				className="panel catalog-panel user-panel"
 				aria-label="Danh sách người dùng"
 			>
 				<div className="user-toolbar">
@@ -217,110 +221,92 @@ export function UsersPage({ currentUser, onRenameSelf }: UsersPageProps) {
 					</select>
 				</div>
 				{filtered.length ? (
-					<>
-						<ResponsiveTable
-							label="Bảng tài khoản"
-							rows={visible}
-							locked={refreshing}
-							describe={(row) => ({
-								title: row.fullName,
-								subtitle:
-									"@" +
-									row.username +
-									(row.id === currentUser.id ? " · Đang đăng nhập" : ""),
-								fields: {
-									"Vai trò": row.isAdmin ? "Quản trị viên" : "Nhân viên",
-									"Thẻ được truy cập": row.isActive ? accessFor(row) : "—",
-									"Trạng thái": row.isActive
-										? row.mustChangePassword
-											? "Chờ đổi mật khẩu"
-											: "Đang hoạt động"
-										: "Đã khóa",
-								},
-								actions: renderActions(row),
-							})}
+					<ResponsiveTable
+						label="Bảng tài khoản"
+						rows={visible}
+						locked={refreshing}
+						describe={(row) => ({
+							title: row.fullName,
+							subtitle:
+								"@" +
+								row.username +
+								(row.id === currentUser.id ? " · Đang đăng nhập" : ""),
+							fields: {
+								"Vai trò": row.isAdmin ? "Quản trị viên" : "Nhân viên",
+								"Thẻ được truy cập": row.isActive ? accessFor(row) : "—",
+								"Trạng thái": row.isActive
+									? row.mustChangePassword
+										? "Chờ đổi mật khẩu"
+										: "Đang hoạt động"
+									: "Đã khóa",
+							},
+							actions: renderActions(row),
+						})}
+					>
+						<section
+							inert={refreshing}
+							aria-label="Bảng tài khoản"
+							// biome-ignore lint/a11y/noNoninteractiveTabindex: Cho phép cuộn bảng bằng bàn phím.
+							tabIndex={0}
+							className="table-scroll"
 						>
-							<section
-								inert={refreshing}
-								ref={table}
-								aria-label="Bảng tài khoản"
-								// biome-ignore lint/a11y/noNoninteractiveTabindex: Cho phép cuộn bảng bằng bàn phím.
-								tabIndex={0}
-								className="table-scroll user-table-wrap"
+							<table
+								className="data-table user-table"
+								aria-label="Tài khoản người dùng"
 							>
-								<table
-									className="data-table user-table"
-									aria-label="Tài khoản người dùng"
-								>
-									<colgroup>
-										<col className="user-name-column" />
-										<col className="user-login-column" />
-										<col className="user-role-column" />
-										<col />
-										<col className="user-status-column" />
-										<col className="user-actions-column" />
-									</colgroup>
-									<thead>
-										<tr>
-											<th scope="col">Người dùng</th>
-											<th scope="col">Tên đăng nhập</th>
-											<th scope="col">Vai trò</th>
-											<th scope="col">Thẻ được truy cập</th>
-											<th scope="col">Trạng thái</th>
-											<th scope="col">Thao tác</th>
-										</tr>
-									</thead>
-									<tbody>
-										{visible.map((user) => {
-											const self = user.id === currentUser.id;
+								<colgroup>
+									<col className="user-name-column" />
+									<col className="user-login-column" />
+									<col className="user-role-column" />
+									<col />
+									<col className="user-status-column" />
+									<col className="user-actions-column" />
+								</colgroup>
+								<thead>
+									<tr>
+										<th scope="col">Người dùng</th>
+										<th scope="col">Tên đăng nhập</th>
+										<th scope="col">Vai trò</th>
+										<th scope="col">Thẻ được truy cập</th>
+										<th scope="col">Trạng thái</th>
+										<th scope="col">Thao tác</th>
+									</tr>
+								</thead>
+								<tbody>
+									{visible.map((user) => {
+										const self = user.id === currentUser.id;
 
-											const access = accessFor(user);
-											return (
-												<tr key={user.id}>
-													<td>
-														<strong>{user.fullName}</strong>
-														{self && (
-															<span className="cell-meta">Đang đăng nhập</span>
-														)}
-														{user.isActive && user.mustChangePassword && (
-															<span className="cell-meta">
-																Chờ đổi mật khẩu
-															</span>
-														)}
-													</td>
-													<td>{user.username}</td>
-													<td>
-														{user.isAdmin ? "Quản trị viên" : "Nhân viên"}
-													</td>
-													<td>{user.isActive ? access : "—"}</td>
-													<td>
-														<StatusPill
-															tone={user.isActive ? "success" : "danger"}
-															icon={<i aria-hidden="true" />}
-														>
-															{user.isActive ? "Đang hoạt động" : "Đã khóa"}
-														</StatusPill>
-													</td>
-													<td>{renderActions(user)}</td>
-												</tr>
-											);
-										})}
-									</tbody>
-								</table>
-							</section>
-						</ResponsiveTable>
-						<Pagination
-							page={page}
-							pageCount={pageCount}
-							onPageChange={changePage}
-							label="Phân trang người dùng"
-							range={{
-								total: filtered.length,
-								size: PAGE_SIZE,
-								itemLabel: "người dùng",
-							}}
-						/>
-					</>
+										const access = accessFor(user);
+										return (
+											<tr key={user.id}>
+												<td>
+													<strong>{user.fullName}</strong>
+													{self && (
+														<span className="cell-meta">Đang đăng nhập</span>
+													)}
+													{user.isActive && user.mustChangePassword && (
+														<span className="cell-meta">Chờ đổi mật khẩu</span>
+													)}
+												</td>
+												<td>{user.username}</td>
+												<td>{user.isAdmin ? "Quản trị viên" : "Nhân viên"}</td>
+												<td>{user.isActive ? access : "—"}</td>
+												<td>
+													<StatusPill
+														tone={user.isActive ? "success" : "danger"}
+														icon={<i aria-hidden="true" />}
+													>
+														{user.isActive ? "Đang hoạt động" : "Đã khóa"}
+													</StatusPill>
+												</td>
+												<td>{renderActions(user)}</td>
+											</tr>
+										);
+									})}
+								</tbody>
+							</table>
+						</section>
+					</ResponsiveTable>
 				) : (
 					<EmptyState>
 						<div role="status">
@@ -335,6 +321,17 @@ export function UsersPage({ currentUser, onRenameSelf }: UsersPageProps) {
 						</div>
 					</EmptyState>
 				)}
+				<Pagination
+					page={page}
+					pageCount={pageCount}
+					onPageChange={changePage}
+					label="Phân trang người dùng"
+					range={{
+						total: filtered.length,
+						size: PAGE_SIZE,
+						itemLabel: "người dùng",
+					}}
+				/>
 			</section>
 
 			{action?.kind === "edit" && (
@@ -365,6 +362,7 @@ export function UsersPage({ currentUser, onRenameSelf }: UsersPageProps) {
 			)}
 			{action?.kind === "access" && (
 				<Dialog
+					notice={action.user.isActive ? "warning" : "info"}
 					title={
 						action.user.isActive ? "Khóa người dùng?" : "Mở khóa người dùng?"
 					}
@@ -389,6 +387,7 @@ export function UsersPage({ currentUser, onRenameSelf }: UsersPageProps) {
 			{action?.kind === "delete" && (
 				<Dialog
 					title="Xóa tài khoản nhân viên"
+					notice="delete"
 					subtitle={`Xóa tài khoản ${action.user.fullName} (${action.user.username})? Thao tác này không thể hoàn tác.`}
 					confirmLabel="Xóa tài khoản"
 					confirmClassName="danger"

@@ -86,7 +86,7 @@ export function AvatarDialog({ user, onChange, onClose }: AvatarDialogProps) {
 			<Dialog
 				key="remove"
 				title="Xóa ảnh đại diện?"
-				className="avatar-dialog"
+				notice="delete"
 				confirmLabel="Xóa ảnh"
 				confirmClassName="danger"
 				onClose={() => {

@@ -2,7 +2,7 @@
 
 const { transaction } = require('../db.cjs');
 const { writeAudit } = require('../audit.cjs');
-const { badRequest, notFound } = require('../http.cjs');
+const { badRequest, notFound, localIsoDate } = require('../http.cjs');
 const { canSeeEveryone } = require('../permissions.cjs');
 const {
   FUEL_TYPES,
@@ -13,11 +13,12 @@ const {
 } = require('../fuel/calculation.cjs');
 const { estimateRoute } = require('../fuel/routes.cjs');
 const { fetchPetrolimexPrices } = require('../fuel/online-prices.cjs');
-const { syncPetrolimexE10PriceWhenDue } = require('../fuel/price-sync.cjs');
+const { preparePrices, finishPriceSync } = require('../fuel/price-sync.cjs');
 const {
   consumptionProfiles,
   fuelHistory,
   listFuelData,
+  listFuelPrices,
   saveFuelRecord,
   deleteFuelRecord,
 } = require('../fuel/records.cjs');
@@ -28,14 +29,19 @@ function register(router) {
   router.get('/api/fuel', async (c) => {
     c.requirePage(PAGE);
     const isAdmin = canSeeEveryone(c.user);
-    // Đồng bộ trước khi trả màn hình. Nếu Petrolimex tạm lỗi, người dùng vẫn
-    // dùng được mốc giá đã lưu gần nhất.
-    try {
-      await syncPetrolimexE10PriceWhenDue(c.db, fetchPetrolimexPrices);
-    } catch {
-      // Giá online là tiện ích bổ sung, không được làm màn tính xăng bị lỗi.
-    }
-    return listFuelData(c.db, c.user, isAdmin, c.query, FUEL_TYPES);
+    const sync = await preparePrices(
+      c.db,
+      fetchPetrolimexPrices,
+      c.query.backgroundPrices === '1',
+      localIsoDate(),
+    );
+    return { ...listFuelData(c.db, c.user, isAdmin, c.query, FUEL_TYPES), ...sync };
+  });
+
+  router.get('/api/fuel/price-sync', async (c) => {
+    c.requirePage(PAGE);
+    const status = await finishPriceSync(c.db);
+    return { ...status, prices: listFuelPrices(c.db) };
   });
 
   // Chỉ một trang lịch sử, dùng khi chuyển trang hoặc lọc nhân viên.

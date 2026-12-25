@@ -7,6 +7,8 @@ const { join } = require('node:path');
 const { test } = require('node:test');
 const { DatabaseSync } = require('node:sqlite');
 const {
+  preparePrices,
+  finishPriceSync,
   syncPetrolimexE10Price,
   syncPetrolimexE10PriceWhenDue,
 } = require('../../server/fuel/price-sync.cjs');
@@ -107,6 +109,57 @@ test('không ghi đè mốc giá được nhập tay cùng ngày', async () => {
       db.prepare("SELECT price FROM fuel_prices WHERE region='region2'").get().price,
       28000,
     );
+  } finally {
+    db.close();
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('hai thẻ dùng chung một lần đồng bộ khi đã có giá, chờ kết quả trước khi lưu', async () => {
+  const { db, directory } = testDatabase();
+  try {
+    await syncPetrolimexE10Price(db, petrolimexPrice('2026-10-14', 20000));
+    const { promise, resolve } = Promise.withResolvers();
+    let calls = 0;
+    const load = () =>
+      preparePrices(
+        db,
+        () => {
+          calls++;
+          return promise;
+        },
+        true,
+        '2026-10-15',
+      );
+    assert.equal((await load()).priceSyncPending, true);
+    assert.equal((await load()).priceSyncPending, true);
+    const result = finishPriceSync(db);
+    resolve(await petrolimexPrice('2026-10-15', 21700)());
+    assert.deepEqual(await result, { priceSyncFailed: false });
+    assert.equal(db.prepare('SELECT COUNT(*) n FROM fuel_prices').get().n, 4);
+    assert.deepEqual(await load(), { priceSyncFailed: false });
+    assert.equal(calls, 1);
+  } finally {
+    db.close();
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('lỗi mạng chỉ tạm hoãn tự tải lại khi đã có giá phù hợp', async () => {
+  const { db, directory } = testDatabase();
+  try {
+    await syncPetrolimexE10Price(db, petrolimexPrice('2026-10-14', 20000));
+    let calls = 0;
+    const fail = async () => {
+      calls++;
+      throw new Error('offline');
+    };
+    await preparePrices(db, fail, true, '2026-10-15');
+    assert.equal((await finishPriceSync(db)).priceSyncFailed, true);
+    assert.deepEqual(await preparePrices(db, fail, true, '2026-10-15'), { priceSyncFailed: true });
+    assert.equal(calls, 1);
+    assert.deepEqual(await preparePrices(db, fail, true, '2026-10-13'), { priceSyncFailed: true });
+    assert.equal(calls, 2);
   } finally {
     db.close();
     rmSync(directory, { recursive: true, force: true });

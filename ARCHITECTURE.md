@@ -29,6 +29,8 @@ src/
   domain/               Model và quy tắc nghiệp vụ, không phụ thuộc React
     entries/            Model phiếu cước, kiểm tra hợp lệ, đối chiếu giá và repository
     fuel/               Tính chi phí, tra quãng đường, tìm địa điểm và repository
+    sales-fuel/         Ghép chặng CRM, tính km và tiền xăng kinh doanh
+    crm/                Đọc các cột check-in, check-out và kiểm tra dữ liệu
     users/              Tài khoản và thẻ được cấp
     auth/               Đăng nhập, phiên
     misa/               Dữ liệu bán hàng MISA và quy ước nhập Excel
@@ -39,14 +41,16 @@ src/
       components/       Bảng và thẻ phiếu, hộp thoại nhập, đơn MISA, nhà xe và phí
     carriers/           Chọn nhà xe, gán khách hàng, quản lý bảng cước và nhập Excel
     fuel/               Lập tuyến, định mức, lịch sử và chi tiết lần tính xăng
+    sales-fuel/         Lộ trình theo ngày, xử lý điểm thiếu địa chỉ và tra km
     reports/            Báo cáo gửi hàng và báo cáo chênh lệch nhà xe
     users/              Trang người dùng
       components/       Hộp thoại tài khoản và đặt lại mật khẩu
     misa/               Chọn file, kiểm tra trùng và xem trước dữ liệu MISA
+    crm/                Xem trước, nhập và lọc các lượt check-in
     settings/           Thông tin đơn vị, logo, sao lưu, khôi phục và xóa theo nhóm
   shared/
     api/                HTTP client duy nhất
-    lib/                Định dạng tiền, ngày, tên
+    lib/                Định dạng, truy vấn, bộ nhớ trang và vòng đời worker Excel
     ui/                 Dialog, Panel, Field, StatusPill, Alert
   styles/
     index.css           Điểm nhập CSS duy nhất, quy định thứ tự cascade
@@ -117,6 +121,9 @@ sau này tách ra máy riêng không phải viết lại.
 
 ## Đồng bộ danh sách và chỉnh sửa
 
+- Khi đổi phiên, ứng dụng thay bộ nhớ trang trong RAM. Lỗi quyền từ một yêu cầu của phiên trước không xóa dữ liệu của phiên mới.
+- MISA và CRM dùng chung `useWorkbookPreview` và `runWorkbookWorker`. Rời thẻ hoặc chọn tệp khác sẽ dừng worker đang đọc và hủy chờ phản hồi xem trước. Thao tác xác nhận nhập chạy riêng.
+- Khi tải lại danh mục xăng giao hàng, chỉ kết quả của lần tải gần nhất được cập nhật danh mục. Lọc lịch sử có thể chạy độc lập. Hai màn hình tính xăng chỉ nhận giá đồng bộ nếu vẫn sử dụng bảng giá đã gửi yêu cầu.
 - `useQuery` giữ kết quả gần nhất trong `data` để duy trì các lựa chọn của bộ lọc. Báo cáo chênh lệch dùng `current` cho bảng, số tổng hợp và nút xuất Excel. Chỉ khi tải thành công đúng bộ lọc thì `current` mới có dữ liệu.
 - `usePageCount` đưa danh sách phiếu cước và lịch sử xăng về trang cuối còn dữ liệu nếu tổng số bản ghi giảm.
 - Khi sửa hoặc xóa phiếu cước và lần tính xăng, gửi `updatedAt` của bản đã mở trong thân yêu cầu PATCH hoặc tham số truy vấn DELETE. Máy chủ kiểm tra quyền và phiên bản trong cùng giao dịch ghi. Khi gặp lỗi 409 với mã `ENTRY_CHANGED` hoặc `FUEL_RECORD_CHANGED`, giao diện tải lại danh sách và giữ nội dung người dùng đang sửa.
@@ -179,5 +186,6 @@ sau này tách ra máy riêng không phải viết lại.
 - Tổng quan và báo cáo chênh lệch cùng đối chiếu cước thực tế với đơn giá chuẩn
   đã lưu trên phiếu nhân với số lượng. Phiếu chưa có giá chuẩn được bỏ qua.
   Việc thay đổi bảng cước sau đó không làm đổi số liệu đã chốt.
-- Nhập Excel hiện hỗ trợ mẫu **Sổ chi tiết bán hàng MISA**; chưa hỗ trợ tự ánh
-  xạ các mẫu cột tùy biến khác.
+- Mỗi màn hình nhập Excel nhận diện các cột theo mẫu riêng, gồm sổ chi tiết
+  bán hàng MISA, báo cáo check-in CRM, danh sách khách hàng và bảng cước nhà xe.
+  Chưa có giao diện tự ánh xạ các cột tùy biến.

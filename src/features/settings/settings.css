@@ -50,7 +50,7 @@
   display: grid;
   gap: var(--space-label);
   margin: 0;
-  color: var(--muted);
+  color: var(--text-subtle);
   font-size: var(--type-field-label);
   font-weight: var(--weight-semibold);
   line-height: var(--line-compact);
@@ -96,7 +96,7 @@
   gap: var(--space-label);
 }
 .settings-field-label {
-  color: var(--muted);
+  color: var(--text-subtle);
   font-size: var(--type-field-label);
   font-weight: var(--weight-semibold);
   line-height: var(--line-compact);

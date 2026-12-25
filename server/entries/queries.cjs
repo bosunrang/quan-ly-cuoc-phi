@@ -52,28 +52,42 @@ function registerEntryQueries(router) {
     // Tìm không phân biệt dấu, hoa/thường và Đ/đ như trang Khách hàng. Chuẩn
     // hóa cũng bỏ ký tự đặc biệt nên "%" hay "_" không còn khớp mọi phiếu.
     const search = normalizeSearchText(String(c.query.search ?? '').slice(0, 100));
+    const shortMatch = 'instr(customer, ?) OR instr(carrier, ?) OR instr(recipient, ?)';
+    const filters = where.join(' AND ');
+    let clause = filters;
     if (search.length >= 3) {
       // Cụm từ nguyên văn giữ cách tìm một phần tên, cả khi có dấu cách.
-      where.push('e.id IN (SELECT rowid FROM entry_search WHERE entry_search MATCH ?)');
+      clause += ' AND e.id IN (SELECT rowid FROM entry_search WHERE entry_search MATCH ?)';
       params.push(`"${search}"`);
     } else if (search) {
       // Trigram cần ít nhất ba ký tự. Tên ngắn vẫn tìm được trên dữ liệu đã chuẩn hóa.
-      where.push(
-        `e.id IN (SELECT rowid FROM entry_search
-          WHERE instr(customer, ?) OR instr(carrier, ?) OR instr(recipient, ?))`,
-      );
+      clause += ` AND e.id IN (SELECT rowid FROM entry_search WHERE ${shortMatch})`;
       params.push(search, search, search);
     }
 
-    const clause = where.join(' AND ');
     const limit = Math.min(Math.max(Number(c.query.limit) || 25, 1), MAX_LIMIT);
     const offset = Math.max(Number(c.query.offset) || 0, 0);
 
+    const summary = c.db
+      .prepare(
+        `SELECT COUNT(*) AS count, COALESCE(SUM(e.total_fee + e.other_fee), 0) AS total,
+                COALESCE(SUM(e.transport_fee + e.gate_fee), 0) AS shipping_total
+           FROM entries e WHERE ${clause}`,
+      )
+      .get(...params);
+    // Khi từ khóa ngắn khớp nhiều phiếu, tránh quét lại toàn bộ bảng tìm kiếm
+    // để lấy một trang đầu. Giữ nguyên các điều kiện quyền và bộ lọc trước đó.
+    if (search && search.length < 3 && summary.count > 2000 && offset < 500) {
+      clause = `${filters} AND EXISTS (SELECT 1 FROM entry_search WHERE rowid=e.id AND (${shortMatch}))`;
+    }
     // Lấy id của trang trước (MATERIALIZED để LIMIT/OFFSET dạng tham số vẫn
     // chỉ đọc đúng một trang), rồi mới nối bảng.
-    const rows = c.db
-      .prepare(
-        `WITH page AS MATERIALIZED (
+    const rows =
+      offset >= summary.count
+        ? []
+        : c.db
+            .prepare(
+              `WITH page AS MATERIALIZED (
          SELECT e.id FROM entries e
           WHERE ${clause}
           ORDER BY e.entry_date DESC, e.id DESC
@@ -85,16 +99,8 @@ function registerEntryQueries(router) {
            LEFT JOIN employees ON employees.id = e.employee_id
           WHERE e.id IN (SELECT id FROM page)
           ORDER BY e.entry_date DESC, e.id DESC`,
-      )
-      .all(...params, limit, offset);
-
-    const summary = c.db
-      .prepare(
-        `SELECT COUNT(*) AS count, COALESCE(SUM(e.total_fee + e.other_fee), 0) AS total,
-                COALESCE(SUM(e.transport_fee + e.gate_fee), 0) AS shipping_total
-           FROM entries e WHERE ${clause}`,
-      )
-      .get(...params);
+            )
+            .all(...params, limit, offset);
 
     return {
       items: rows.map((row) => toApi(row, c.user)),

@@ -2,6 +2,7 @@
 const { app, BrowserWindow } = require('electron');
 const { setTimeout: wait } = require('node:timers/promises');
 const assert = require('node:assert/strict');
+const XLSX = require('xlsx-js-style');
 const labels = require('../../shared/page-labels.json');
 const scan = require('./scan.cjs');
 const { roles } = require('../../tools/ui-roles.cjs');
@@ -42,7 +43,9 @@ const focusPages = new Set(['entries', 'customers', 'employees', 'users', 'fuel'
 const stable = {};
 for (const q of [
   '.dialog-header h3',
-  '.dialog-drawer .dialog-header',
+  '.dialog-header',
+  '.mobile-search-head',
+  '.vn-date-head',
   '.dialog-footer',
   '.table-scroll .data-table th',
   '.status-pill',
@@ -68,6 +71,22 @@ stable['.pagination'] = { color: 'muted', 'font-size': 'type-caption' };
 stable['.pagination:not(.pagination-range)'] = { gap: 'space-2' };
 stable['.pagination-range'] = { gap: 'space-4' };
 stable['.pagination-footer'] = { background: 'pagination-footer-bg' };
+
+function sampleWorkbook(page) {
+  const rows =
+    page === 'crm'
+      ? [
+          ['Người thực hiện', 'Thời gian check in', 'Địa chỉ check in'],
+          ['Nguyễn An (KD999)', '25/12/2026 08:30:00', 'Đà Nẵng'],
+        ]
+      : [
+          ['Ngày chứng từ', 'Tên khách hàng', 'Tên hàng', 'Số lượng', 'Tỉnh/Thành phố'],
+          ['25/12/2026', 'Nguyễn An', 'Hàng mẫu', 5, 'Đà Nẵng'],
+        ];
+  const book = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(rows), 'Data');
+  return XLSX.write(book, { type: 'base64', bookType: 'xlsx' });
+}
 
 async function test() {
   console.log('Khởi động Electron');
@@ -143,6 +162,31 @@ async function test() {
     if (tables.has(key)) await exists('.data-table tbody tr:nth-child(2)');
     await until("!document.querySelector('.page-stack [aria-busy=true]')");
     await measure(key);
+    if (key === 'misa' || key === 'crm') {
+      // Chạy qua worker của bản build và API xem trước, đóng trước bước ghi.
+      await run(`(() => {
+        const input = document.querySelector('.misa-import-card input[type=file]');
+        const bytes = Uint8Array.fromBase64('${sampleWorkbook(key)}');
+        const transfer = new DataTransfer();
+        transfer.items.add(new File([bytes], 'sample.xlsx'));
+        input.files = transfer.files;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      })()`);
+      await until(
+        "document.querySelector('.dialog tbody')?.textContent.includes('Nguyễn An')",
+        'Xem trước ' + key,
+      );
+      await measure(key, 'workbook');
+      await click('.dialog-close');
+      await until("!document.querySelector('.dialog')");
+    }
+    if (key === 'misa') {
+      await click('.misa-toolbar button[aria-expanded=false]');
+      await exists('.misa-table[data-compact=false]');
+      await measure(key, 'expanded');
+      await click('.misa-toolbar button[aria-expanded=true]');
+      await exists('.misa-table[data-compact=true]');
+    }
     if (tables.has(key) || ['fuel', 'sales_fuel', 'carriers'].includes(key)) {
       const point = await run(
         "(()=>{const e=document.querySelector('tbody tr:nth-child(2) td:first-child,.carrier-choice:not(.is-selected),.fuel-history-list article:not(.is-voided)');e.scrollIntoView({block:'center',behavior:'instant'});const r=e.getBoundingClientRect();return {x:Math.round(r.x+15),y:Math.round(r.y+10)}})()",
@@ -175,8 +219,26 @@ async function test() {
       await resize(390, 844);
       await exists('.dialog-header');
       await measure(key, 'dialog-mobile');
+      if (key === 'users') {
+        const sales = '.user-dialog input[aria-label="Tính xăng kinh doanh"]';
+        await click(sales);
+        await exists('.user-page-picker select');
+        await measure(key, 'dialog-sales-mobile');
+        await resize(1366, 768);
+        await measure(key, 'dialog-sales');
+        await click(sales);
+        await exists('.user-dialog input[aria-label="Tính xăng giao hàng"]');
+      }
+      if (key === 'employees') {
+        await run(
+          "(()=>{const s=document.querySelector('.employee-identity select');s.value='sales';s.dispatchEvent(new Event('change',{bubbles:true}))})()",
+        );
+        await exists('.employee-picker input');
+        await measure(key, 'dialog-sales');
+      }
       await resize(1366, 768);
       await click('.dialog-close');
+      if (key === 'employees') await click('.discard-dialog .danger');
       await until("!document.querySelector('.dialog')");
     }
     await resize(390, 844);
@@ -185,6 +247,36 @@ async function test() {
       await exists('.mobile-record-card[open]');
     }
     await measure(key, 'mobile');
+    if (key === 'reports_carrier') {
+      const toggle = 'button[aria-controls=variance-filters]';
+      await click(toggle);
+      await exists('#variance-filters[hidden]');
+      await measure(key, 'collapsed');
+      await click(toggle);
+      await exists('#variance-filters:not([hidden]) label select');
+    }
+    if (key === 'users') {
+      await click('.mobile-record-card[open] summary');
+      await resize(320, 640);
+      await until(
+        `(() => {
+        const list = document.querySelector('.user-panel .mobile-record-results');
+        return list.children[1].getBoundingClientRect().bottom <= list.getBoundingClientRect().bottom;
+      })()`,
+        'Đủ chỗ cho hai tài khoản trên màn hình thấp',
+      );
+      await measure(key, 'compact');
+    }
+    if (tables.has(key)) {
+      await resize(768, 1024);
+      await until("document.querySelector('.mobile-record-results')?.clientHeight > 0");
+      await measure(key, 'tablet');
+      await click('.mobile-record-table-toggle button');
+      await until("document.querySelector('.data-table')?.clientHeight > 0");
+      await measure(key, 'tablet-full');
+      await click('.mobile-record-table-toggle button');
+      await until("document.querySelector('.mobile-record-results')?.clientHeight > 0");
+    }
     await resize(1366, 768);
     console.log('Đã đo', labels[key]);
   }

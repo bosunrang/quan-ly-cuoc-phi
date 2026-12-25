@@ -14,6 +14,36 @@ const { join } = require('node:path');
 
 const { createApp } = require('../../server/index.cjs');
 const auth = require('../../server/auth.cjs');
+const { sendJson } = require('../../server/http.cjs');
+const { PassThrough } = require('node:stream');
+const { buffer } = require('node:stream/consumers');
+const { gunzipSync } = require('node:zlib');
+
+test('chỉ nén danh sách lớn khi thiết bị từ xa chấp nhận gzip', async () => {
+  const payload = { items: Array(1000).fill('Mã kiểm tra quãng đường') };
+  for (const [address, url, accept, compress] of [
+    ['192.168.1.10', '/api/fuel?limit=10', 'br, gzip', true],
+    ['192.168.1.10', '/api/fuel', 'gzip; q=0', false],
+    ['192.168.1.10', '/api/settings', 'gzip', false],
+    ['127.0.0.1', '/api/fuel', 'gzip', false],
+  ]) {
+    const res = new PassThrough();
+    res.req = Object.assign(new PassThrough(), {
+      method: 'GET',
+      url,
+      headers: { 'accept-encoding': accept },
+    });
+    res.socket = { remoteAddress: address };
+    res.writeHead = (status, headers) => {
+      assert.equal(status, 200);
+      assert.equal(headers.vary, 'Accept-Encoding');
+      assert.equal(headers['content-encoding'], compress ? 'gzip' : undefined);
+    };
+    const bytes = buffer(res);
+    sendJson(res, 200, payload);
+    assert.deepEqual(JSON.parse(compress ? gunzipSync(await bytes) : await bytes), payload);
+  }
+});
 
 let app;
 let baseUrl;

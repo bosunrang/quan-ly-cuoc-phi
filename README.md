@@ -240,13 +240,18 @@ hãy kiểm tra khóa và quyền sử dụng các dịch vụ trên máy chủ.
 npm run check
 ```
 
-Gồm kiểm tra token và class JSX, lint (Biome), typecheck, kiểm tra cú pháp
-Electron, Vitest, kiểm thử máy chủ và đo giao diện thực tế bằng Electron.
+Lệnh này kiểm tra token và class JSX, chạy Biome, TypeScript, Vitest, kiểm thử
+máy chủ và đo giao diện thực tế bằng Electron. Bước `npm run check:server`
+quét cú pháp các tệp JavaScript trong `electron`, `server`, `shared`, `tools`
+và `public`. Bước `npm run test:server` tự tìm các tệp `*.test.cjs` bên dưới
+`tests/server`.
 
 Chạy `npm run hooks:install` một lần trên bản sao mới để bật kiểm tra trước
 commit cho kho này. Dùng `npm run ui:check` để kiểm tra tĩnh và
 `npm run ui:render` để đo 13 thẻ với dữ liệu thử riêng. Xem
 [quy tắc giao diện](docs/DESIGN-SYSTEM.md) để thêm thành phần hoặc thẻ mới.
+Phép thử nhập Excel tạo hai tệp mẫu cho MISA và CRM, mở màn hình xem trước
+qua worker của bản dựng rồi đóng hộp thoại trước khi ghi dữ liệu.
 
 Test máy chủ tập trung vào ranh giới quyền: nhân viên không vào được màn hình
 quản trị, không thấy phiếu người khác, không sửa được phiếu người khác, và không
@@ -270,12 +275,12 @@ Mã nguồn và các bộ cài được phát hành tại
 Trước khi phát hành, kiểm tra phiên bản trong `package.json` và
 `package-lock.json`, chạy `npm run check` và commit các thay đổi. Đẩy
 nhánh `main` trước, sau đó chỉ đẩy tag của phiên bản cần phát hành.
-Với phiên bản 4.1.2, chạy lần lượt các lệnh sau.
+Với phiên bản 4.1.3, chạy lần lượt các lệnh sau.
 
 ```bash
 git push origin main
-git tag -a v4.1.2 -m "v4.1.2"
-git push origin refs/tags/v4.1.2
+git tag -a v4.1.3 -m "v4.1.3"
+git push origin refs/tags/v4.1.3
 ```
 
 GitHub Actions sẽ kiểm tra lại mã nguồn, đóng gói Windows và tạo GitHub

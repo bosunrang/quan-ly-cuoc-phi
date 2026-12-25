@@ -182,6 +182,7 @@ export function SettingsDataPanel({ schemaVersion, showNotice }: Props) {
 			{recoveryCode && (
 				<Dialog
 					title="Lưu mã khôi phục"
+					notice="info"
 					subtitle="Mã này chỉ hiển thị một lần và sẽ bị vô hiệu sau khi dùng."
 					footer={
 						<button
@@ -206,6 +207,8 @@ export function SettingsDataPanel({ schemaVersion, showNotice }: Props) {
 			{backupFile && (
 				<Dialog
 					title="Nhập backup"
+					notice="warning"
+					confirmClassName="danger"
 					subtitle="Dữ liệu nghiệp vụ hiện tại sẽ được thay thế bằng dữ liệu trong tệp backup."
 					confirmLabel="Nhập backup"
 					onClose={() => setBackupFile(null)}

@@ -86,6 +86,40 @@ test('web thêm liên kết CRM mà desktop 48 vẫn mở được, sau đó nâ
   }
 });
 
+test('chỉ mục CRM nhận dữ liệu cũ và theo dõi thay đổi sau khi mở chung với desktop', () => {
+  const file = join(workDir, 'crm-v51.sqlite');
+  const old = openDatabase(file);
+  old.exec(`DROP TRIGGER crm_search_insert; DROP TRIGGER crm_search_update;
+    DROP TRIGGER crm_search_delete; DROP TABLE crm_search; DROP INDEX crm_list_idx;
+    PRAGMA user_version = 51;
+    INSERT INTO crm_visits(crm_code,full_name,visit_date,visit_time,address,activity,
+      checkout_at,checkout_address,source_file,imported_at)
+    VALUES('KD1','Đỗ Ánh','2026-12-18','09:00:00','Đường Trần Phú','Thăm','','','file','')`);
+  old.close();
+  for (const sharedDesktop of [true, true, false]) {
+    const db = openDatabase(file, { sharedDesktop });
+    try {
+      assert.equal(
+        db.prepare('PRAGMA user_version').get().user_version,
+        sharedDesktop ? 51 : SCHEMA_VERSION,
+      );
+      const hits = (term) =>
+        db.prepare('SELECT count(*) AS n FROM crm_search WHERE crm_search MATCH ?').get(term).n;
+      assert.equal(hits('"duong tran"'), 1);
+      assert.equal(hits('"do anh"'), 1);
+      if (!sharedDesktop) {
+        db.exec("UPDATE crm_visits SET address='Huế'");
+        assert.equal(hits('"duong tran"'), 0);
+        assert.equal(hits('hue'), 1);
+        db.exec('DELETE FROM crm_visits');
+        assert.equal(hits('hue'), 0);
+      }
+    } finally {
+      db.close();
+    }
+  }
+});
+
 test('khôi phục bản sao lưu tự động, có bản chụp an toàn để hoàn tác', async () => {
   await call('POST', '/api/customers', { token: adminToken, body: { customerName: 'Khách Cũ' } });
   // Bản sao lưu "hôm qua" chỉ có Khách Cũ.

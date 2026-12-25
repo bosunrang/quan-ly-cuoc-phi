@@ -1,6 +1,6 @@
 import { ChevronDown } from "lucide-react";
 import { Fragment, type ReactNode, useState } from "react";
-import { useMobileLayout } from "../lib/useMobileLayout";
+import { useNarrowTable } from "../lib/useMobileLayout";
 
 interface Summary {
 	title: string;
@@ -24,7 +24,7 @@ export function ResponsiveTable<T extends { id: number }>({
 	label: string;
 	locked?: boolean;
 }) {
-	const mobile = useMobileLayout();
+	const mobile = useNarrowTable();
 	const [full, setFull] = useState(false);
 	if (!mobile) return children;
 	return (

@@ -1,4 +1,5 @@
 import { api } from "../../shared/api/client";
+import { pageCache } from "../../shared/lib/pageCache";
 export interface FuelPrice {
 	id: number;
 	effectiveDate: string;
@@ -7,8 +8,13 @@ export interface FuelPrice {
 	price: number;
 	source: string;
 }
-export interface FuelData {
+export interface FuelRates {
 	prices: FuelPrice[];
+	priceSyncFailed?: boolean;
+	priceSyncPending?: boolean;
+}
+export interface FuelData extends FuelRates {
+	catalogVersion?: string;
 	employees: Array<{ id: number; name: string }>;
 	currentEmployee: { id: number; name: string } | null;
 	locations: Array<{
@@ -82,9 +88,33 @@ type FuelVersion = Pick<FuelData["records"][number], "id" | "updatedAt">;
 type SavedFuelRecord = FuelVersion & { totalFee: number };
 
 export const fuelRepository = {
+	syncedPrices(page: "fuel" | "sales-fuel", signal: AbortSignal) {
+		return api<FuelRates>("GET", `/api/${page}/price-sync`, undefined, {
+			signal,
+		});
+	},
 	/** Danh mục (địa điểm, giá, quãng đường…) kèm trang lịch sử đầu tiên. */
-	list: (params?: FuelHistoryParams): Promise<FuelData> =>
-		api("GET", `/api/fuel${historySearch(params)}`),
+	async list(params?: FuelHistoryParams): Promise<FuelData> {
+		type Catalog = Pick<FuelData, "catalogVersion" | "locations" | "distances">;
+		const cache = pageCache();
+		const known = cache.get("fuel-catalog") as Catalog | undefined;
+		const query = new URLSearchParams(historySearch(params));
+		query.set("backgroundPrices", "1");
+		if (known?.catalogVersion)
+			query.set("catalogVersion", known.catalogVersion);
+		const data = await api<FuelData>("GET", `/api/fuel?${query}`);
+		if (
+			known &&
+			data.catalogVersion &&
+			data.catalogVersion === known.catalogVersion
+		)
+			return { ...data, ...known };
+		if (data.catalogVersion) {
+			const { catalogVersion, locations, distances } = data;
+			cache.set("fuel-catalog", { catalogVersion, locations, distances });
+		}
+		return data;
+	},
 	/** Chỉ trang lịch sử: dùng khi chuyển trang hoặc lọc nhân viên. */
 	history: (params?: FuelHistoryParams): Promise<FuelHistory> =>
 		api("GET", `/api/fuel/records${historySearch(params)}`),

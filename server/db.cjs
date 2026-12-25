@@ -1,10 +1,11 @@
 'use strict';
+const { randomUUID } = require('node:crypto');
 
 const { DatabaseSync } = require('node:sqlite');
 const { mkdirSync } = require('node:fs');
 const { dirname } = require('node:path');
 
-const SCHEMA_VERSION = 51;
+const SCHEMA_VERSION = 52;
 
 /** Chuẩn hóa tiếng Việt để tìm kiếm không phân biệt dấu, hoa/thường và Đ/đ. */
 function normalizeSearchText(value) {
@@ -105,9 +106,9 @@ function backfillStandardTransportFees(db) {
 function migrate(db, sharedDesktop) {
   const row = db.prepare('PRAGMA user_version').get();
   const current = Number(row?.user_version ?? 0);
-  // Bước 49–51 chỉ thêm bảng. Giữ nguyên phiên bản tệp dùng chung
+  // Bước 49–52 chỉ thêm bảng, chỉ mục và trigger. Giữ phiên bản tệp dùng chung
   // để desktop cũ vẫn có thể mở lại dữ liệu sau khi chạy web.
-  const keepVersion = sharedDesktop && [48, 49, 50].includes(current) && SCHEMA_VERSION === 51;
+  const keepVersion = sharedDesktop && [48, 49, 50, 51].includes(current) && SCHEMA_VERSION === 52;
   if (sharedDesktop && current !== SCHEMA_VERSION && !keepVersion) {
     throw new Error('Dữ liệu máy chủ không khớp phiên bản.');
   }
@@ -963,6 +964,35 @@ function migrate(db, sharedDesktop) {
         FOREIGN KEY(user_id, page_key) REFERENCES user_pages(user_id, page_key) ON DELETE CASCADE
       )`);
     }
+    if (current < 52) {
+      // Bản web dùng chung tệp có thể đã dựng chỉ mục trước khi desktop nâng cấp.
+      const indexed = db
+        .prepare("SELECT 1 FROM sqlite_master WHERE type='trigger' AND name='crm_search_insert'")
+        .get();
+      db.exec(`
+        CREATE INDEX IF NOT EXISTS crm_list_idx ON crm_visits(visit_date DESC,full_name,visit_time,id);
+        CREATE VIRTUAL TABLE IF NOT EXISTS crm_search USING fts5(search_text, tokenize='trigram');
+        CREATE TRIGGER IF NOT EXISTS crm_search_insert AFTER INSERT ON crm_visits BEGIN
+          INSERT INTO crm_search(rowid,search_text) VALUES(new.id,
+            vn_normalize(new.full_name || ' ' || new.crm_code || ' ' || new.activity || ' ' || new.address));
+        END;
+        CREATE TRIGGER IF NOT EXISTS crm_search_update AFTER UPDATE OF id,full_name,crm_code,activity,address ON crm_visits BEGIN
+          UPDATE crm_search SET rowid=new.id, search_text=
+            vn_normalize(new.full_name || ' ' || new.crm_code || ' ' || new.activity || ' ' || new.address)
+            WHERE rowid=old.id;
+        END;
+        CREATE TRIGGER IF NOT EXISTS crm_search_delete AFTER DELETE ON crm_visits BEGIN
+          DELETE FROM crm_search WHERE rowid=old.id;
+        END;
+      `);
+      if (!indexed)
+        db.exec(`
+        DELETE FROM crm_search;
+        INSERT INTO crm_search(rowid,search_text)
+        SELECT id, vn_normalize(full_name || ' ' || crm_code || ' ' || activity || ' ' || address)
+        FROM crm_visits;
+      `);
+    }
     if (!keepVersion) db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
     db.exec('COMMIT');
   } catch (error) {
@@ -1025,7 +1055,21 @@ function transaction(db, work) {
   }
 }
 
+const versions = new WeakMap();
+/** total_changes theo dõi ghi tại kết nối này, data_version bắt ghi từ desktop khác. */
+function databaseVersion(db) {
+  const { local, external } = db
+    .prepare('SELECT total_changes() AS local, data_version AS external FROM pragma_data_version')
+    .get();
+  const last = versions.get(db);
+  if (last && last.local === local && last.external === external) return last.version;
+  const version = randomUUID();
+  versions.set(db, { local, external, version });
+  return version;
+}
+
 module.exports = {
+  databaseVersion,
   openDatabase,
   linkEntriesToCatalog,
   backfillStandardTransportFees,

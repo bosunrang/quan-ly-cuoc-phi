@@ -69,7 +69,7 @@ const roles = {
     'font-size': 'type-table',
     'font-weight': 'weight-bold',
   },
-  '.data-table :where(td)': { color: 'text-body' },
+  '.data-table :where(td)': { color: 'table-body-text' },
   '.table-scroll .data-table tbody tr:is(:hover, :focus-within) td': {
     background: 'table-row-hover',
   },
@@ -80,8 +80,9 @@ const roles = {
   '.pagination': { gap: 'space-2', 'font-size': 'type-caption', color: 'muted' },
   '.pagination-footer': { background: 'pagination-footer-bg', 'min-height': 'pagination-height' },
   '.dialog-header h3': { 'font-size': 'type-dialog-title', 'font-weight': 'weight-bold' },
-  '.dialog-header': { background: 'surface-subtle' },
-  '.dialog-drawer .dialog-header': { background: 'panel-head-bg' },
+  '.dialog-header': { background: 'panel-head-bg' },
+  '.mobile-search-head': { background: 'panel-head-bg' },
+  '.vn-date-head': { background: 'panel-head-bg' },
   '.dialog-footer': { background: 'footer-bg', gap: 'space-2' },
   '.status-pill': {
     'font-size': 'type-caption',

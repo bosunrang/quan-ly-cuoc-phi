@@ -21,6 +21,7 @@
 }
 .fuel-record-amounts strong {
   color: var(--teal-dark);
+  font-weight: var(--weight-bold);
   font-size: var(--type-heading-lg);
   line-height: var(--line-heading);
 }

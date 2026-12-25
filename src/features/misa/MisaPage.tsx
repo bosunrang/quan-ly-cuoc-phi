@@ -1,18 +1,12 @@
 import { Database, Search, Upload } from "lucide-react";
-import {
-	type ChangeEvent,
-	useCallback,
-	useEffect,
-	useRef,
-	useState,
-} from "react";
-import type {
-	MisaImportPreview,
-	MisaListFilters,
-} from "../../domain/misa/misa.model";
+import { useCallback, useEffect, useState } from "react";
+import type { MisaListFilters } from "../../domain/misa/misa.model";
 import { misaRepository } from "../../domain/misa/misa.repository";
 import { formatDate, formatDateTime } from "../../shared/lib/format";
+import { useDebouncedValue } from "../../shared/lib/useDebouncedValue";
+import { useNarrowTable } from "../../shared/lib/useMobileLayout";
 import { useQuery } from "../../shared/lib/useQuery";
+import { useWorkbookPreview } from "../../shared/lib/useWorkbookPreview";
 import { Alert } from "../../shared/ui/Alert";
 import { Pagination } from "../../shared/ui/Pagination";
 import { EmptyState, LoadingState } from "../../shared/ui/Panel";
@@ -24,16 +18,27 @@ import { parseMisaWorkbook } from "./misa.workbook";
 const number = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
 
 export function MisaPage() {
-	const inputRef = useRef<HTMLInputElement>(null);
+	const narrow = useNarrowTable();
+	const [expanded, setExpanded] = useState(false);
 	const [searchInput, setSearchInput] = useState("");
 	const [filters, setFilters] = useState<MisaListFilters>({
 		page: 1,
 		pageSize: 50,
 	});
-	const [preview, setPreview] = useState<MisaImportPreview | null>(null);
-	const [isReading, setIsReading] = useState(false);
-	const [error, setError] = useState<string | null>(null);
-	const [importNotice, setImportNotice] = useState<string | null>(null);
+	const {
+		inputRef,
+		preview,
+		setPreview,
+		isReading,
+		error,
+		importNotice,
+		setImportNotice,
+		handleFile,
+	} = useWorkbookPreview(
+		parseMisaWorkbook,
+		(parsed, _name, signal) => misaRepository.preview(parsed, signal),
+		"Không thể đọc file MISA đã chọn.",
+	);
 
 	const query = useCallback(() => misaRepository.list(filters), [filters]);
 	const {
@@ -49,36 +54,14 @@ export function MisaPage() {
 			? "misa"
 			: undefined,
 	);
+	const search = useDebouncedValue(searchInput, 120);
 	useEffect(() => {
-		const timer = window.setTimeout(() => {
-			setFilters((current) => {
-				if ((current.search ?? "") === searchInput) return current;
-				return { ...current, search: searchInput, page: 1 };
-			});
-		}, 120);
-		return () => window.clearTimeout(timer);
-	}, [searchInput]);
-
-	async function handleFile(event: ChangeEvent<HTMLInputElement>) {
-		const file = event.target.files?.[0];
-		if (!file) return;
-		setIsReading(true);
-		setError(null);
-		setImportNotice(null);
-		try {
-			const parsed = await parseMisaWorkbook(file);
-			setPreview(await misaRepository.preview(parsed));
-		} catch (cause) {
-			setError(
-				cause instanceof Error
-					? cause.message
-					: "Không thể đọc file MISA đã chọn.",
-			);
-		} finally {
-			setIsReading(false);
-			event.target.value = "";
-		}
-	}
+		setFilters((current) =>
+			(current.search ?? "") === search
+				? current
+				: { ...current, search, page: 1 },
+		);
+	}, [search]);
 
 	async function confirmImport() {
 		if (!preview) return;
@@ -139,7 +122,7 @@ export function MisaPage() {
 				)
 			) : (
 				<section className="panel catalog-panel">
-					<div className="catalog-toolbar">
+					<div className="catalog-toolbar misa-toolbar">
 						<label className="catalog-field">
 							<span>Tìm khách hàng</span>
 							<div data-focus-frame className="catalog-search">
@@ -171,6 +154,16 @@ export function MisaPage() {
 								))}
 							</select>
 						</label>
+						{!narrow && data.items.length > 0 && (
+							<button
+								className="button secondary"
+								type="button"
+								aria-expanded={expanded}
+								onClick={() => setExpanded(!expanded)}
+							>
+								{expanded ? "Thu gọn dòng" : "Xem đủ nội dung"}
+							</button>
+						)}
 					</div>
 
 					{!current ? (
@@ -206,7 +199,10 @@ export function MisaPage() {
 								inert={refreshing}
 								className="table-scroll"
 							>
-								<table className="data-table misa-table">
+								<table
+									className="data-table misa-table"
+									data-compact={!narrow && !expanded}
+								>
 									<thead>
 										<tr>
 											<th scope="col" className="misa-col-date">
@@ -242,10 +238,10 @@ export function MisaPage() {
 													<strong>{row.customerName}</strong>
 												</td>
 												<td className="misa-address-cell">
-													{row.address || "—"}
+													<span>{row.address || "—"}</span>
 												</td>
 												<td className="misa-product-cell">
-													{row.productName || "—"}
+													<span>{row.productName || "—"}</span>
 												</td>
 												<td className="table-number misa-col-quantity strong-number">
 													{number.format(row.quantitySold)}

@@ -1,10 +1,9 @@
 import { readSheet } from "read-excel-file/web-worker";
 import type { MisaParsedFile } from "../../domain/misa/misa.model";
+import type { WorkbookResult } from "../../shared/lib/workbookWorker";
 import { parseMisaRows } from "./misa.import";
 
-export type MisaWorkerResponse =
-	| { ok: true; parsed: MisaParsedFile }
-	| { ok: false; error: string };
+type MisaWorkerResponse = WorkbookResult<MisaParsedFile>;
 
 // Đọc XML của file Excel và chuẩn hóa hàng chục nghìn dòng MISA tốn vài giây;
 // chạy trong Web Worker để màn hình vẫn phản hồi trong lúc chờ.

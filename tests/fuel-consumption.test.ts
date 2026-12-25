@@ -6,6 +6,7 @@ import {
 	fuelRepository,
 } from "../src/domain/fuel/fuel.repository";
 import { FuelPage } from "../src/features/fuel/FuelPage";
+import { useFuelData } from "../src/features/fuel/useFuelData";
 import { ApiError } from "../src/shared/api/client";
 
 const data: FuelData = {
@@ -98,6 +99,59 @@ afterEach(async () => {
 	container.remove();
 	vi.restoreAllMocks();
 	vi.unstubAllGlobals();
+});
+
+it.each(["success", "error"])(
+	"không để lượt mở cũ ghi đè danh mục mới khi trả về %s",
+	async (outcome) => {
+		let current!: ReturnType<typeof useFuelData>;
+		function Probe() {
+			current = useFuelData();
+			return null;
+		}
+		let finish!: () => void;
+		vi.mocked(fuelRepository.list).mockReturnValueOnce(
+			new Promise((resolve, reject) => {
+				finish = () =>
+					outcome === "success"
+						? resolve({ ...data, prices: [] })
+						: reject(new Error("Lỗi yêu cầu cũ"));
+			}),
+		);
+		await act(async () => root.render(createElement(Probe)));
+		await act(async () => current.load());
+		await act(async () => finish());
+		expect(current.data?.prices).toEqual(data.prices);
+		expect(current.error).toBeNull();
+		expect(current.refreshing).toBe(false);
+	},
+);
+
+it("ngừng chờ đồng bộ giá cũ khi nhận danh mục mới", async () => {
+	let current!: ReturnType<typeof useFuelData>;
+	function Probe() {
+		current = useFuelData();
+		return null;
+	}
+	let finish!: () => void;
+	const sync = vi.spyOn(fuelRepository, "syncedPrices").mockImplementation(
+		() =>
+			new Promise((resolve) => {
+				finish = () => resolve({ prices: [] });
+			}),
+	);
+	vi.mocked(fuelRepository.list).mockResolvedValueOnce({
+		...data,
+		priceSyncPending: true,
+	});
+	await act(async () => root.render(createElement(Probe)));
+	const [page, signal] = sync.mock.calls[0];
+	expect(page).toBe("fuel");
+	expect(signal.aborted).toBe(false);
+	await act(async () => current.load());
+	expect(signal.aborted).toBe(true);
+	await act(async () => finish());
+	expect(current.data?.prices).toEqual(data.prices);
 });
 
 const pointA = () =>

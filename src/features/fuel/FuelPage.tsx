@@ -353,6 +353,7 @@ export function FuelPage({ user }: { user?: CurrentUser }) {
 							type="button"
 							disabled={
 								refreshing ||
+								(priceMode === "auto" && data.priceSyncPending) ||
 								saving ||
 								appliedPrice === null ||
 								!totalKm ||

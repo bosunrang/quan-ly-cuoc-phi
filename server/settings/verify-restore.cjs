@@ -29,6 +29,7 @@ withBackupCopy(workerData.file, (db) => {
   for (const [index, key] of [
     ['entry_search', 'entries'],
     ['misa_search', 'misa'],
+    ['crm_search', 'crm'],
   ]) {
     db.exec(`INSERT INTO ${index}(${index}) VALUES ('integrity-check')`);
     if (db.prepare(`SELECT COUNT(*) AS n FROM ${index}`).get().n !== data[key].length) {

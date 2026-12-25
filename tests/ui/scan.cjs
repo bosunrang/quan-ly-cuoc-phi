@@ -1,6 +1,6 @@
 'use strict';
 // Hàm độc lập chạy trong cửa sổ Electron. Ghép lớp nền và độ đục từ con tới cha.
-module.exports = function scan(roles, state) {
+module.exports = async function scan(roles, state) {
   const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true }),
     colors = new Map();
   function parse(s) {
@@ -37,14 +37,39 @@ module.exports = function scan(roles, state) {
       if (!styles.has(e)) styles.set(e, getComputedStyle(e));
       return styles.get(e);
     };
+  // Kiểm tra chữ sáng trên vùng sáng nhất lấy mẫu từ họa tiết và lớp nền navy.
+  const sidebar = document.querySelector('.sidebar');
+  let sidebarBg;
+  if (sidebar?.offsetWidth) {
+    const s = style(sidebar);
+    const image = new Image();
+    const url = /^url\("([^"]+)"\)$/.exec(s.backgroundImage)?.[1];
+    if (!url) throw Error('Thiếu ảnh nền thanh điều hướng');
+    image.src = url;
+    await image.decode();
+    const sample = document.createElement('canvas');
+    sample.width = 64;
+    sample.height = 48;
+    const ctx = sample.getContext('2d');
+    ctx.fillStyle = s.backgroundColor;
+    ctx.fillRect(0, 0, sample.width, sample.height);
+    ctx.drawImage(image, 0, 0, sample.width, sample.height);
+    const pixels = ctx.getImageData(0, 0, sample.width, sample.height).data;
+    sidebarBg = parse(s.backgroundColor);
+    for (let i = 0; i < pixels.length; i += 4) {
+      const pixel = [pixels[i], pixels[i + 1], pixels[i + 2], 1];
+      if (lum(pixel) > lum(sidebarBg)) sidebarBg = pixel;
+    }
+  }
   function measure(el, fg) {
     let f = parse(fg),
       b = [0, 0, 0, 0],
       opacity = 1;
     for (let node = el; node; node = node.parentElement) {
-      const s = style(node),
-        bg = parse(s.backgroundColor);
-      if (s.backgroundImage !== 'none' && b[3] < 1) return null;
+      const s = style(node);
+      const pattern = node === sidebar && sidebarBg;
+      if (!pattern && s.backgroundImage !== 'none' && b[3] < 1) return null;
+      const bg = pattern || parse(s.backgroundColor);
       f = over(f, bg);
       b = over(b, bg);
       f[3] *= +s.opacity;
@@ -107,29 +132,63 @@ module.exports = function scan(roles, state) {
     'min-height': mobile ? 'pagination-height-touch' : 'pagination-height',
   });
   check('.data-table th:not(.entry-col-fee)', { 'padding-left': 'table-cell-padding-x' });
+  check('.data-table thead th', { 'border-bottom-color': 'table-head-border' });
   check('.entry-list-table :is(.entry-col-fee, .entry-money)', {
     'padding-left': 'table-cell-padding-x-money',
     'padding-right': 'table-cell-padding-x-money',
   });
   check('.data-table tbody tr[aria-selected="true"] td', { background: 'table-row-selected' });
-  check('.dialog:not(.dialog-drawer) .dialog-header', { background: 'surface-subtle' });
-  check('.button.secondary:not(.fuel-consumption-action):not(:hover,:active)', {
+  const fullTable =
+    '.mobile-record-table-toggle > button:is([aria-expanded=true],[aria-pressed=true])';
+  check(fullTable + ':not(:hover,:active)', {
+    color: 'text-accent',
+    background: 'table-row-selected',
+  });
+  check(`.button.secondary:enabled:not(.fuel-consumption-action,${fullTable},:hover,:active)`, {
     color: 'text-button',
   });
+  const disabled = '.button:is(.primary,.secondary,.danger):disabled';
+  check(disabled, { background: 'surface-muted', color: 'muted' });
+  for (const n of all(disabled))
+    if (style(n).opacity !== '1') fail.add('Không làm mờ chữ trên nút đã khóa');
+  check('.dash-daily > div > small', { 'font-size': 'type-caption' });
+  check('.fuel-leg-fee strong,.fuel-record-amounts strong', { 'font-weight': 'weight-bold' });
+  check('.user-table td strong', { color: 'ink' });
+  check('.settings-form-body label,.settings-brand-fields label,.settings-field-label', {
+    color: 'text-subtle',
+  });
+  if (mobile) {
+    check(
+      ':is(.settings-form-body,.settings-brand-fields) input:not([type=file]),.employee-picker input',
+      {
+        'font-size': 'type-input-touch',
+      },
+    );
+    check('.employee-picker input,.fuel-leg > label > input', { height: 'control-height-touch' });
+  }
   check('.button.primary:enabled:not(:hover,:active)', { background: 'teal', color: 'on-accent' });
   check('.button.danger:enabled:not(:hover,:active)', {
     background: 'danger-action',
     color: 'on-accent',
   });
-  check('.row-action', { height: mobile ? 'control-height-touch' : 'control-height-sm' });
+  for (const n of all('.row-action')) {
+    const touch = mobile || n.closest('.mobile-record-actions');
+    compare(n, { height: touch ? 'control-height-touch' : 'control-height-sm' }, '.row-action');
+  }
   check('.mobile-record-card[open]>summary', { background: 'table-row-selected' });
+  check('.mobile-record-card[open] .mobile-record-summary-copy > span', { color: 'muted' });
   check('.dash-monthly-bars .standard,.dash-variance-legend .standard', {
     background: 'chart-gate',
   });
   check('.dash-monthly-bars .actual,.dash-variance-legend .actual', {
     background: 'chart-transport',
   });
-  check('.fuel-history-list article.is-voided', { background: 'surface-subtle' });
+  check('.fuel-history-list article.is-voided:not(:hover, :focus-within)', {
+    background: 'surface-subtle',
+  });
+  check('.fuel-history-list article.is-voided:is(:hover, :focus-within)', {
+    background: 'table-row-hover',
+  });
   check('.fuel-history-main .fuel-history-status', { color: 'status-danger-text' });
   check('.carrier-choice.is-selected', { background: 'table-row-selected' });
   check('.data-table tbody tr:not(:last-child) td', { 'border-bottom-color': 'table-row-divider' });
@@ -199,8 +258,10 @@ module.exports = function scan(roles, state) {
       check(selector + ',.dash-bar .' + key, rule);
     }
   }
+  const placeholder = expected('color', 'text-faint');
   probe.remove();
-  if (document.documentElement.scrollWidth > innerWidth) fail.add('Tràn chiều ngang trang');
+  if (document.documentElement.scrollWidth > document.documentElement.clientWidth)
+    fail.add('Tràn chiều ngang trang');
   for (const alert of all('.form-alert.is-error'))
     if (!(root.querySelector('.fuel-record-summary') && alert.textContent.startsWith('Đã hủy')))
       fail.add('Lỗi tải dữ liệu ' + alert.textContent.slice(0, 50));
@@ -226,6 +287,7 @@ module.exports = function scan(roles, state) {
     )
       continue;
     const s = pl ? getComputedStyle(el, '::placeholder') : style(el);
+    if (pl && s.color !== placeholder) fail.add('Màu gợi ý ngoài chuẩn ' + s.color);
     const data = measure(el, s.color);
     if (!data) continue;
     samples++;

@@ -79,7 +79,7 @@
   flex: none;
   min-height: var(--layout-carrier-item-min);
   padding: var(--space-2);
-  border: var(--border-width) solid var(--line);
+  border: var(--border-width) solid var(--table-row-divider);
   border-radius: var(--radius-icon);
   background: var(--table-row-bg);
   transition: var(--transition-control);
@@ -198,6 +198,17 @@
 .carrier-location > span:first-child {
   flex-shrink: 0;
   max-width: 40%;
+}
+.carrier-customer-choice:is(.is-checked, :focus-within) small,
+.carrier-assigned-list article:focus-within .carrier-location > span {
+  white-space: normal;
+}
+@media (max-width: 900px) {
+  .carrier-customer-choice small,
+  .carrier-location > span {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }
 .carrier-assigned-actions {
   gap: var(--space-1);
@@ -491,7 +502,7 @@
 }
 .rate-change summary {
   cursor: pointer;
-  color: var(--text-body);
+  color: var(--table-body-text);
   outline-offset: calc(-1 * var(--focus-width));
 }
 .rate-change summary::-webkit-details-marker {

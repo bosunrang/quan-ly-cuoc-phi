@@ -64,9 +64,10 @@ export function parseCrmRows(rows: unknown[][]) {
 		const stamp = checkIn(row[when]);
 		const address = String(row[where] ?? "").trim();
 		const number = header + i + 2;
-		if (!code || !name || !stamp || !address || address.length > 500)
+		// Giữ cả lượt thiếu địa chỉ để tính xăng có thể dùng check-out hoặc sửa tay.
+		if (!code || !name || !stamp || address.length > 500)
 			throw new Error(
-				`Kiểm tra dòng ${number} trong Excel. Cần tên kèm (mã nhân viên), giờ và địa chỉ check-in hợp lệ.`,
+				`Kiểm tra dòng ${number} trong Excel. Cần tên kèm (mã nhân viên), giờ check-in hợp lệ và địa chỉ tối đa 500 ký tự.`,
 			);
 		if (names.has(code) && names.get(code) !== name)
 			throw new Error(`Dòng ${number} có mã nhân viên trùng với người khác.`);

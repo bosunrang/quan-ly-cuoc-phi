@@ -92,8 +92,10 @@ export function SalesRoute({
 	};
 	function point(index: number, showSkip: boolean) {
 		// Luôn xét ô CRM ban đầu để điểm vừa sửa vẫn gõ tiếp được ở cả hai chặng.
+		const original = source?.visits[index];
 		const editable =
-			!personal || isMissingLocation(source?.visits[index]?.address ?? "");
+			!personal ||
+			(original !== undefined && isMissingLocation(original.address));
 		return (
 			<CheckInPoint
 				{...pointProps}

@@ -4,16 +4,15 @@ Hai tệp trong `src/styles/foundation/` quản lý giá trị giao diện.
 `tokens.css` chứa màu, kiểu chữ và kích thước thành phần dùng chung.
 `layout-tokens.css` chứa các kích thước bố cục của ứng dụng.
 Các vai trò chữ, màu tương tác, thanh tiêu đề và dropdown theo app Hợp đồng.
-Nền trang theo QC Lab. Thân thẻ dùng nền trắng `--panel`.
+Nền trang và màu bảng theo QC Lab. Thân thẻ dùng nền trắng `--panel`.
 Đầu thẻ dùng màu nền của Cài đặt (`#FBFCFD`). Hàng tên cột dùng nền xám xanh (`#EDF2F4`).
 Bố cục di động giữ các điều chỉnh dành cho thao tác chạm của app Cước phí.
 
 ## Token và cascade
 
-- Đầu ngăn trượt bên phải (`.dialog-drawer .dialog-header`) dùng
-  `--panel-head-bg` (`#FBFCFD`) như tiêu đề “Lộ trình” bên trong.
-  Hộp thoại ở giữa, tìm kiếm di động và lịch chọn ngày giữ nền tiêu đề
-  `--surface-subtle` (`#F5F8FA`). Tất cả dùng nền thanh thao tác dưới cùng
+- Hộp thoại ở giữa, ngăn trượt bên phải, tìm kiếm di động và lịch chọn ngày
+  dùng chung nền tiêu đề `--panel-head-bg` (`#FBFCFD`) theo QC Lab.
+  Tất cả dùng nền thanh thao tác dưới cùng
   màu trắng `--footer-bg` (`#FFFFFF`). Quản lý các nền này tại
   `shared/forms.css`. Giữ nguyên màu khi chuyển thẻ,
   tải dữ liệu hoặc hiển thị bảng trống. Các bảng và biểu mẫu bên trong
@@ -21,12 +20,15 @@ Bố cục di động giữ các điều chỉnh dành cho thao tác chạm củ
 - Đầu thẻ dùng `--panel-head-bg` tham chiếu đến `var(--header-bg)`.
   Hàng tên cột dùng `--table-head-bg` tham chiếu đến `var(--color-gray-100)`,
   kể cả trong hộp thoại và lịch sử cước. Giữ màu bộ lọc và chân bảng độc lập với tiêu đề.
-- Dải tên bảng ngay trên hàng tên cột dùng nền trắng `--table-title-bg`.
+- Dải tên bảng ngay trên hàng tên cột dùng nền `--table-title-bg` (`#FBFCFD`).
   Quy tắc áp dụng tự động cho `header` hoặc `.panel-header` ngay trước
-  `.table-scroll`. Dùng `.table-title` để giữ nền trắng cả khi đang tải hoặc
+  `.table-scroll`. Dùng `.table-title` để giữ nền này cả khi đang tải hoặc
   chưa có dữ liệu, như “Bảng cước đã thiết lập”. Tiêu đề biểu mẫu độc lập
   dùng `.form-title` với `--panel-head-bg` như “Thêm quy cách” và Cài đặt.
-  Cả hai dùng đường kẻ dưới `var(--border-width) solid var(--line)`.
+  Dải tên bảng dùng đường kẻ `--table-row-divider`. Tiêu đề biểu mẫu dùng `--line`.
+  Chữ tên cột dùng `--table-head-text` (`#536A76`), viền dưới dùng
+  `--table-head-border` (`#D9E4E8`). Chữ dữ liệu thường dùng `--table-body-text`
+  (`#344B55`). Các trạng thái nghiệp vụ giữ màu riêng.
 - Thanh lọc và khung tìm kiếm trên bảng luôn dùng nền trắng. Đặt
   `--filter-bg` bằng `var(--color-white)`. Thanh lọc dùng `--table-filter-bg`
   trong `shared/data-pages.css`, khung tìm kiếm dùng `--table-search-bg`
@@ -66,8 +68,8 @@ Bố cục di động giữ các điều chỉnh dành cho thao tác chạm củ
   gồm 2/4/6/8/10/12/14/16/20/24/32px; không thêm token chỉ để giữ số lẻ cũ.
 - Viền thường dùng `--border-width` (1px), viền đậm dùng `--border-width-strong` (2px).
   Viền trái ô thống kê dùng `--border-stat-width` (3px). Nhà xe đang chọn
-  dùng `--border-list-selected-width` cùng độ dày. Vạch đánh dấu quyền
-  đang chọn dùng `--border-accent-width` (4px).
+  dùng `--border-list-selected-width` cùng độ dày. Trong hộp thoại người dùng,
+  quyền đã cấp có ô tích màu `--teal` và chữ `--teal-dark` đậm vừa.
   Giãn chữ dùng `--tracking-*`, thứ tự lớp dùng
   `--z-*` hoặc `--table-sticky-level`. Dùng `--control-disabled-opacity`
   cho control bị vô hiệu hóa và `--opacity-*` cho các mức mờ khác.
@@ -89,8 +91,8 @@ Toàn app dùng ba mốc. `@media` chỉ được viết `(max-width: Mpx)` ho�
 | Mốc | Áp dụng khi | Khung ứng dụng |
 |---|---|---|
 | 1320px | Laptop 1280 trở xuống | Thanh bên chỉ còn biểu tượng |
-| 900px | Máy tính bảng, cửa sổ hẹp | Thanh bên thành nút menu, bảng chuyển dạng điện thoại |
-| 640px | Điện thoại | Nội dung dồn một cột |
+| 900px | Máy tính bảng, cửa sổ hẹp | Thanh bên thành nút menu. Bảy danh sách dùng thẻ và có nút chuyển sang bảng đầy đủ. Cho thu gọn bộ lọc chênh lệch |
+| 640px | Điện thoại | Biểu mẫu ưu tiên một cột. Bốn chỉ số xếp hai cột, chuyển một cột nếu số quá dài |
 
 Màn hình 1366 trở lên dùng bố cục đầy đủ. Biến CSS không dùng được trong
 `@media`, nên ba mốc nằm trong `tools/check-ui-standards.cjs` và bảng này.
@@ -102,6 +104,24 @@ không nhận `var()`. Bộ kiểm giới hạn tên và mốc theo từng tệp
 `CONTAINER_WIDTHS` và `CONTAINER_HEIGHTS`. Quy tắc bên trong vẫn dùng token.
 Ở bố cục hai cột, khi vùng tính xăng `fuel-workspace` cao tối đa 600px,
 phần thiết lập cuộn cùng lộ trình để giữ kết quả và nút lưu trong tầm nhìn.
+Khi vùng `user-page` trên điện thoại hoặc máy tính bảng cao tối đa 600px,
+ẩn lời dẫn và thu gọn khoảng cách để giữ danh sách và phân trang cùng khung.
+
+### Độ đậm, độ tương phản và mật độ thông tin
+
+- Tên chính trong bảng dùng `--ink`, nhãn trường dùng `--text-subtle`.
+  Gợi ý trong ô nhập dùng `--text-faint`. Dòng phụ của thẻ đang mở dùng
+  `--muted` để giữ tương phản trên nền đã chọn.
+- Nút có chữ bị vô hiệu hóa dùng `--muted` trên `--surface-muted`, viền
+  `--line`, độ đục 100%. Nút chỉ có biểu tượng dùng `--control-disabled-opacity`.
+- Ô nhập liệu trên điện thoại dùng `--type-input-touch` (16px). Ô chọn CRM,
+  nhập km và thao tác bỏ qua điểm có chiều cao chạm tối thiểu 44px.
+- Tiền từng chặng và tổng trong chi tiết dùng trực tiếp `--weight-bold` (700).
+  Nhãn ngày dùng `--type-caption` (12px). Khi có hơn 14 ngày, chỉ hiện nhãn
+  xen kẽ, giữ đủ các cột, ngày và tổng tiền trong mô tả từng cột.
+- MISA trên máy tính mặc định hiển thị tối đa hai dòng ở các ô nội dung dài.
+  Nút **Xem đủ nội dung** mở toàn bộ dòng. Ở độ rộng đến 900px, cả thẻ
+  và bảng đầy đủ đều cho đọc hết nội dung.
 
 Cửa sổ kết nối máy trạm chạy trước khi máy chủ sẵn sàng. Electron nạp
 `tokens.css` cùng `electron/setup.css` từ gói cài đặt. Màn hình này chỉ có
@@ -121,7 +141,7 @@ thể tham chiếu các biến trong hai tệp đó.
 | --- | --- |
 | Chữ | Gốc 100%, cỡ bằng rem; nội dung/ô nhập/nút 14, bảng/nhãn 13.5, ghi chú 13, tiêu đề khối 16, hộp thoại 18, trang 24, KPI 30px ở gốc 16px |
 | Thanh đầu trang | Cao 82px, đệm trái 28px và phải 24px. Tiêu đề 24px/700, dòng 1.25 và màu `--ink`. Mô tả 13.5px màu `--muted`, cách 3px. Nội dung có đệm 24px 24px 16px |
-| Điều hướng | Nhãn nhóm 11px, mục 14.5px. Chữ nhỏ trên tiêu đề dùng overline 10.5px |
+| Điều hướng | Nhãn nhóm 11px, mục 14.5px. Nền navy `--sidebar` với họa tiết `naviva-sidebar-pattern.png` căn 48% theo chiều ngang như QC Lab. Khi rê chuột phủ trắng 6%, mục đang mở phủ trắng 12% |
 | Dropdown | `shared/dropdowns.css` quản lý select và các danh sách gợi ý. Mục cao tối thiểu 32px, hover nền `--surface-hover-subtle` chữ `--teal`. Trên màn hình rộng tối đa 640px, gợi ý khách hàng và địa điểm dùng `--control-height-touch` (44px), lựa chọn giao hàng dùng `--option-height` (48px). Giữ select hệ thống khi thiếu base-select |
 | Control | Cao 36px, gọn 32px, nút nhỏ 28px; mục tiêu chạm 44px; bo 7px, đệm ngang 10px |
 | Field | Nhãn cách ô nhập 6px, giữa các field 16px theo cả hai chiều |
@@ -151,8 +171,8 @@ bộ xuất Excel có đơn vị và bố cục riêng, nằm ngoài hệ CSS gi
 
 | Vai trò | Quy tắc chung |
 | --- | --- |
-| Dòng dữ liệu | Nền trắng, phân cách bằng `--table-row-divider` lấy từ `--line`. Khi rê chuột, dùng nền `--table-row-hover`, không thêm vạch trái. Khi điều hướng bằng bàn phím, dùng thêm `--table-row-indicator` cho dòng có `:focus-visible`. Không làm thay đổi chiều rộng cột. |
-| Đã chọn hoặc mở | Ưu tiên `--table-row-selected` so với nền khi rê chuột. Giữ thêm dấu chọn, vạch cạnh hoặc mũi tên mở. |
+| Dòng dữ liệu | Nền trắng, phân cách bằng `--table-row-divider` (`#DCE5E9`). Khi rê chuột, dùng nền `--table-row-hover` (`#EFF8F7`), không thêm vạch trái. Khi điều hướng bằng bàn phím, dùng thêm `--table-row-indicator` cho dòng có `:focus-visible`. Không làm thay đổi chiều rộng cột. |
+| Đã chọn hoặc mở | Ưu tiên `--table-row-selected` (`#E2F1F0`) so với nền khi rê chuột. Giữ thêm dấu chọn, vạch cạnh hoặc mũi tên mở. |
 | Đã hủy | Giữ nền `--surface-subtle`. Nhãn và lý do hủy dùng `--status-danger-text`. Không áp dụng opacity lên cả bản ghi vì người dùng vẫn cần đọc ngày, quãng đường và số tiền. |
 | Cước chênh lệch | Dùng `varianceTone` cho cước thực tế trừ cước thiết lập. Dương là `danger` (đỏ), âm là `success` (xanh ngọc), bằng 0 là `neutral` (xám). Dùng `formatVariance` cho số có dấu trong bảng, thẻ điện thoại, chênh lệch ròng và biểu đồ. Hai nhóm tổng cao hơn và thấp hơn giữ nhãn hướng và số tiền tuyệt đối. |
 | Nhập Excel | `ImportRowBadge` và `ImportRowReason` cùng tra trạng thái. Sẵn sàng dùng `success`, cập nhật dùng `info`, trùng dùng `warning`, bỏ qua dùng `neutral`. Dành `danger` cho lỗi chặn thao tác. |
@@ -228,11 +248,15 @@ vai trò của khung chứa. Thay đổi cỡ biểu tượng không thu nhỏ v
   Khi thêm thẻ, phải bổ sung điểm nhận diện khi tải xong và các trạng thái
   đặc thù. Bộ kiểm hiện có 26 lượt mở thẻ ở 1366×768 và 390×844, 10 lần rê
   chuột, 6 lần đưa tiêu điểm vào dòng, 14 lần mở hộp thoại hoặc ngăn trượt
-  và 9 trường hợp xem trước tệp nhập.
+  và 9 trường hợp xem trước tệp nhập. Có thêm 14 lượt kiểm tra dạng thẻ và
+  bảng ở 768×1024, cùng các trạng thái mở rộng MISA, thu gọn bộ lọc, thêm
+  nhân viên kinh doanh và danh sách tài khoản ở 320×640.
 - `tests/ui/scan.cjs` đo CSS sau khi trình duyệt xử lý độ ưu tiên và kế thừa,
   kiểm tra token vai trò, bảng, trạng thái, cỡ icon và tràn ngang toàn trang.
   Phép đo tương phản tính nền và độ đục của các lớp cha, bỏ qua điều khiển bị
-  vô hiệu hóa và nền ảnh phức tạp. Với SVG, phép đo dùng màu CSS của biểu tượng.
+  vô hiệu hóa và nền ảnh phức tạp. Riêng thanh điều hướng dùng điểm sáng
+  nhất trong mẫu 64×48 của ảnh ghép trên nền navy để kiểm tra chữ và biểu tượng.
+  Với SVG, phép đo dùng màu CSS của biểu tượng.
   Kiểm thử màu trong `tests/style-system.test.ts` bổ sung các cặp màu nút khi
   rê, nhấn, lấy nét và màu biểu đồ. Các phép đo này không bao quát mọi tổ hợp
   dữ liệu hoặc thay thế đánh giá khả năng tiếp cận bằng mắt.

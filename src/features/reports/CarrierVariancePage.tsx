@@ -8,6 +8,7 @@ import {
 import { useCallback, useState } from "react";
 import { reportRepository } from "../../domain/reports/report.repository";
 import { formatDate, formatMoney } from "../../shared/lib/format";
+import { useNarrowTable } from "../../shared/lib/useMobileLayout";
 import { errorMessage, useQuery } from "../../shared/lib/useQuery";
 import { formatVariance, varianceTone } from "../../shared/lib/variance";
 import { Alert } from "../../shared/ui/Alert";
@@ -28,6 +29,11 @@ export function CarrierVariancePage() {
 	const [carrierPage, setCarrierPage] = useState(1);
 	const [error, setError] = useState<string | null>(null);
 	const [exportingCarrier, setExportingCarrier] = useState(false);
+	const narrow = useNarrowTable();
+	const [hideFilters, setHideFilters] = useState(false);
+	const filterCount = [carrierEmployeeId, carrierFrom, carrierTo].filter(
+		Boolean,
+	).length;
 	const query = useCallback(
 		() =>
 			reportRepository.carrierVariance(
@@ -82,15 +88,29 @@ export function CarrierVariancePage() {
 			<QueryStatus refreshing={refreshing} reload={reload} />
 			{(loadError || error) && <Alert tone="error">{loadError ?? error}</Alert>}
 			<ReportIntro section="carrier">
-				<button
-					className="button primary reports-intro-action"
-					type="button"
-					disabled={refreshing || exportingCarrier || !variance}
-					onClick={() => void exportCarrierVariance()}
-				>
-					<Download />
-					{exportingCarrier ? "Đang xuất..." : "Xuất Excel"}
-				</button>
+				<div className="reports-intro-actions">
+					{narrow && (
+						<button
+							className="button secondary"
+							type="button"
+							aria-expanded={!hideFilters}
+							aria-controls="variance-filters"
+							onClick={() => setHideFilters(!hideFilters)}
+						>
+							{hideFilters ? "Bộ lọc" : "Ẩn bộ lọc"}
+							{filterCount > 0 && ` (${filterCount})`}
+						</button>
+					)}
+					<button
+						className="button primary reports-intro-action"
+						type="button"
+						disabled={refreshing || exportingCarrier || !variance}
+						onClick={() => void exportCarrierVariance()}
+					>
+						<Download />
+						{exportingCarrier ? "Đang xuất..." : "Xuất Excel"}
+					</button>
+				</div>
 			</ReportIntro>
 			<section
 				className="stat-overview stat-overview-compact"
@@ -127,8 +147,12 @@ export function CarrierVariancePage() {
 				/>
 			</section>
 			<section className="panel catalog-panel">
-				<div className="report-variance-filters">
-					<div className="field">
+				<div
+					className="report-variance-filters"
+					id="variance-filters"
+					hidden={narrow && hideFilters}
+				>
+					<label className="field">
 						<span>Nhân viên</span>
 						<select
 							disabled={exportingCarrier}
@@ -146,7 +170,7 @@ export function CarrierVariancePage() {
 								</option>
 							))}
 						</select>
-					</div>
+					</label>
 					<div className="field">
 						<span>Từ ngày</span>
 						<DateInput

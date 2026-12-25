@@ -92,7 +92,11 @@ describe("Người dùng và phân quyền", () => {
 		]);
 		expect(container.querySelectorAll("thead th")).toHaveLength(6);
 		expect(container.querySelectorAll("tbody tr")).toHaveLength(25);
+		const list = container.querySelector(".user-panel > .table-scroll");
+		if (!list) throw new Error("Thiếu vùng cuộn danh sách người dùng");
+		list.scrollTop = 240;
 		click('[aria-label="Trang sau"]');
+		expect(list.scrollTop).toBe(0);
 		expect(container.textContent).toContain("26–26 / 26 người dùng");
 		fill('input[type="search"]', "DO HONG");
 		expect(container.textContent).toContain("1–1 / 1 người dùng");
@@ -106,6 +110,10 @@ describe("Người dùng và phân quyền", () => {
 			filter.dispatchEvent(new Event("change", { bubbles: true }));
 		});
 		expect(container.textContent).toContain("Không có người dùng phù hợp");
+		expect(container.textContent).toContain("0–0 / 0 người dùng");
+		expect(
+			container.querySelectorAll(".user-panel > nav button:disabled"),
+		).toHaveLength(2);
 		click('[aria-label="Xóa tìm kiếm"]');
 		expect(container.querySelectorAll("tbody tr")).toHaveLength(1);
 		expect(container.querySelector("tbody")?.textContent).toContain("nv0");
@@ -133,6 +141,52 @@ describe("Người dùng và phân quyền", () => {
 		expect(rename).toHaveBeenCalledWith("Minh");
 	});
 
+	it("hiện riêng từng mật khẩu và giữ giá trị khi ẩn lại", async () => {
+		const create = vi.spyOn(userRepository, "create");
+		await render([admin]);
+		click(".user-intro .primary");
+		fill('form input[type="password"]', "MatKhau123");
+		const [first, second] = container.querySelectorAll<HTMLInputElement>(
+			'form input[autocomplete="new-password"]',
+		);
+		click('[aria-label="Hiện mật khẩu tạm thời"]');
+		expect(first.type).toBe("text");
+		expect(second.type).toBe("password");
+		click('[aria-label="Ẩn mật khẩu tạm thời"]');
+		click('[aria-label="Hiện mật khẩu xác nhận"]');
+		expect(first.type).toBe("password");
+		expect(first.value).toBe("MatKhau123");
+		expect(second.type).toBe("text");
+		expect(create).not.toHaveBeenCalled();
+	});
+
+	it("đếm quyền đang cấp và khôi phục lựa chọn khi đổi lại vai trò nhân viên", async () => {
+		await render([admin]);
+		click(".user-intro .primary");
+		const count = () => container.querySelector("form output")?.textContent;
+		expect(count()).toBe("Đã chọn 0/3 thẻ");
+		click('[aria-label="Tính xăng giao hàng"]');
+		click('[aria-label="Nhập chi phí gửi hàng"]');
+		expect(count()).toBe("Đã chọn 2/3 thẻ");
+		click('[aria-label="Tính xăng kinh doanh"]');
+		expect(count()).toBe("1 thẻ duy nhất");
+		click('[aria-label="Tính xăng kinh doanh"]');
+		expect(count()).toBe("Đã chọn 2/3 thẻ");
+		const role = container.querySelector<HTMLSelectElement>("form select");
+		if (!role) throw new Error("Thiếu vai trò");
+		const setRole = (value: string) =>
+			act(() => {
+				role.value = value;
+				role.dispatchEvent(new Event("change", { bubbles: true }));
+			});
+		setRole("admin");
+		expect(container.querySelector("form fieldset")).toBeNull();
+		expect(count()).toBeUndefined();
+		expect(container.textContent).toContain("quyền truy cập toàn bộ các thẻ");
+		setRole("employee");
+		expect(count()).toBe("Đã chọn 2/3 thẻ");
+	});
+
 	it("tạo tài khoản nhân viên với riêng thẻ xăng kinh doanh và mã CRM", async () => {
 		const create = vi.spyOn(userRepository, "create").mockResolvedValue(staff);
 		await render([admin]);
@@ -152,6 +206,7 @@ describe("Người dùng và phân quyền", () => {
 		fill('form input[type="password"]', "MatKhau123");
 		fill('form .field:last-child input[type="password"]', "MatKhau123");
 		expect(container.querySelector('option[value="KD01"]')).toBeNull();
+		click('[aria-label="Tính xăng giao hàng"]');
 		click('[aria-label="Tính xăng kinh doanh"]');
 		expect(
 			container.querySelectorAll('form input[type="checkbox"]'),

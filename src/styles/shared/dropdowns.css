@@ -91,6 +91,25 @@ select:hover:not(:disabled, :focus) {
   }
 }
 
+.employee-picker {
+  position: relative;
+  min-width: 0;
+}
+.employee-picker input {
+  padding-right: var(--select-padding-end);
+  text-overflow: ellipsis;
+}
+.employee-picker > svg {
+  position: absolute;
+  top: 50%;
+  right: var(--control-padding-x);
+  translate: 0 -50%;
+  width: var(--control-icon-size);
+  height: var(--control-icon-size);
+  color: var(--muted);
+  pointer-events: none;
+}
+
 /* Danh sách gợi ý trong ô tìm khách hàng, địa điểm và nơi giao. */
 .entry-delivery-options {
   position: absolute;
@@ -194,6 +213,20 @@ select:hover:not(:disabled, :focus) {
     gap: var(--space-half);
     padding-block: var(--space-label);
   }
+}
+
+.employee-crm-menu .entry-customer-option {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: var(--space-2);
+  min-height: var(--control-height-touch);
+  font-weight: var(--weight-normal);
+}
+.employee-crm-menu .entry-customer-option > span:first-child {
+  font-weight: var(--weight-semibold);
+  color: var(--text-accent);
+}
+.employee-crm-menu .entry-customer-option[aria-selected="true"] {
+  background: var(--table-row-selected);
 }
 
 /* Màn hình tìm kiếm dùng chung cho điểm đi, điểm đến và khách hàng. */

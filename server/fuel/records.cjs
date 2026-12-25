@@ -1,6 +1,6 @@
 'use strict';
 
-const { transaction } = require('../db.cjs');
+const { transaction, databaseVersion } = require('../db.cjs');
 const { writeAudit } = require('../audit.cjs');
 const { badRequest, notFound } = require('../http.cjs');
 const { ownEmployee } = require('../permissions.cjs');
@@ -154,8 +154,21 @@ function fuelHistory(db, user, isAdmin, query) {
   };
 }
 
+function listFuelPrices(db, fuelType) {
+  const rows =
+    fuelType === undefined
+      ? db
+          .prepare('SELECT * FROM fuel_prices ORDER BY effective_date DESC, fuel_type, region')
+          .all()
+      : db
+          .prepare('SELECT * FROM fuel_prices WHERE fuel_type=? ORDER BY effective_date DESC')
+          .all(fuelType);
+  return rows.map(toFuelPrice);
+}
+
 /** Danh mục dùng để lập kỳ tính: nhân viên, địa điểm, giá xăng, quãng đường đã lưu. */
-function fuelCatalog(db, user, isAdmin, fuelTypes) {
+function fuelCatalog(db, user, isAdmin, fuelTypes, knownVersion) {
+  const version = databaseVersion(db);
   const employee = currentEmployee(db, user, isAdmin);
   const employees = isAdmin
     ? db
@@ -166,9 +179,16 @@ function fuelCatalog(db, user, isAdmin, fuelTypes) {
     : employee
       ? [employee]
       : [];
-  const prices = db
-    .prepare('SELECT * FROM fuel_prices ORDER BY effective_date DESC, fuel_type, region')
-    .all();
+  const current = {
+    catalogVersion: version,
+    prices: listFuelPrices(db),
+    employees: employees.map((item) => ({ id: item.id, name: item.full_name })),
+    currentEmployee: employee ? { id: employee.id, name: employee.full_name } : null,
+    fuelTypes,
+    consumptionProfiles: consumptionProfiles(db),
+    isAdmin,
+  };
+  if (knownVersion === version) return current;
   const distances = db
     .prepare(
       'SELECT id, from_name, to_name, distance_km FROM route_distances ORDER BY updated_at DESC',
@@ -193,9 +213,7 @@ function fuelCatalog(db, user, isAdmin, fuelTypes) {
   ].sort((left, right) => left.name.localeCompare(right.name, 'vi'));
 
   return {
-    prices: prices.map(toFuelPrice),
-    employees: employees.map((item) => ({ id: item.id, name: item.full_name })),
-    currentEmployee: employee ? { id: employee.id, name: employee.full_name } : null,
+    ...current,
     locations: locations.map((item) => ({
       id: item.id,
       name: item.name,
@@ -209,15 +227,12 @@ function fuelCatalog(db, user, isAdmin, fuelTypes) {
       to: item.to_name,
       km: item.distance_km,
     })),
-    fuelTypes,
-    consumptionProfiles: consumptionProfiles(db),
-    isAdmin,
   };
 }
 
 function listFuelData(db, user, isAdmin, query, fuelTypes) {
   return {
-    ...fuelCatalog(db, user, isAdmin, fuelTypes),
+    ...fuelCatalog(db, user, isAdmin, fuelTypes, query.catalogVersion),
     ...fuelHistory(db, user, isAdmin, query),
   };
 }
@@ -349,6 +364,7 @@ module.exports = {
   consumptionProfiles,
   fuelHistory,
   listFuelData,
+  listFuelPrices,
   saveFuelRecord,
   deleteFuelRecord,
 };

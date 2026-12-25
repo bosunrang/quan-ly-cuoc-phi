@@ -16,9 +16,13 @@ export const misaRepository = {
 		return api<MisaListResult>("GET", `/api/misa?${query}`);
 	},
 
-	preview(parsed: MisaParsedFile): Promise<MisaImportPreview> {
+	preview(
+		parsed: MisaParsedFile,
+		signal?: AbortSignal,
+	): Promise<MisaImportPreview> {
 		return api<MisaImportPreview>("POST", "/api/misa/preview", parsed, {
 			timeoutMs: 120_000,
+			signal,
 		});
 	},
 

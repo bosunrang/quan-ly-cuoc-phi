@@ -18,14 +18,16 @@
   --color-gray-500: #76868f;
   --color-gray-550: #637783;
   --color-gray-600: #566a77;
-  --color-gray-650: #5f6f78;
+  --color-gray-650: #5f6e78;
   --color-gray-750: #405761;
+  --color-gray-775: #344b55;
   --color-gray-800: #304852;
   --color-gray-825: #27414b;
   --color-gray-850: #1c2e38;
   --color-gray-900: #14242e;
 
   --color-teal-100: #e8f2f5;
+  --color-teal-125: #e2f1f0;
   --color-teal-200: #aed4d2;
   --color-teal-250: #9fcfcd;
   --color-teal-275: #97c8c6;
@@ -44,6 +46,7 @@
   --color-blue-250: #bfd2e0;
   --color-blue-500: #3b759b;
   --color-blue-600: #365f7e;
+  --color-blue-850: #161e4d;
   --color-blue-900: #08173a;
 
   --color-amber-100: #fbf0db;
@@ -64,10 +67,10 @@
   /* Nền trang QC Lab (#f5f7f9) pha từ thang xám dùng chung. */
   --bg: color-mix(in srgb, var(--color-gray-50) 80%, var(--color-white));
   --panel: var(--color-white);
-  /* Đầu thẻ theo Cài đặt, dải tên bảng trắng, hàng tên cột xám xanh. */
+  /* Dải tên bảng và hàng tên cột theo QC Lab. */
   --header-bg: var(--color-gray-10);
   --panel-head-bg: var(--header-bg);
-  --table-title-bg: var(--color-white);
+  --table-title-bg: var(--panel-head-bg);
   --table-head-bg: var(--color-gray-100);
   /* Thanh lọc và khung tìm kiếm độc lập với màu tiêu đề. */
   --filter-bg: var(--color-white);
@@ -83,7 +86,7 @@
   --muted: var(--color-gray-600);
   --line: var(--color-gray-200);
   --line-strong: var(--color-gray-300);
-  --sidebar: var(--color-gray-900);
+  --sidebar: var(--color-blue-850);
   --teal: var(--color-teal-500);
   --teal-dark: var(--color-teal-600);
   --teal-soft: var(--color-teal-100);
@@ -93,12 +96,15 @@
   --red-soft: var(--color-red-100);
   --surface-subtle: var(--color-gray-25);
   --surface-muted: var(--color-gray-100);
-  --table-head-text: var(--muted);
+  /* Pha từ bảng màu chung để khớp QC Lab mà không đổi chữ và viền ngoài bảng. */
+  --table-head-text: color-mix(in srgb, var(--muted) 96.8%, var(--teal-dark));
+  --table-head-border: color-mix(in srgb, var(--teal-soft) 90%, var(--muted));
+  --table-body-text: var(--color-gray-775);
   --table-row-bg: var(--panel);
-  --table-row-hover: var(--surface-subtle);
+  --table-row-hover: color-mix(in srgb, var(--table-row-selected) 53.5%, var(--table-row-bg));
   --table-row-indicator: inset var(--border-list-selected-width) 0 0 var(--teal);
-  --table-row-selected: var(--teal-soft);
-  --table-row-divider: var(--line);
+  --table-row-selected: var(--color-teal-125);
+  --table-row-divider: color-mix(in srgb, var(--line-soft) 93%, var(--color-blue-500));
   --teal-border: var(--color-teal-250);
   --app-overlay: color-mix(in srgb, var(--ink) 48%, transparent);
   --shadow-elevated: 0 20px 54px color-mix(in srgb, var(--ink) 22%, transparent);
@@ -114,7 +120,6 @@
   --surface-hover-subtle: var(--color-gray-10);
   --surface-accent-faint: color-mix(in srgb, var(--teal-soft) 30%, var(--panel));
   --surface-accent-hover: color-mix(in srgb, var(--teal-soft) 50%, var(--panel));
-  --surface-control: var(--color-gray-25);
   --surface-section: var(--color-gray-100);
   --text-body: var(--color-gray-800);
   --text-button: var(--color-gray-825);
@@ -186,8 +191,9 @@
   --sidebar-icon-surface: color-mix(in srgb, var(--color-white) 7%, transparent);
   --sidebar-brand-shadow: 0 6px 18px color-mix(in srgb, var(--color-black) 16%, transparent);
 
-  /* Shell đồng bộ với Hợp đồng. */
-  --nav-active-bg: var(--color-gray-850);
+  /* Lớp sáng trên họa tiết NAVIVA dùng chung với QC Lab. */
+  --nav-active-bg: var(--sidebar-surface-strong);
+  --avatar-hover: var(--color-gray-850);
   --nav-active-border: var(--color-teal-375);
   --nav-active-icon: var(--color-teal-325);
   --topbar-surface: color-mix(in srgb, var(--panel) 92%, transparent);
@@ -204,7 +210,6 @@
   --border-stat-width: 3px;
   --border-alert-width: var(--border-stat-width);
   --border-list-selected-width: var(--border-stat-width);
-  --border-accent-width: 4px;
   --opacity-disabled-on-dark: 0.6;
   --z-raised: 1;
   --z-sidebar: 5;
@@ -246,9 +251,11 @@
   --radius: 8px;
   --radius-panel: 9px;
   --radius-control: 7px;
+  --radius-check: 4px;
   --radius-icon: 6px;
   --radius-card: 10px;
   --radius-dialog: var(--radius-card);
+  --radius-notice: 15px;
   --intro-height: 84px;
   --intro-icon-box: 42px;
   --intro-icon-size: var(--icon-size-xl);
@@ -276,9 +283,10 @@
   --control-height-xs: 28px;
   --control-height-touch: 44px;
   --control-padding-x: 10px;
+  --control-padding-action: var(--control-height-touch);
   --control-icon-size: var(--icon-size-md);
   --select-padding-end: 28px;
-  --control-disabled-opacity: 0.45;
+  --control-disabled-opacity: 0.65;
   --calendar-padding: 9px;
   --calendar-gap: 3px;
   --button-hover-lift: -1px;

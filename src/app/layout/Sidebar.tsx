@@ -1,6 +1,7 @@
 import { ChevronLeft, ShieldCheck } from "lucide-react";
 import { version as appVersion } from "../../../package.json";
 import type { AppSettings } from "../../domain/settings/settings.model";
+import { BrandMark } from "../../shared/ui/BrandMark";
 import type { PageId } from "../../types";
 import { visibleGroups } from "../navigation";
 
@@ -10,6 +11,7 @@ interface SidebarProps {
 	collapsed: boolean;
 	settings: AppSettings;
 	onChange: (page: PageId) => void;
+	onPrepare?: (page: PageId) => void;
 	onToggle: () => void;
 }
 
@@ -19,6 +21,7 @@ export function Sidebar({
 	collapsed,
 	settings,
 	onChange,
+	onPrepare,
 	onToggle,
 }: SidebarProps) {
 	const groups = visibleGroups(pages);
@@ -30,13 +33,7 @@ export function Sidebar({
 			aria-label="Điều hướng ứng dụng"
 		>
 			<div className="brand">
-				<div className="brand-mark">
-					{settings.logoDataUrl ? (
-						<img src={settings.logoDataUrl} alt="Logo phần mềm" />
-					) : (
-						<span>CP</span>
-					)}
-				</div>
+				<BrandMark logo={settings.logoDataUrl} alt="Logo phần mềm" />
 				{!collapsed && (
 					<div className="brand-copy">
 						<strong>{settings.displayName || "NAVIVA GROUP"}</strong>
@@ -69,6 +66,8 @@ export function Sidebar({
 										type="button"
 										className={`nav-item ${active ? "is-active" : ""}`}
 										key={item.id}
+										onPointerEnter={() => onPrepare?.(item.id)}
+										onFocus={() => onPrepare?.(item.id)}
 										onClick={() => onChange(item.id)}
 										title={item.label}
 										aria-label={item.label}

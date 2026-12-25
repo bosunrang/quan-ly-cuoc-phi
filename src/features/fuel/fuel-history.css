@@ -38,15 +38,15 @@
   border-radius: var(--radius);
   background: var(--table-row-bg);
 }
+.fuel-history-list article.is-voided {
+  background: var(--surface-subtle);
+}
 .fuel-history-list article:is(:hover, :focus-within) {
   border-color: var(--teal-border);
   background: var(--table-row-hover);
 }
 .fuel-history-list article:has(:focus-visible) {
   box-shadow: var(--table-row-indicator);
-}
-.fuel-history-list article.is-voided {
-  background: var(--surface-subtle);
 }
 .fuel-history-main,
 .fuel-history-metric {

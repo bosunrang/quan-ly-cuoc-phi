@@ -1,10 +1,10 @@
-// Đổi tên để xóa bộ nhớ đệm cũ có thể đã lưu nhầm trang HTML dưới tên file .js.
-const CACHE_NAME = "cuocphi-shell-v2";
+// Làm mới bộ nhớ đệm khi thay đổi danh sách tài nguyên cài đặt.
+const CACHE_NAME = "cuocphi-shell-v3";
 const APP_SHELL = [
 	"/",
 	"/manifest.webmanifest",
 	"/icon-192.png",
-	"/icon-512.png",
+	"/icon.png",
 ];
 
 self.addEventListener("install", (event) => {

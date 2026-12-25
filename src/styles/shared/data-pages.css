@@ -2,7 +2,7 @@
   overflow: hidden;
 }
 
-/* Giữ dải tên bảng trắng cả lúc đang tải hoặc bảng trống. */
+/* Giữ dải tên bảng cùng màu cả lúc đang tải hoặc bảng trống. */
 .form-title {
   background: var(--panel-head-bg);
   border-bottom: var(--border-width) solid var(--line);
@@ -10,7 +10,7 @@
 .table-title,
 :is(.panel-header, header):has(+ .table-scroll) {
   background: var(--table-title-bg);
-  border-bottom: var(--border-width) solid var(--line);
+  border-bottom: var(--border-width) solid var(--table-row-divider);
 }
 
 /* Mọi bảng giao diện dùng data-table. Chiều cao ô là mức tối thiểu,
@@ -44,7 +44,7 @@
   padding: var(--head-padding-y) var(--table-cell-padding-x);
   color: var(--table-head-text);
   background: var(--table-head-bg);
-  border-bottom: var(--border-width) solid var(--line);
+  border-bottom: var(--border-width) solid var(--table-head-border);
   text-align: left;
   font-size: var(--type-table);
   font-weight: var(--weight-bold);
@@ -65,7 +65,7 @@
   overflow-wrap: anywhere;
 }
 .data-table :where(td) {
-  color: var(--text-body);
+  color: var(--table-body-text);
 }
 .table-scroll .data-table tbody tr:last-child td {
   border-bottom: 0;
@@ -92,7 +92,7 @@
 .table-scroll .data-table .table-sticky-end {
   position: sticky;
   right: 0;
-  border-left: var(--border-width) solid var(--line);
+  border-left: var(--border-width) solid var(--table-row-divider);
 }
 .table-scroll .data-table td.table-sticky-end {
   z-index: var(--z-raised);
@@ -269,7 +269,7 @@
   display: none;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 900px) {
   .mobile-record-table-toggle {
     display: flex;
     align-items: center;
@@ -297,7 +297,7 @@
   }
   .mobile-record-card {
     min-width: 0;
-    border: var(--border-width) solid var(--line);
+    border: var(--border-width) solid var(--table-row-divider);
     border-radius: var(--radius);
     background: var(--table-row-bg);
   }
@@ -338,6 +338,9 @@
   .mobile-record-card[open] > summary {
     background: var(--table-row-selected);
   }
+  .mobile-record-card[open] .mobile-record-summary-copy > span {
+    color: var(--muted);
+  }
   .mobile-record-card[open] > summary svg {
     transform: rotate(180deg);
   }
@@ -360,7 +363,12 @@
   }
   .mobile-record-actions {
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
     gap: var(--space-2);
+  }
+  .mobile-record-actions .row-action {
+    min-height: var(--control-height-touch);
+    min-width: var(--control-height-touch);
   }
 }

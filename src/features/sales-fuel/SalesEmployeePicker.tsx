@@ -112,7 +112,7 @@ function EmployeeCombobox({ id, value, code, search, choose }: ComboProps) {
 		choose(next);
 	};
 	return (
-		<div className="sales-employee">
+		<div className="employee-picker">
 			<input
 				id={id}
 				ref={inputRef}

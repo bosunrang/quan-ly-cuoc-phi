@@ -1772,9 +1772,36 @@ test('CRM phân quyền, xem trước, nhập không trùng và lên tuyến the
   const query = '?from=2026-12-17&to=2026-12-17&code=KD1';
   const list = await call('GET', '/api/crm' + query + '&search=diem', admin);
   assert.equal(list.data.count, 2);
+  for (const [search, count] of [
+    ['ĐiỂm B', 3],
+    ['KD', 4],
+    ['ten CRM', 4],
+    ['Diem X', 0],
+  ]) {
+    const page = await call('GET', '/api/crm?page=9&search=' + encodeURIComponent(search), admin);
+    assert.equal(page.data.count, count);
+    assert.equal(page.data.page, 1);
+    assert.equal(page.data.items.length, count);
+  }
+  assert.equal(
+    (await call('GET', '/api/sales-fuel/price-sync', { token: staffAToken })).status,
+    403,
+  );
+  const rates = (await call('GET', '/api/sales-fuel/price-sync', admin)).data;
+  assert.ok(Array.isArray(rates.prices));
   const result = await call('GET', '/api/sales-fuel' + query, admin);
   assert.deepEqual(result.data.members, [{ code: 'KD1', name: employee.fullName }]);
   const delivery = (await call('GET', '/api/fuel', admin)).data;
+  assert.ok(delivery.catalogVersion);
+  const refresh = '/api/fuel?catalogVersion=' + delivery.catalogVersion;
+  const cached = (await call('GET', refresh, admin)).data;
+  assert.equal(cached.locations, undefined);
+  assert.equal(cached.distances, undefined);
+  assert.deepEqual(cached.records, delivery.records);
+  app.db.prepare('UPDATE employees SET address=address WHERE id=?').run(staffAEmployeeId);
+  const changed = (await call('GET', refresh, admin)).data;
+  assert.notEqual(changed.catalogVersion, delivery.catalogVersion);
+  assert.deepEqual(changed.locations, delivery.locations);
   assert.ok(delivery.employees.some((e) => e.id === staffAEmployeeId));
   assert.ok(!delivery.employees.some((e) => e.id === created.data.id));
   assert.ok(!delivery.locations.some((e) => e.type === 'employee' && e.id === created.data.id));
@@ -3301,6 +3328,76 @@ test('kinh doanh chỉ lưu tuyến của mã CRM đã cấp, chỉ sửa điể
       ).status,
       403,
     );
+  await t.test(
+    'ưu tiên địa chỉ check-in, dự phòng bằng check-out cùng lượt và giữ quyền sửa đúng điểm',
+    async () => {
+      const next = '2026-11-18';
+      const crm = [
+        ['Kho A', 'Không dùng'],
+        [missing, 'Kho B'],
+        ['Chưa xác định vị trí', 'Không xác định được vị trí'],
+        ['', 'Kho D'],
+        ['', ''],
+      ].map(([address, checkoutAddress], i) => ({
+        code,
+        name: code,
+        date: next,
+        time: '1' + i + ':00:00',
+        address,
+        checkoutAddress,
+        checkoutAt: next + ' 17:30:00',
+      }));
+      const imported = await call('POST', '/api/crm/import', {
+        ...admin,
+        body: { fileName: 'check-out.xlsx', rows: crm },
+      });
+      assert.equal(imported.data.added, 5);
+      const query = '?from=' + next + '&to=' + next + '&code=' + code;
+      const [day] = (await call('GET', path + query, staff)).data.days;
+      const expected = ['Kho A', 'Kho B', 'Chưa xác định vị trí', 'Kho D', 'Chưa xác định vị trí'];
+      assert.deepEqual(
+        day.visits,
+        crm.map(({ time }, i) => ({ time, address: expected[i] })),
+      );
+      assert.deepEqual((await call('GET', path + query, admin)).data.days, [day]);
+      const distance = (fromIndex, toIndex, from, to) =>
+        call('POST', path + '/distance', {
+          ...staff,
+          body: { date: next, vehicle, fromIndex, toIndex, from, to },
+        });
+      assert.equal((await distance(0, 1, 'Kho A', 'Đổi Kho B')).status, 403);
+      assert.equal((await distance(0, 3, 'Kho A', 'Kho D')).status, 403);
+      assert.equal((await distance(1, 2, 'Kho B', expected[2])).status, 400);
+      const segments = [
+        await distance(0, 1, 'Kho A', 'Kho B'),
+        await distance(1, 3, 'Kho B', 'Kho D'),
+        await distance(3, 4, 'Kho D', 'Sửa tay'),
+      ];
+      const adjusted = structuredClone(day.visits);
+      adjusted[2].skipped = true;
+      adjusted[4].address = 'Sửa tay';
+      const draft = {
+        ...day,
+        visits: adjusted,
+        distances: segments.map((s) => s.data.km),
+        proofs: segments.map((s) => s.data.proof),
+      };
+      assert.deepEqual(draft.distances, [2.3, 2.3, 2.3]);
+      const changed = structuredClone(adjusted);
+      changed[1].address = 'Khác';
+      assert.equal((await save({ ...draft, visits: changed })).status, 403);
+      assert.equal((await save(draft)).data.saved, 1);
+      const saved = (await call('GET', path + '/history?date=' + next + '&code=' + code, staff))
+        .data;
+      assert.deepEqual(saved.visits, adjusted);
+      const raw = (await call('GET', '/api/crm' + query, admin)).data.items;
+      for (const { time, address, checkoutAddress } of crm) {
+        const original = raw.find((v) => v.time === time);
+        assert.equal(original.address, address);
+        assert.equal(original.checkoutAddress, checkoutAddress);
+      }
+    },
+  );
   const update = (body) => call('PATCH', '/api/users/' + user.data.id, { ...admin, body });
   assert.equal((await update({ pages: [] })).data.crmCode, '');
   assert.equal((await call('GET', path, staff)).status, 403);

@@ -74,13 +74,19 @@ afterEach(async () => {
 	vi.clearAllMocks();
 });
 
-it("bấm ra nền, Hủy giữ nội dung, Bỏ thay đổi đóng mà không lưu", async () => {
+it("bấm ra nền, Tiếp tục sửa giữ nội dung, Bỏ thay đổi đóng mà không lưu", async () => {
 	const input = get<HTMLInputElement>("input");
 	input.focus();
 	await type("Nhà xe mới");
 	await backdrop();
 	expect(prompt()?.textContent).toContain("Bỏ thay đổi chưa lưu?");
-	expect(document.activeElement?.textContent).toBe("Hủy");
+	expect(document.activeElement?.textContent).toBe("Tiếp tục sửa");
+	const description = get(".discard-dialog form").getAttribute(
+		"aria-describedby",
+	);
+	expect(document.getElementById(description ?? "")?.textContent).toContain(
+		"bạn sẽ mất những thay đổi",
+	);
 	await click(".discard-dialog .secondary");
 	expect(prompt()).toBeNull();
 	expect(input.value).toBe("Nhà xe mới");

@@ -1,10 +1,16 @@
-import { TriangleAlert, X } from "lucide-react";
+import { FilePenLine, Info, Trash2, TriangleAlert, X } from "lucide-react";
 import type { FormEvent, ReactNode } from "react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Alert } from "./Alert";
 
 // Chỉ hộp thoại trên cùng nhận Tab và Escape.
 const openDialogs: HTMLFormElement[] = [];
+const noticeIcons = {
+	discard: FilePenLine,
+	delete: Trash2,
+	warning: TriangleAlert,
+	info: Info,
+};
 
 // Nhiều ô nhập không có name nên không thể dùng FormData để so sánh.
 function fieldValues(form: HTMLFormElement) {
@@ -49,6 +55,7 @@ function tabStops(dialog: HTMLFormElement) {
 interface DialogProps {
 	title: string;
 	subtitle?: string;
+	notice?: keyof typeof noticeIcons;
 	confirmLabel?: string;
 	confirmClassName?: "primary" | "danger";
 	confirmDisabled?: boolean;
@@ -67,6 +74,7 @@ interface DialogProps {
 export function Dialog({
 	title,
 	subtitle,
+	notice,
 	confirmLabel = "Lưu",
 	confirmClassName = "primary",
 	confirmDisabled = false,
@@ -79,6 +87,8 @@ export function Dialog({
 	children,
 }: DialogProps) {
 	const titleId = useId();
+	const descriptionId = useId();
+	const NoticeIcon = notice && noticeIcons[notice];
 	const formRef = useRef<HTMLFormElement>(null);
 	const closeButtonRef = useRef<HTMLButtonElement>(null);
 	const [error, setError] = useState<string | null>(null);
@@ -203,6 +213,24 @@ export function Dialog({
 		}
 	};
 
+	const closeButton = (
+		<button
+			ref={closeButtonRef}
+			type="button"
+			className="icon-button dialog-close"
+			disabled={busy}
+			onClick={requestClose}
+			aria-label="Đóng"
+		>
+			<X />
+		</button>
+	);
+	const content = (
+		<>
+			{error && <Alert tone="error">{error}</Alert>}
+			{children}
+		</>
+	);
 	return (
 		<>
 			{/* biome-ignore lint/a11y/noStaticElementInteractions: bấm ra nền để đóng; hộp thoại bên trong mới là bề mặt tương tác có ngữ nghĩa. */}
@@ -217,7 +245,10 @@ export function Dialog({
 					requestClose();
 				}}
 			>
-				<div className={`dialog ${className}`}>
+				<div
+					className={`dialog ${className}${notice ? " notice-dialog" : ""}`}
+					data-notice={notice}
+				>
 					<form
 						ref={formRef}
 						onSubmit={submit}
@@ -235,27 +266,34 @@ export function Dialog({
 						tabIndex={-1}
 						aria-modal="true"
 						aria-labelledby={titleId}
+						aria-describedby={notice ? descriptionId : undefined}
 					>
-						<div className="dialog-header">
-							<div>
-								<h3 id={titleId}>{title}</h3>
-								{subtitle && <p>{subtitle}</p>}
-							</div>
-							<button
-								ref={closeButtonRef}
-								type="button"
-								className="icon-button dialog-close"
-								disabled={busy}
-								onClick={requestClose}
-								aria-label="Đóng"
-							>
-								<X />
-							</button>
-						</div>
-						<div className="dialog-body">
-							{error && <Alert tone="error">{error}</Alert>}
-							{children}
-						</div>
+						{NoticeIcon ? (
+							<>
+								{closeButton}
+								<div className="notice-content">
+									<span className="notice-icon" aria-hidden="true">
+										<NoticeIcon data-icon="lg" />
+									</span>
+									<h3 id={titleId}>{title}</h3>
+									<div id={descriptionId} className="notice-description">
+										{subtitle && <p>{subtitle}</p>}
+										{content}
+									</div>
+								</div>
+							</>
+						) : (
+							<>
+								<div className="dialog-header">
+									<div>
+										<h3 id={titleId}>{title}</h3>
+										{subtitle && <p>{subtitle}</p>}
+									</div>
+									{closeButton}
+								</div>
+								<div className="dialog-body">{content}</div>
+							</>
+						)}
 						{footer ? (
 							<div className="dialog-footer">{footer}</div>
 						) : (
@@ -267,6 +305,7 @@ export function Dialog({
 									<button
 										type="button"
 										className="button secondary"
+										data-dialog-focus={notice ? true : undefined}
 										disabled={busy}
 										onClick={onClose}
 									>
@@ -277,7 +316,11 @@ export function Dialog({
 										className={`button ${confirmClassName}`}
 										disabled={busy || confirmDisabled}
 									>
-										{busy ? "Đang lưu…" : confirmLabel}
+										{busy
+											? notice
+												? "Đang xử lý…"
+												: "Đang lưu…"
+											: confirmLabel}
 									</button>
 								</div>
 							</div>
@@ -309,6 +352,7 @@ function DiscardDialog({
 		<Dialog
 			title="Bỏ thay đổi chưa lưu?"
 			className="discard-dialog"
+			notice="discard"
 			onClose={onCancel}
 			onConfirm={async () => onCancel()}
 			footer={
@@ -319,7 +363,7 @@ function DiscardDialog({
 						data-dialog-focus
 						onClick={onCancel}
 					>
-						Hủy
+						Tiếp tục sửa
 					</button>
 					<button type="button" className="button danger" onClick={onDiscard}>
 						Bỏ thay đổi
@@ -327,19 +371,9 @@ function DiscardDialog({
 				</>
 			}
 		>
-			<div className="discard-message">
-				<span aria-hidden="true">
-					<TriangleAlert data-icon="lg" />
-				</span>
-				<div>
-					<p className="confirm-message">
-						Nội dung bạn đang nhập chưa được lưu.
-					</p>
-					<p>
-						Chọn Hủy để tiếp tục chỉnh sửa, hoặc Bỏ thay đổi để đóng biểu mẫu.
-					</p>
-				</div>
-			</div>
+			<p>
+				Nếu đóng bây giờ, bạn sẽ mất những thay đổi vừa nhập trong biểu mẫu.
+			</p>
 		</Dialog>
 	);
 }

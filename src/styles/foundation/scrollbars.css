@@ -1,6 +1,6 @@
 /* Dùng chung cho hai trục. Chromium và nhánh chuẩn không khai đè lên nhau. */
 .nav-groups {
-  --scrollbar-track: var(--sidebar);
+  --scrollbar-track: transparent;
   --scrollbar-thumb: var(--sidebar-scroll);
   --scrollbar-thumb-hover: var(--sidebar-icon);
 }
@@ -21,6 +21,9 @@
   }
   :where(*)::-webkit-scrollbar-thumb:hover {
     background: var(--scrollbar-thumb-hover);
+  }
+  .nav-groups::-webkit-scrollbar-thumb {
+    background-clip: padding-box;
   }
 }
 

@@ -1,21 +1,20 @@
 /* Kích thước cố định của giao diện. Tỉ lệ và cách xếp cột nằm trong CSS từng màn hình. */
 :root {
   /* Khung ứng dụng */
-  --layout-viewport-min: 320px;
   --layout-sidebar-compact: 78px;
   --layout-sidebar-mobile: 316px;
   --layout-sidebar-toggle-offset: calc(-1 * (var(--space-5) + var(--border-width)));
-  --layout-profile-compact: 86px;
+  --layout-profile-compact: calc(2 * var(--control-height-touch) + var(--space-1));
   --layout-profile-height: 50px;
   --layout-profile-max: 18rem;
   --layout-login-width: 392px;
 
   /* Hộp thoại và ngăn trượt */
-  --layout-dialog-xs: 440px;
   --layout-dialog-sm: 460px;
-  --layout-dialog-confirm: 480px;
+  --layout-dialog-confirm: 466px;
+  --layout-notice-icon: 44px;
   --layout-dialog-width: 700px;
-  --layout-dialog-user: 850px;
+  --layout-dialog-user: 792px;
   --layout-dialog-entry: 900px;
   --layout-dialog-import-customers: 1080px;
   --layout-dialog-import-carriers: 1120px;
@@ -98,7 +97,7 @@
   --layout-chart-panel-min: 290px;
   --layout-chart-track-height: 12px;
   --layout-chart-day-height: 210px;
-  --layout-chart-day-min: 32px;
+  --layout-chart-day-min: 38px;
   --layout-chart-day-label: 16px;
   --layout-chart-donut-size: 178px;
   --layout-chart-donut-center: 112px;
@@ -110,7 +109,6 @@
   --layout-chart-segment-min: 1px;
 
   /* Phiếu gửi hàng */
-  --layout-entry-panel-min: 560px;
   --layout-entry-table-min: 1280px;
   --layout-entry-note: 142px;
   --layout-entry-short: 92px;
@@ -180,6 +178,7 @@
   --layout-settings-check-offset: calc(var(--space-3) - var(--border-width));
   --layout-settings-backups-max: 420px;
   --layout-user-table-min: 940px;
+  --layout-user-field-min: 134px;
   --layout-user-role: 6rem;
   --layout-user-status: 8rem;
   --layout-user-actions: 188px;

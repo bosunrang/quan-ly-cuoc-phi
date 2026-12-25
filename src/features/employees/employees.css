@@ -18,6 +18,16 @@
   width: min(var(--layout-filter-search), 100%);
 }
 
+@media (min-width: 641px) {
+  .employee-identity {
+    grid-template-columns: minmax(var(--layout-field-min), 1fr) minmax(0, 2fr);
+  }
+}
+
+.employee-identity > .field:nth-child(3) {
+  grid-column: 1 / -1;
+}
+
 .employee-table th:nth-child(4),
 .employee-table td:nth-child(4),
 .employee-table th:nth-child(5),

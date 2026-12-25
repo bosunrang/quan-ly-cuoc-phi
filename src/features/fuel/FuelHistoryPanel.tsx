@@ -197,7 +197,7 @@ function DeleteFuelRecordDialog({
 }) {
 	return (
 		<Dialog
-			className="fuel-delete-dialog"
+			notice="delete"
 			title="Xóa lần tính xăng?"
 			subtitle={`${record.employeeName ?? "Nhân viên"} · ${formatDate(record.periodFrom)} – ${formatDate(record.periodTo)}`}
 			onClose={close}
@@ -205,7 +205,7 @@ function DeleteFuelRecordDialog({
 			confirmClassName="danger"
 			onConfirm={saved}
 		>
-			<p className="fuel-delete-note">
+			<p>
 				Thao tác này không thể hoàn tác. Lần tính xăng sẽ bị xóa khỏi hệ thống.
 			</p>
 		</Dialog>

@@ -221,12 +221,15 @@ function DashboardResults({ data }: { data: DashboardData }) {
 						description="Cước vận chuyển, phí vào cổng, chi phí khác và tiền xăng."
 					/>
 					{data.daily.length ? (
-						<div className="dash-daily">
+						<div className="dash-daily" data-dense={data.daily.length > 14}>
 							{data.daily.map((item) => (
 								<div key={item.day}>
 									<span
 										className="dash-day-track"
+										role="img"
+										aria-label={`${formatDate(item.day)} · ${formatMoney(item.total)}`}
 										title={[
+											formatDate(item.day),
 											formatMoney(item.total),
 											...parts.map(
 												([key, label]) =>
@@ -242,7 +245,9 @@ function DashboardResults({ data }: { data: DashboardData }) {
 											<Bar {...item} />
 										</span>
 									</span>
-									<small>{formatDate(item.day).slice(0, 5)}</small>
+									<small aria-hidden="true">
+										{formatDate(item.day).slice(0, 5)}
+									</small>
 								</div>
 							))}
 						</div>

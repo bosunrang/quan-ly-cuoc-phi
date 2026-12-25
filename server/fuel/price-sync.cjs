@@ -98,8 +98,11 @@ function syncPetrolimexE10PriceWhenDue(db, fetchPrices, now = Date.now()) {
       return result;
     },
     (error) => {
-      if (state) syncState.set(db, { lastSuccessAt: state.lastSuccessAt, inFlight: null });
-      else syncState.delete(db);
+      syncState.set(db, {
+        lastSuccessAt: state?.lastSuccessAt ?? -Infinity,
+        lastFailureAt: now,
+        inFlight: null,
+      });
       throw error;
     },
   );
@@ -107,4 +110,45 @@ function syncPetrolimexE10PriceWhenDue(db, fetchPrices, now = Date.now()) {
   return inFlight;
 }
 
-module.exports = { syncPetrolimexE10Price, syncPetrolimexE10PriceWhenDue };
+// Chỉ trả giá trước cho giao diện có thể nhận kết quả đồng bộ sau đó.
+async function preparePrices(db, fetchPrices, background, day) {
+  const state = syncState.get(db);
+  const hasPrice =
+    background &&
+    db
+      .prepare(
+        'SELECT 1 FROM fuel_prices WHERE fuel_type=? AND effective_date<=? AND price>0 LIMIT 1',
+      )
+      .get(E10_FUEL_TYPE, day);
+  if (hasPrice && state?.lastFailureAt && Date.now() - state.lastFailureAt < 60_000)
+    return { priceSyncFailed: true };
+  const task = syncPetrolimexE10PriceWhenDue(db, fetchPrices);
+  if (hasPrice && syncState.get(db)?.inFlight) {
+    void task.catch(() => {}); // Lỗi được trả khi giao diện đọc kết quả.
+    return { priceSyncPending: true, priceSyncFailed: false };
+  }
+  try {
+    await task;
+    return { priceSyncFailed: false };
+  } catch {
+    return { priceSyncFailed: true };
+  }
+}
+
+async function finishPriceSync(db) {
+  const state = syncState.get(db);
+  if (!state?.inFlight) return { priceSyncFailed: Boolean(state?.lastFailureAt) };
+  try {
+    await state.inFlight;
+    return { priceSyncFailed: false };
+  } catch {
+    return { priceSyncFailed: true };
+  }
+}
+
+module.exports = {
+  syncPetrolimexE10Price,
+  syncPetrolimexE10PriceWhenDue,
+  preparePrices,
+  finishPriceSync,
+};

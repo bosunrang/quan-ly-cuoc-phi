@@ -28,11 +28,13 @@ export const crmRepository = {
 	async preview(
 		fileName: string,
 		rows: (CrmRow & { rowNumber: number })[],
+		signal?: AbortSignal,
 	): Promise<CrmPreview> {
 		const { statuses } = await api<{ statuses: ("ready" | "duplicate")[] }>(
 			"POST",
 			"/api/crm/preview",
 			{ rows },
+			{ signal },
 		);
 		return {
 			fileName,

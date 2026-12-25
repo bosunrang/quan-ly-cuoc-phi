@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { authRepository } from "../domain/auth/auth.repository";
 import { InitialPasswordPage, LoginPage } from "../features/auth/LoginPage";
 import { useAppSettings } from "../features/settings/useAppSettings";
@@ -9,59 +9,67 @@ import type { PageId, Profile } from "../types";
 import { ConnectionBanner } from "./layout/ConnectionBanner";
 import { Header } from "./layout/Header";
 import { Sidebar } from "./layout/Sidebar";
+import { loadPage } from "./loadPage";
 import { pageConfig } from "./pageConfig";
 import { hashForPage, pageFromHash } from "./pageLocation";
 
 // Mỗi màn hình là một chunk riêng: lần mở đầu chỉ tải màn đăng nhập, còn bộ
 // đọc Excel và các trang nặng chỉ tải khi người dùng mở đúng thẻ đó.
-const CarriersPage = lazy(() =>
-	import("../features/carriers/CarriersPage").then((m) => ({
-		default: m.CarriersPage,
-	})),
+const CarriersPage = loadPage(
+	async () => (await import("../features/carriers/CarriersPage")).CarriersPage,
 );
-const CustomersPage = lazy(() =>
-	import("../features/customers/CustomersPage").then((m) => ({
-		default: m.CustomersPage,
-	})),
+const CustomersPage = loadPage(
+	async () =>
+		(await import("../features/customers/CustomersPage")).CustomersPage,
 );
-const DashboardPage = lazy(() =>
-	import("../features/dashboard/DashboardPage").then((m) => ({
-		default: m.DashboardPage,
-	})),
+const DashboardPage = loadPage(
+	async () =>
+		(await import("../features/dashboard/DashboardPage")).DashboardPage,
 );
-const EmployeesPage = lazy(() =>
-	import("../features/employees/EmployeesPage").then((m) => ({
-		default: m.EmployeesPage,
-	})),
+const EmployeesPage = loadPage(
+	async () =>
+		(await import("../features/employees/EmployeesPage")).EmployeesPage,
 );
-const EntriesPage = lazy(() =>
-	import("../features/entries/EntriesPage").then((m) => ({
-		default: m.EntriesPage,
-	})),
+const EntriesPage = loadPage(
+	async () => (await import("../features/entries/EntriesPage")).EntriesPage,
 );
-const FuelPage = lazy(() =>
-	import("../features/fuel/FuelPage").then((m) => ({ default: m.FuelPage })),
+const FuelPage = loadPage(
+	async () => (await import("../features/fuel/FuelPage")).FuelPage,
 );
-const SalesFuelPage = lazy(
-	() => import("../features/sales-fuel/SalesFuelPage"),
+const SalesFuelPage = loadPage(
+	async () => (await import("../features/sales-fuel/SalesFuelPage")).default,
 );
-const CrmPage = lazy(() => import("../features/crm/CrmPage"));
-const MisaPage = lazy(() =>
-	import("../features/misa/MisaPage").then((m) => ({ default: m.MisaPage })),
+const CrmPage = loadPage(
+	async () => (await import("../features/crm/CrmPage")).default,
 );
-const ReportsPage = lazy(() =>
-	import("../features/reports/ReportsPage").then((m) => ({
-		default: m.ReportsPage,
-	})),
+const MisaPage = loadPage(
+	async () => (await import("../features/misa/MisaPage")).MisaPage,
 );
-const SettingsPage = lazy(() =>
-	import("../features/settings/SettingsPage").then((m) => ({
-		default: m.SettingsPage,
-	})),
+const ReportsPage = loadPage(
+	async () => (await import("../features/reports/ReportsPage")).ReportsPage,
 );
-const UsersPage = lazy(() =>
-	import("../features/users/UsersPage").then((m) => ({ default: m.UsersPage })),
+const SettingsPage = loadPage(
+	async () => (await import("../features/settings/SettingsPage")).SettingsPage,
 );
+const UsersPage = loadPage(
+	async () => (await import("../features/users/UsersPage")).UsersPage,
+);
+
+const modules = {
+	dashboard: DashboardPage,
+	entries: EntriesPage,
+	fuel: FuelPage,
+	sales_fuel: SalesFuelPage,
+	reports_employee: ReportsPage,
+	reports_carrier: ReportsPage,
+	customers: CustomersPage,
+	carriers: CarriersPage,
+	employees: EmployeesPage,
+	crm: CrmPage,
+	misa: MisaPage,
+	users: UsersPage,
+	settings: SettingsPage,
+} satisfies Record<PageId, { preload: () => void }>;
 
 type Status = "checking" | "guest" | "ready";
 
@@ -82,6 +90,7 @@ export function App() {
 		const initial =
 			pageFromHash(window.location.hash, allowed) ?? allowed[0] ?? null;
 		if (initial) window.history.replaceState(null, "", hashForPage(initial));
+		if (initial && !next.user.mustChangePassword) modules[initial].preload();
 		setProfile(next);
 		setPage(initial);
 		setStatus("ready");
@@ -204,6 +213,7 @@ export function App() {
 				collapsed={collapsed}
 				settings={settings}
 				onChange={changePage}
+				onPrepare={(id) => modules[id].preload()}
 				onToggle={() => setCollapsed((current) => !current)}
 			/>
 			{mobileNavOpen && (
@@ -237,9 +247,7 @@ export function App() {
 				<ConnectionBanner />
 				<div className="page-content">
 					<div className="page-stack">
-						<ErrorBoundary key={page ?? "none"}>
-							<Suspense fallback={<LoadingState />}>{content}</Suspense>
-						</ErrorBoundary>
+						<ErrorBoundary key={page ?? "none"}>{content}</ErrorBoundary>
 					</div>
 				</div>
 			</div>

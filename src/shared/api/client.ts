@@ -13,6 +13,7 @@ const DEFAULT_REQUEST_TIMEOUT_MS = 30_000;
 export interface ApiRequestOptions {
 	/** Tăng cho các thao tác nhập/xuất hoặc khôi phục dữ liệu lớn. */
 	timeoutMs?: number;
+	signal?: AbortSignal;
 }
 
 let token: string | null = sessionStorage.getItem(TOKEN_KEY);
@@ -83,8 +84,12 @@ export async function api<T>(
 	options: ApiRequestOptions = {},
 ): Promise<T> {
 	let response: Response;
+	let data: { error?: string; code?: string } | null | undefined;
 	const sentToken = token;
 	const controller = new AbortController();
+	const cancel = () => controller.abort();
+	options.signal?.throwIfAborted();
+	options.signal?.addEventListener("abort", cancel, { once: true });
 	const timeout = window.setTimeout(
 		() => controller.abort(),
 		options.timeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS,
@@ -94,16 +99,21 @@ export async function api<T>(
 			method,
 			signal: controller.signal,
 			headers: {
-				...(token ? { authorization: `Bearer ${token}` } : {}),
+				...(sentToken ? { authorization: `Bearer ${sentToken}` } : {}),
 				...(body ? { "content-type": "application/json" } : {}),
 			},
 			body: body ? JSON.stringify(body) : undefined,
 		});
-		setConnectionStatus("online");
+		// fetch hoàn tất khi nhận header. Giữ giới hạn chờ đến khi đọc xong nội dung.
+		data = await response.json().catch(() => undefined);
+		controller.signal.throwIfAborted();
+		if (sentToken === token && path !== "/api/health")
+			setConnectionStatus("online");
 	} catch {
+		options.signal?.throwIfAborted();
 		// Hết thời gian chờ nghĩa là máy chủ đang bận xử lý (ví dụ xuất báo cáo
 		// lớn), không phải mất kết nối; không bật dải báo "không kết nối được".
-		if (!controller.signal.aborted) {
+		if (sentToken === token && !controller.signal.aborted) {
 			setConnectionStatus(
 				typeof navigator !== "undefined" && !navigator.onLine
 					? "offline"
@@ -121,13 +131,9 @@ export async function api<T>(
 			0,
 		);
 	} finally {
+		options.signal?.removeEventListener("abort", cancel);
 		window.clearTimeout(timeout);
 	}
-
-	const data = (await response.json().catch(() => null)) as {
-		error?: string;
-		code?: string;
-	} | null;
 
 	if (!response.ok) {
 		// Chỉ coi là "hết phiên" khi yêu cầu có gửi token. Sai mã khôi phục hay
@@ -141,7 +147,7 @@ export async function api<T>(
 			setToken(null);
 			onUnauthorized();
 		}
-		if (response.status === 403) resetPageCache();
+		if (response.status === 403 && sentToken === token) resetPageCache();
 		throw new ApiError(
 			data?.error ?? "Máy chủ không xử lý được yêu cầu.",
 			response.status,
@@ -154,6 +160,12 @@ export async function api<T>(
 		!/\/(preview|suggestions|distance|route-estimate|check)$/.test(path)
 	)
 		resetPageCache();
+	if (data === undefined)
+		throw new ApiError(
+			"Phản hồi máy chủ không đầy đủ. Hãy tải lại dữ liệu trước khi thử lại.",
+			response.status,
+			"INVALID_RESPONSE",
+		);
 	return data as T;
 }
 
@@ -166,8 +178,10 @@ export async function checkServerConnection(): Promise<boolean> {
 	setConnectionStatus("checking");
 	try {
 		await api("GET", "/api/health", undefined, { timeoutMs: 5_000 });
+		if (connectionStatus === "checking") setConnectionStatus("online");
 		return true;
 	} catch {
+		if (connectionStatus === "checking") setConnectionStatus("unreachable");
 		return false;
 	}
 }

@@ -13,10 +13,10 @@ const {
 } = require('../http.cjs');
 const { canSeeEveryone } = require('../permissions.cjs');
 const { writeAudit } = require('../audit.cjs');
-const { calculateFuelTotal, toFuelPrice, FUEL_TYPES } = require('../fuel/calculation.cjs');
-const { consumptionProfiles } = require('../fuel/records.cjs');
+const { calculateFuelTotal, FUEL_TYPES } = require('../fuel/calculation.cjs');
+const { consumptionProfiles, listFuelPrices } = require('../fuel/records.cjs');
 const { fetchPetrolimexPrices } = require('../fuel/online-prices.cjs');
-const { syncPetrolimexE10PriceWhenDue } = require('../fuel/price-sync.cjs');
+const { preparePrices, finishPriceSync } = require('../fuel/price-sync.cjs');
 const { salesAddressSuggestions, salesRouteDistance } = require('../fuel/routes.cjs');
 
 const { salesEmployee, salesMembers } = require('../fuel/employees.cjs');
@@ -32,10 +32,18 @@ function distanceProof(code, vehicle, from, to, km) {
     .digest('base64url');
 }
 
+// Chỉ thay địa chỉ trong tuyến. Giờ và thứ tự luôn theo lượt check-in gốc.
+function routeAddress({ address, checkout_address }) {
+  if (!isMissingLocation(address)) return address;
+  const checkout = checkout_address.trim().replace(/\s+/g, ' ');
+  if (!isMissingLocation(checkout)) return checkout;
+  return /[\p{L}]/u.test(address) ? address : 'Chưa xác định vị trí';
+}
+
 function allowedPoint(source, visit) {
+  const address = routeAddress(source);
   return (
-    isMissingLocation(source.address) ||
-    (visit.address === source.address && !visit.skipped && !visit.refId)
+    isMissingLocation(address) || (visit.address === address && !visit.skipped && !visit.refId)
   );
 }
 
@@ -133,7 +141,7 @@ function prepareDay(day, profiles, priceQuery) {
       throw badRequest('Trạng thái bỏ qua điểm không hợp lệ.');
     return {
       time,
-      address: field(visit.address),
+      address: field(visit.address, 1000),
       refId: placeRef(visit.refId),
       ...(visit.skipped ? { skipped: true } : {}),
     };
@@ -200,7 +208,8 @@ function saveDays(db, user, rows, own) {
   return transaction(db, () => {
     const profiles = consumptionProfiles(db);
     const priceQuery = e10PriceQuery(db);
-    const checkIns = db.prepare(`SELECT full_name, visit_time, address FROM crm_visits
+    const checkIns =
+      db.prepare(`SELECT full_name, visit_time, address, checkout_address FROM crm_visits
       WHERE crm_code=? AND visit_date=? ORDER BY visit_time, id`);
     // Giữ cột home rỗng để tương thích với tệp SQLite và bản sao lưu cũ.
     const insert = db.prepare(`INSERT INTO sales_fuel
@@ -241,6 +250,12 @@ function saveDays(db, user, rows, own) {
 }
 
 function register(router) {
+  router.get('/api/sales-fuel/price-sync', async (c) => {
+    ownCode(c);
+    const status = await finishPriceSync(c.db);
+    return { ...status, prices: listFuelPrices(c.db, FUEL_TYPES[0]) };
+  });
+
   router.get('/api/sales-fuel', async (c) => {
     const own = ownCode(c);
     const { db } = c;
@@ -252,30 +267,30 @@ function register(router) {
     }
     if (!isIsoDate(from) || !isIsoDate(to) || from > to)
       throw badRequest('Khoảng ngày không hợp lệ.');
-    let priceSyncFailed = false;
-    try {
-      await syncPetrolimexE10PriceWhenDue(db, fetchPetrolimexPrices);
-    } catch {
-      // Khi mất kết nối, dùng mốc E10 đã lưu của đúng vùng và ngày.
-      priceSyncFailed = true;
-    }
+    const sync = await preparePrices(
+      db,
+      fetchPetrolimexPrices,
+      c.query.backgroundPrices === '1',
+      from,
+    );
     const days = [];
     const code = own ?? (c.query.code || '');
     const profile = code ? salesEmployee(db, code) : null;
     if (code && !profile) throw badRequest('Vui lòng chọn nhân viên kinh doanh đang hoạt động.');
     if (code) {
       const visits = db
-        .prepare(`SELECT full_name AS name, visit_date AS date, visit_time AS time,address
+        .prepare(`SELECT full_name AS name, visit_date AS date, visit_time AS time, address, checkout_address
         FROM crm_visits WHERE crm_code=? AND visit_date BETWEEN ? AND ? ORDER BY visit_date, visit_time,id`)
         .iterate(code, from, to);
-      for (const { name, date, time, address } of visits) {
+      for (const visit of visits) {
+        const { name, date, time } = visit;
         if (days.at(-1)?.date !== date) days.push({ name, date, code, visits: [] });
-        days.at(-1).visits.push({ time, address });
+        days.at(-1).visits.push({ time, address: routeAddress(visit) });
       }
     }
     return {
       days,
-      priceSyncFailed,
+      ...sync,
       ...(own && { ownCode: own, from, to }),
       members: own ? [{ code, name: profile.name }] : salesMembers(db),
       employees: profile ? [{ code, vehicle: profile.vehicle }] : [],
@@ -287,10 +302,7 @@ function register(router) {
         .prepare(`SELECT crm_code AS code, entry_date AS date FROM sales_fuel
         WHERE crm_code=? AND entry_date BETWEEN ? AND ?`)
         .all(code, from, to),
-      prices: db
-        .prepare('SELECT * FROM fuel_prices WHERE fuel_type=? ORDER BY effective_date DESC')
-        .all(FUEL_TYPES[0])
-        .map(toFuelPrice),
+      prices: listFuelPrices(db, FUEL_TYPES[0]),
       profiles: consumptionProfiles(db),
       configured: Boolean(await c.vietmap.get()),
     };
@@ -311,8 +323,8 @@ function register(router) {
 
   router.post('/api/sales-fuel/distance', async (c) => {
     const own = ownCode(c);
-    const from = field(c.body.from);
-    const to = field(c.body.to);
+    const from = field(c.body.from, 1000);
+    const to = field(c.body.to, 1000);
     if (isMissingLocation(from) || isMissingLocation(to))
       throw badRequest('Chưa xác định được vị trí. Hãy sửa địa chỉ, nhập km hoặc bỏ qua điểm.');
     const mode = vehicleMode(c.body.vehicle);
@@ -328,14 +340,14 @@ function register(router) {
       )
         throw badRequest('Chặng check-in không hợp lệ.');
       const visits = c.db
-        .prepare(`SELECT address FROM crm_visits WHERE crm_code=? AND visit_date=?
+        .prepare(`SELECT address, checkout_address FROM crm_visits WHERE crm_code=? AND visit_date=?
         ORDER BY visit_time,id`)
         .all(own, date);
       if (
         end >= visits.length ||
         !allowedPoint(visits[start], { address: from, refId: refs.fromRef }) ||
         !allowedPoint(visits[end], { address: to, refId: refs.toRef }) ||
-        visits.slice(start + 1, end).some((v) => !isMissingLocation(v.address))
+        visits.slice(start + 1, end).some((v) => !isMissingLocation(routeAddress(v)))
       )
         throw forbidden('Chỉ được tra chặng giữa các điểm check-in hợp lệ của mình.');
     }

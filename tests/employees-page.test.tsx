@@ -10,7 +10,10 @@ it("thêm nhân viên theo bộ phận, gợi ý mã CRM và điền tên kinh d
 	const root = createRoot(host);
 	const onSave = vi.fn(async () => {});
 	const initial = emptyEmployeeInput();
-	const members = [{ code: "TK002", name: "Nguyễn An" }];
+	const members = [
+		{ code: "KD01", name: "Trần Bình" },
+		{ code: "TK002", name: "Nguyễn An" },
+	];
 	const change = (selector: string, value: string) => {
 		const field = host.querySelector<HTMLInputElement | HTMLSelectElement>(
 			selector,
@@ -45,18 +48,48 @@ it("thêm nhân viên theo bộ phận, gợi ý mã CRM và điền tên kinh d
 			),
 		);
 		expect(host.querySelector("select")?.value).toBe("delivery");
-		expect(host.querySelector("input[list]")).toBeNull();
+		const picker = 'input[role="combobox"]';
+		expect(host.querySelector(picker)).toBeNull();
 		change("select", "sales");
-		expect(
-			host.querySelector('datalist option[value="TK002"]')?.textContent,
-		).toBe("Nguyễn An");
 		await submit();
 		expect(onSave).not.toHaveBeenCalled();
 		expect(host.textContent).toContain("Vui lòng nhập mã CRM");
-		change("input[list]", "tk002");
-		expect(host.querySelector<HTMLInputElement>("input[list]")?.value).toBe(
+		const input = host.querySelector<HTMLInputElement>(picker);
+		if (!input) throw new Error("Thiếu ô chọn mã CRM");
+		const key = (key: string) =>
+			act(() => {
+				input.dispatchEvent(
+					new KeyboardEvent("keydown", {
+						key,
+						bubbles: true,
+						cancelable: true,
+					}),
+				);
+			});
+		const rows = () =>
+			host.querySelectorAll<HTMLButtonElement>(
+				'[role="listbox"] [role="option"]',
+			);
+		act(() => input.focus());
+		expect(rows()).toHaveLength(2);
+		change(picker, "nguyen an");
+		expect(rows()).toHaveLength(1);
+		expect(Array.from(rows()[0].children, (cell) => cell.textContent)).toEqual([
 			"TK002",
-		);
+			"Nguyễn An",
+		]);
+		act(() => rows()[0].click());
+		expect(input.value).toBe("TK002");
+		expect(input.getAttribute("aria-expanded")).toBe("false");
+		change(picker, "kd0");
+		key("Escape");
+		expect(input.value).toBe("TK002");
+		expect(onSave).not.toHaveBeenCalled();
+		change(picker, "tk00");
+		key("ArrowDown");
+		expect(input.getAttribute("aria-activedescendant")).toBe(rows()[0].id);
+		key("Enter");
+		expect(onSave).not.toHaveBeenCalled();
 		await submit();
 		expect(onSave).toHaveBeenCalledWith({
 			...initial,
@@ -64,8 +97,15 @@ it("thêm nhân viên theo bộ phận, gợi ý mã CRM và điền tên kinh d
 			crmCode: "TK002",
 			fullName: "Nguyễn An",
 		});
+		change(picker, "nv999");
+		expect(rows()[0].textContent).toContain("Dùng mã mới");
+		key("Enter");
+		expect(input.value).toBe("NV999");
+		change(picker, "tk002");
+		act(() => input.blur());
+		expect(input.value).toBe("TK002");
 		change("select", "delivery");
-		expect(host.querySelector("input[list]")).toBeNull();
+		expect(host.querySelector(picker)).toBeNull();
 		await submit();
 		expect(onSave).toHaveBeenLastCalledWith({
 			...initial,

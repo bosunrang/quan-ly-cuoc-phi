@@ -3,9 +3,11 @@ import {
 	type FuelData,
 	fuelRepository,
 } from "../../domain/fuel/fuel.repository";
+import { ApiError } from "../../shared/api/client";
 import { userSnapshots } from "../../shared/lib/pageCache";
 import { usePageCount } from "../../shared/lib/usePageCount";
 import type { CurrentUser } from "../../types";
+import { usePriceSync } from "./usePriceSync";
 
 const HISTORY_PAGE_SIZE = 10;
 // Mỗi lần đăng nhập có đối tượng user mới, kể cả khi đăng nhập lại cùng tài khoản.
@@ -21,6 +23,7 @@ export function useFuelData(user?: CurrentUser) {
 		[historyEmployeeId, setHistoryEmployeeId] = useState(""),
 		[historyRange, setHistoryRange] = useState({ from: "", to: "" }),
 		[historyPage, setHistoryPage] = useState(1);
+	usePriceSync("fuel", data, setData);
 	// Danh mục (địa điểm, giá, quãng đường) khá nặng và hiếm khi đổi: chỉ tải
 	// khi mở trang hoặc sau thao tác làm đổi danh mục. Chuyển trang/lọc lịch sử
 	// chỉ tải lại phần lịch sử.
@@ -50,17 +53,19 @@ export function useFuelData(user?: CurrentUser) {
 		)
 			firstPages().set(user, data);
 	}, [data, refreshing, user, displayedParams]);
-	// Một bộ đếm chung: kết quả lịch sử cũ về muộn không đè kết quả mới hơn.
+	// Lọc lịch sử chỉ thay phần bản ghi. Tải toàn trang thay cả danh mục và lịch sử.
 	const [historyError, setHistoryError] = useState<string | null>(null);
 	const recordsRequest = useRef(0);
+	const catalogRequest = useRef(0);
 	const load = useCallback(
 		async (opening = false) => {
 			const params = historyParamsRef.current;
 			if (!params) return;
-			const requestId = recordsRequest.current + 1;
-			recordsRequest.current = requestId;
+			const requestId = ++recordsRequest.current;
+			catalogRequest.current = requestId;
 			try {
 				const next = await fuelRepository.list(params);
+				if (catalogRequest.current !== requestId) return;
 				if (recordsRequest.current === requestId) {
 					setDisplayedParams(params);
 					setHistoryError(null);
@@ -76,7 +81,11 @@ export function useFuelData(user?: CurrentUser) {
 				);
 				if (recordsRequest.current === requestId) setError(null);
 			} catch (cause) {
-				if (opening) {
+				if (catalogRequest.current !== requestId) return;
+				if (
+					opening ||
+					(cause instanceof ApiError && [401, 403].includes(cause.status))
+				) {
 					if (user) firstPages().delete(user);
 					setData(null);
 				}
@@ -84,15 +93,14 @@ export function useFuelData(user?: CurrentUser) {
 					cause instanceof Error ? cause.message : "Không tải được dữ liệu.",
 				);
 			} finally {
-				if (opening) setRefreshing(false);
+				if (catalogRequest.current === requestId) setRefreshing(false);
 			}
 		},
 		[user],
 	);
 	const loadHistory = useCallback(async () => {
 		setHistoryError(null);
-		const requestId = recordsRequest.current + 1;
-		recordsRequest.current = requestId;
+		const requestId = ++recordsRequest.current;
 		try {
 			const history = await fuelRepository.history(historyParams);
 			if (recordsRequest.current !== requestId) return;

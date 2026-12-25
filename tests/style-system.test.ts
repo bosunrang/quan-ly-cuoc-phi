@@ -11,16 +11,51 @@ const components = readFileSync(
 	"utf8",
 );
 
+function fullHex(color: string) {
+	return color.length === 4 ? color.replace(/[\da-f]/gi, "$&$&") : color;
+}
+
 function resolveToken(name: string): string {
 	const value = new RegExp(`--${name}:\\s*([^;]+);`).exec(tokens)?.[1]?.trim();
 	if (!value) throw new Error(`Thiếu token ${name}`);
 	const alias = /^var\(--([\w-]+)\)$/.exec(value)?.[1];
+	const mix =
+		/^color-mix\(in srgb, var\(--([\w-]+)\) ([\d.]+)%, var\(--([\w-]+)\)\)$/.exec(
+			value,
+		);
+	if (mix) {
+		const left = fullHex(resolveToken(mix[1]));
+		const right = fullHex(resolveToken(mix[3]));
+		const ratio = Number(mix[2]) / 100;
+		return left.replace(/[\da-f]{2}/gi, (channel, offset) =>
+			Math.round(
+				Number.parseInt(channel, 16) * ratio +
+					Number.parseInt(right.slice(offset, offset + 2), 16) * (1 - ratio),
+			)
+				.toString(16)
+				.padStart(2, "0"),
+		);
+	}
 	return alias ? resolveToken(alias) : value;
 }
 
 function luminance(color: string): number {
-	if (color.length === 4) color = color.replace(/[\da-f]/gi, "$&$&");
-	const channels = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(color);
+	// Lớp sáng của mục điều hướng được pha trên nền navy khi ảnh chưa tải.
+	const overlay =
+		/^color-mix\(in srgb, var\(--color-white\) (\d+)%, transparent\)$/.exec(
+			color,
+		);
+	if (overlay) {
+		const alpha = Number(overlay[1]) / 100;
+		color = resolveToken("sidebar").replace(/[\da-f]{2}/gi, (hex) =>
+			Math.round(Number.parseInt(hex, 16) * (1 - alpha) + 255 * alpha)
+				.toString(16)
+				.padStart(2, "0"),
+		);
+	}
+	const channels = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(
+		fullHex(color),
+	);
 	if (!channels) throw new Error(`Mã màu không hợp lệ: ${color}`);
 	return channels
 		.slice(1)
@@ -82,9 +117,15 @@ describe("hệ thống giao diện dùng chung", () => {
 		expect(resolveToken("focus-color")).toBe("#0b747d");
 		expect(resolveToken("focus-border-soft")).toBe("#97c8c6");
 		expect(resolveToken("line-hover")).toBe("#68aeab");
-		expect(resolveToken("table-row-hover")).toBe("#f5f8fa");
-		expect(resolveToken("table-row-selected")).toBe("#e8f2f5");
-		expect(resolveToken("table-row-divider")).toBe("#dde4e8");
+	});
+
+	it("giữ bảng màu QC Lab cho tiêu đề và các trạng thái dòng", () => {
+		expect(resolveToken("table-head-text")).toBe("#536a76");
+		expect(resolveToken("table-head-border")).toBe("#d9e4e8");
+		expect(resolveToken("table-body-text")).toBe("#344b55");
+		expect(resolveToken("table-row-hover")).toBe("#eff8f7");
+		expect(resolveToken("table-row-selected")).toBe("#e2f1f0");
+		expect(resolveToken("table-row-divider")).toBe("#dce5e9");
 	});
 
 	it("giữ màu ngữ nghĩa trên ô bảng và không làm mờ bản ghi đã hủy", () => {
@@ -107,7 +148,7 @@ describe("hệ thống giao diện dùng chung", () => {
 		const header = resolveToken("header-bg");
 		expect(header).toBe("#fbfcfd");
 		expect(resolveToken("panel-head-bg")).toBe(header);
-		expect(resolveToken("table-title-bg")).toBe("#fff");
+		expect(resolveToken("table-title-bg")).toBe("#fbfcfd");
 		expect(resolveToken("table-head-bg")).toBe("#edf2f4");
 		const pages = readFileSync(
 			resolve("src/styles/shared/data-pages.css"),
@@ -121,8 +162,8 @@ describe("hệ thống giao diện dùng chung", () => {
 		);
 	});
 
-	it("giữ đầu hộp thoại xám nhạt, phần nội dung và chân trắng", () => {
-		expect(resolveToken("surface-subtle")).toBe("#f5f8fa");
+	it("dùng nền tiêu đề QC Lab cho hộp thoại, giữ nội dung và chân trắng", () => {
+		expect(resolveToken("panel-head-bg")).toBe("#fbfcfd");
 		expect(resolveToken("panel")).toBe("#fff");
 		expect(resolveToken("footer-bg")).toBe("#fff");
 	});
@@ -174,6 +215,7 @@ describe("hệ thống giao diện dùng chung", () => {
 			"sidebar-footer-strong",
 		].map((fg) => [fg, "sidebar", 4.5] as const),
 		["nav-active-icon", "nav-active-bg", 3],
+		["on-accent", "nav-active-bg", 4.5],
 		["focus-color", "panel", 3],
 		["focus-color", "surface-subtle", 3],
 		["focus-color", "table-row-selected", 3],
@@ -192,6 +234,9 @@ describe("hệ thống giao diện dùng chung", () => {
 			),
 		),
 		["table-head-text", "table-head-bg", 4.5],
+		["table-body-text", "table-row-bg", 4.5],
+		["table-body-text", "table-row-hover", 4.5],
+		["table-body-text", "table-row-selected", 4.5],
 		["text-faint", "table-row-bg", 4.5],
 		["scrollbar-thumb", "scrollbar-track", 3],
 		["sidebar-scroll", "sidebar", 3],

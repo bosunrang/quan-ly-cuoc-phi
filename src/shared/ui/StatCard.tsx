@@ -17,7 +17,7 @@ export function StatCard({
 	highlight,
 }: StatCardProps) {
 	return (
-		<article data-tone={tone}>
+		<article data-tone={tone} data-wide={value.length > 10 || undefined}>
 			<span className="stat-icon" aria-hidden="true">
 				{icon}
 			</span>

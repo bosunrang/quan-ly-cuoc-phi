@@ -1,7 +1,12 @@
 import { segmentKind } from "../../../shared/sales-address.mjs";
 import { normalizeText } from "../../shared/lib/text";
 import { fuelCost, storedFuelPrice } from "../fuel/fuel.draft";
-import type { FuelData, FuelPrice, VehicleType } from "../fuel/fuel.repository";
+import type {
+	FuelData,
+	FuelPrice,
+	FuelRates,
+	VehicleType,
+} from "../fuel/fuel.repository";
 
 export type SalesRegion = FuelPrice["region"];
 export const regionLabels = { region1: "Vùng 1", region2: "Vùng 2" } as const;
@@ -28,7 +33,7 @@ export interface Day extends CrmDay {
 	vehicle: VehicleType;
 	region?: SalesRegion | null;
 }
-export interface Settings {
+export interface Settings extends FuelRates {
 	ownCode?: string;
 	from?: string;
 	to?: string;
@@ -42,9 +47,7 @@ export interface Settings {
 	defaults: Pick<Day, "code" | "name" | "vehicle">[];
 	existing: Pick<Day, "code" | "date">[];
 	profiles: FuelData["consumptionProfiles"];
-	prices: FuelData["prices"];
 	configured: boolean;
-	priceSyncFailed?: boolean;
 }
 export interface Result extends Day {
 	proofs?: (string | null)[];

@@ -71,15 +71,6 @@
 .fuel-consumption-dialog {
   width: min(var(--layout-dialog-sm), calc(100vw - 2 * var(--space-dense)));
 }
-.fuel-delete-dialog {
-  width: min(var(--layout-dialog-xs), calc(100vw - 2 * var(--space-dense)));
-}
-.fuel-delete-note {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--type-body-sm);
-  line-height: var(--line-body);
-}
 .fuel-consumption-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

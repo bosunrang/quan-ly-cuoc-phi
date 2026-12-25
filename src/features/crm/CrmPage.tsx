@@ -1,20 +1,10 @@
 import { Database, Search, Upload } from "lucide-react";
-import {
-	type ChangeEvent,
-	useCallback,
-	useEffect,
-	useRef,
-	useState,
-} from "react";
-import { readSheet } from "read-excel-file/browser";
-import {
-	type CrmFilters,
-	type CrmPreview,
-	crmRepository,
-} from "../../domain/crm/repository";
-import { parseCrmRows } from "../../domain/crm/workbook";
+import { useCallback, useEffect, useState } from "react";
+import { type CrmFilters, crmRepository } from "../../domain/crm/repository";
 import { formatDate, formatDateTime } from "../../shared/lib/format";
+import { useDebouncedValue } from "../../shared/lib/useDebouncedValue";
 import { useQuery } from "../../shared/lib/useQuery";
+import { useWorkbookPreview } from "../../shared/lib/useWorkbookPreview";
 import { Alert } from "../../shared/ui/Alert";
 import { DateInput } from "../../shared/ui/DateInput/DateInput";
 import { Pagination } from "../../shared/ui/Pagination";
@@ -22,16 +12,26 @@ import { EmptyState, LoadingState } from "../../shared/ui/Panel";
 import { QueryStatus } from "../../shared/ui/QueryStatus";
 import { ResponsiveTable } from "../../shared/ui/ResponsiveTable";
 import { CrmPreviewDialog } from "./CrmPreviewDialog";
+import { readCrmWorkbook } from "./readWorkbook";
 
 const initial: CrmFilters = { search: "", code: "", from: "", to: "", page: 1 };
 export default function CrmPage() {
-	const inputRef = useRef<HTMLInputElement>(null);
 	const [searchInput, setSearchInput] = useState("");
 	const [filters, setFilters] = useState<CrmFilters>(initial);
-	const [preview, setPreview] = useState<CrmPreview | null>(null);
-	const [isReading, setIsReading] = useState(false);
-	const [error, setError] = useState<string | null>(null);
-	const [importNotice, setImportNotice] = useState<string | null>(null);
+	const {
+		inputRef,
+		preview,
+		setPreview,
+		isReading,
+		error,
+		importNotice,
+		setImportNotice,
+		handleFile,
+	} = useWorkbookPreview(
+		readCrmWorkbook,
+		(parsed, name, signal) => crmRepository.preview(name, parsed, signal),
+		"Không thể đọc file CRM đã chọn.",
+	);
 
 	const query = useCallback(() => crmRepository.list(filters), [filters]);
 	const {
@@ -51,36 +51,14 @@ export default function CrmPage() {
 			? "crm"
 			: undefined,
 	);
+	const search = useDebouncedValue(searchInput, 120);
 	useEffect(() => {
-		const timer = window.setTimeout(() => {
-			setFilters((current) => {
-				if ((current.search ?? "") === searchInput) return current;
-				return { ...current, search: searchInput, page: 1 };
-			});
-		}, 120);
-		return () => window.clearTimeout(timer);
-	}, [searchInput]);
-
-	async function handleFile(event: ChangeEvent<HTMLInputElement>) {
-		const file = event.target.files?.[0];
-		if (!file) return;
-		setIsReading(true);
-		setError(null);
-		setImportNotice(null);
-		try {
-			const parsed = parseCrmRows(await readSheet(file));
-			setPreview(await crmRepository.preview(file.name, parsed));
-		} catch (cause) {
-			setError(
-				cause instanceof Error
-					? cause.message
-					: "Không thể đọc file CRM đã chọn.",
-			);
-		} finally {
-			setIsReading(false);
-			event.target.value = "";
-		}
-	}
+		setFilters((current) =>
+			(current.search ?? "") === search
+				? current
+				: { ...current, search, page: 1 },
+		);
+	}, [search]);
 
 	async function confirmImport() {
 		if (!preview) return;
@@ -207,7 +185,7 @@ export default function CrmPage() {
 								subtitle: formatDate(row.date) + " · " + row.code,
 								value: row.time,
 								fields: {
-									"Địa chỉ check-in": row.address,
+									"Địa chỉ check-in": row.address || "—",
 									"Check-out": row.checkoutAt || "—",
 									"Địa chỉ check-out": row.checkoutAddress || "—",
 								},
@@ -251,7 +229,9 @@ export default function CrmPage() {
 													<strong>{row.name}</strong>
 												</td>
 												<td className="crm-time">{row.time}</td>
-												<td className="misa-address-cell">{row.address}</td>
+												<td className="misa-address-cell">
+													{row.address || "—"}
+												</td>
 												<td title={row.checkoutAt}>
 													{row.checkoutAt.slice(11) || "—"}
 												</td>

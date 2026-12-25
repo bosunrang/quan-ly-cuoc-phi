@@ -74,9 +74,6 @@ body {
   letter-spacing: var(--tracking-heading);
   color: var(--ink);
 }
-.carrier-panel-head h2 {
-  font-size: var(--type-subhead);
-}
 :is(
     .dashboard-intro,
     .entry-intro,
@@ -152,11 +149,6 @@ body {
   font-size: var(--type-note);
   line-height: var(--line-compact);
 }
-.page-option strong,
-.page-option span {
-  font-size: var(--type-caption);
-  line-height: var(--line-compact);
-}
 .dialog-header h3 {
   font-size: var(--type-dialog-title);
   font-weight: var(--weight-bold);
@@ -217,6 +209,8 @@ body {
       .carrier-rate-inputs,
       .dashboard-filters,
       .report-form,
+      .settings-form-body,
+      .settings-brand-fields,
       .report-variance-filters
     )
     :is(input, select, textarea),

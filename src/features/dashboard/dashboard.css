@@ -81,8 +81,23 @@
   grid-template-rows: 1fr var(--layout-chart-day-label);
   gap: var(--space-1);
   text-align: center;
-  font-size: var(--type-overline);
   color: var(--muted);
+}
+.dash-daily > div > small {
+  font-size: var(--type-caption);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--line-compact);
+  white-space: nowrap;
+}
+.dash-daily[data-dense="true"] > div {
+  min-width: calc(var(--layout-chart-day-min) / 2);
+  grid-template-columns: minmax(0, 1fr);
+}
+.dash-daily[data-dense="true"] small {
+  justify-self: center;
+}
+.dash-daily[data-dense="true"] > div:nth-child(even) > small {
+  visibility: hidden;
 }
 .dash-day-track {
   display: flex;

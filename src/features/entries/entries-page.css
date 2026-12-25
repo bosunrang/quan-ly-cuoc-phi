@@ -17,11 +17,6 @@
   .entry-list-table-wrap {
     flex-grow: 1;
   }
-  /* Màn hình thấp (1366×768): cuộn cả trang để bảng còn khoảng 6–7 dòng,
-     thay vì ép bảng theo mức tối thiểu chung của trang danh mục. */
-  .entry-data-panel:has(> .entry-list-table-wrap) {
-    min-height: var(--layout-entry-panel-min);
-  }
 }
 
 .entry-toolbar {
@@ -70,10 +65,6 @@
   border: 0;
   background: transparent;
   color: var(--ink);
-}
-.entry-search-field input::placeholder {
-  color: var(--text-faint);
-  opacity: 1;
 }
 
 .entry-list-table-wrap {
@@ -218,6 +209,11 @@
   display: flex;
   gap: var(--space-2);
 }
+@media (max-width: 900px) {
+  .entry-list-table-wrap:not(.is-mobile-visible) {
+    display: none;
+  }
+}
 @media (max-width: 640px) {
   .entry-intro {
     min-height: 0;
@@ -249,9 +245,6 @@
     height: var(--control-height-touch);
   }
 
-  .entry-list-table-wrap:not(.is-mobile-visible) {
-    display: none;
-  }
   .entry-data-panel > .entry-list-table-wrap {
     max-height: clamp(var(--layout-entry-scroll-min), 50dvh, var(--layout-entry-scroll-max));
     overscroll-behavior-y: auto;

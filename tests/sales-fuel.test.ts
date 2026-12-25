@@ -198,6 +198,11 @@ describe("xăng kinh doanh", () => {
 		"Không tìm thấy vị trí",
 		"Không tìm thấy vị tríKhông tìm thấy vị trí",
 		" KHÔNG TÌM THẤY VỊ TRÍ.  ",
+		"Chưa xác định vị trí",
+		"Không xác định được vị trí",
+		"KHONG XAC DINH VI TRI",
+		"Chưa xác định được vị tríKhông tìm thấy vị trí",
+		"—",
 	])("không gán 0 km hoặc dùng km lưu đệm cho hai ô %s", (address) => {
 		const [day] = initDays(sampleDays(), settings);
 		day.visits = day.visits.map((v) => ({ ...v, address }));
@@ -256,9 +261,20 @@ describe("xăng kinh doanh", () => {
 			})[0].vehicle,
 		).toBe("motorcycle");
 	});
-	it("báo đúng dòng bị thiếu địa chỉ để tránh nối tắt lộ trình", () => {
-		expect(() =>
-			parseCrmRows([header, ["A (1)", "17/12/2026 08:00", ""]]),
-		).toThrow(/dòng 2/);
+	it("giữ cả lượt thiếu địa chỉ check-in để tra check-out hoặc sửa tay", () => {
+		const rows = parseCrmRows([
+			header,
+			["A (1)", "17/12/2026 08:00", "", "Kho A"],
+			["A (1)", "17/12/2026 09:00", "", ""],
+		]);
+		expect(rows).toMatchObject([
+			{ time: "08:00:00", address: "", checkoutAddress: "Kho A" },
+			{ time: "09:00:00", address: "", checkoutAddress: "" },
+		]);
+	});
+	it("vẫn báo đúng dòng nếu thiếu giờ check-in", () => {
+		expect(() => parseCrmRows([header, ["A (1)", "", "", "Kho A"]])).toThrow(
+			/dòng 2/,
+		);
 	});
 });

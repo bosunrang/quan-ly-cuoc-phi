@@ -6,7 +6,7 @@
   padding: var(--space-5);
   background:
     linear-gradient(var(--login-overlay), var(--login-overlay)),
-    url("/naviva-login-background.png") center / cover no-repeat fixed;
+    url("/naviva-sidebar-pattern.png") center / cover no-repeat fixed;
 }
 .login-card {
   width: min(var(--layout-login-width), 100%);

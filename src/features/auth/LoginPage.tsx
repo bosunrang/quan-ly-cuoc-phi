@@ -6,6 +6,7 @@ import {
 } from "../../domain/settings/settings.model";
 import { settingsRepository } from "../../domain/settings/settings.repository";
 import { Alert } from "../../shared/ui/Alert";
+import { BrandMark } from "../../shared/ui/BrandMark";
 import { Dialog } from "../../shared/ui/Dialog";
 import type { Profile } from "../../types";
 
@@ -57,13 +58,7 @@ export function LoginPage({ notice, onSuccess }: LoginPageProps) {
 		<div className="login-screen">
 			<div className="login-card">
 				<div className="login-brand">
-					<div className="brand-mark">
-						{settings.logoDataUrl ? (
-							<img src={settings.logoDataUrl} alt="Logo doanh nghiệp" />
-						) : (
-							<span>CP</span>
-						)}
-					</div>
+					<BrandMark logo={settings.logoDataUrl} alt="Logo doanh nghiệp" />
 					<div className="brand-copy">
 						<strong>{settings.displayName || "NAVIVA GROUP"}</strong>
 						<span>{settings.tagline || "Hệ thống nội bộ"}</span>

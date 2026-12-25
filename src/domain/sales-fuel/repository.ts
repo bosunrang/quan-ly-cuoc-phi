@@ -19,7 +19,8 @@ export const salesRepository = {
 	settings: (from: string, to: string, code: string) =>
 		api<Settings>(
 			"GET",
-			"/api/sales-fuel?" + new URLSearchParams({ from, to, code }),
+			"/api/sales-fuel?" +
+				new URLSearchParams({ from, to, code, backgroundPrices: "1" }),
 		),
 	update: (row: Saved, result: Result) =>
 		api<{ saved: number }>("PATCH", "/api/sales-fuel/" + row.id, {

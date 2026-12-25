@@ -16,7 +16,8 @@
 
 .sidebar {
   position: relative;
-  background: var(--sidebar);
+  /* Giữ đỉnh chữ V trong khung cả khi thu gọn thanh điều hướng. */
+  background: var(--sidebar) url("/naviva-sidebar-pattern.png") 48% center / cover no-repeat;
   color: var(--on-accent);
   display: flex;
   flex-direction: column;
@@ -287,7 +288,7 @@ button.avatar {
   transition: var(--transition-control);
 }
 button.avatar:hover {
-  background: var(--nav-active-bg);
+  background: var(--avatar-hover);
 }
 .avatar img {
   display: block;

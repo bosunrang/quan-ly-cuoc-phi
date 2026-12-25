@@ -27,6 +27,7 @@ import { todayIso } from "../../shared/lib/format";
 import { userSnapshots } from "../../shared/lib/pageCache";
 import type { CurrentUser } from "../../types";
 import type { VehicleType } from "../fuel/fuelRoute";
+import { usePriceSync } from "../fuel/usePriceSync";
 import { useSalesHistory } from "./useSalesHistory";
 
 const PERIOD_KEY = "sales-fuel-period";
@@ -78,6 +79,7 @@ export function useSalesFuel(user?: CurrentUser) {
 	const [error, setError] = useState("");
 	const [notice, setNotice] = useState("");
 	const list = useSalesHistory(user);
+	usePriceSync("sales-fuel", settings, setSettings);
 	const [detail, setDetail] = useState<Saved | null>(null);
 	useEffect(
 		() => () => {
@@ -229,13 +231,14 @@ export function useSalesFuel(user?: CurrentUser) {
 						prices: data.prices,
 						profiles: data.profiles,
 						priceSyncFailed: data.priceSyncFailed,
+						priceSyncPending: data.priceSyncPending,
 					}
 				: data,
 		);
 	};
 	const save = () =>
 		run(async () => {
-			if (!canSave) return;
+			if (!canSave || settings?.priceSyncPending) return;
 			const rows = personal
 				? complete.map((day, i) => ({
 						...day,
@@ -362,6 +365,7 @@ export function useSalesFuel(user?: CurrentUser) {
 		},
 		itinerary: {
 			...summary,
+			canSave: canSave && !settings?.priceSyncPending,
 			openSaved,
 			updatePoint,
 			setKm,
