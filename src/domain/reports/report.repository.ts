@@ -4,14 +4,17 @@ import type {
 	PrintableReport,
 	ReportData,
 	ReportExport,
+	SalesFuelReport,
 } from "./report.model";
 
-type EmployeeReportFilters = {
-	from: string;
-	to: string;
-	employeeId?: string;
-	type: "daily";
-};
+export type EmployeeReportFilters =
+	| {
+			from: string;
+			to: string;
+			employeeId?: string;
+			type: "daily";
+	  }
+	| { from: string; to: string; type: "sales-fuel"; code: string };
 
 function employeeReportQuery(filters: EmployeeReportFilters): URLSearchParams {
 	const query = new URLSearchParams({
@@ -19,7 +22,8 @@ function employeeReportQuery(filters: EmployeeReportFilters): URLSearchParams {
 		to: filters.to,
 		type: filters.type,
 	});
-	if (filters.employeeId) query.set("employeeId", filters.employeeId);
+	if (filters.type === "sales-fuel") query.set("code", filters.code);
+	else if (filters.employeeId) query.set("employeeId", filters.employeeId);
 	return query;
 }
 
@@ -36,6 +40,15 @@ function carrierVarianceQuery(from: string, to: string, employeeId: string) {
 }
 
 export const reportRepository = {
+	salesFuel(
+		from: string,
+		to: string,
+		code: string,
+		page: number,
+	): Promise<SalesFuelReport> {
+		const query = new URLSearchParams({ from, to, code, page: String(page) });
+		return api("GET", `/api/reports/sales-fuel?${query}`);
+	},
 	list: (): Promise<ReportData> => api("GET", "/api/reports"),
 	carrierVariance: (
 		from: string,

@@ -13,6 +13,7 @@ const pages = {
   sales_fuel: '.fuel-layout .fuel-history-list',
   reports_employee: '.report-form',
   reports_carrier: '.report-variance-filters',
+  reports_sales_fuel: '.sales-report-table',
   customers: '.customer-toolbar',
   carriers: '.carrier-choice',
   employees: '.employee-toolbar',
@@ -33,6 +34,7 @@ const dialogs = {
 const tables = new Set([
   'entries',
   'reports_carrier',
+  'reports_sales_fuel',
   'customers',
   'employees',
   'misa',
@@ -195,7 +197,41 @@ async function test() {
       wc.sendInputEvent({ type: 'mouseMove', ...point });
       await exists('tbody tr:hover,.carrier-choice:hover,.fuel-history-list article:hover');
       await measure(key, 'hover');
+      if (key === 'reports_sales_fuel') {
+        const highlighted = await run(`(() => {
+          const group = document.querySelector('.sales-report-table tbody:hover');
+          const color = getComputedStyle(group.querySelector('tr:hover td')).backgroundColor;
+          return group.rows.length > 1 &&
+            [...group.querySelectorAll('td')].every(cell => getComputedStyle(cell).backgroundColor === color) &&
+            [...document.querySelectorAll('.sales-report-table tbody:not(:hover) td')].every(cell => getComputedStyle(cell).backgroundColor !== color);
+        })()`);
+        assert.ok(highlighted, 'Rê chuột phải tô đủ các chặng của đúng một lộ trình');
+      }
       wc.sendInputEvent({ type: 'mouseMove', x: 1, y: 1 });
+    }
+    if (key === 'reports_sales_fuel') {
+      await run(`(() => {
+        const filter = document.querySelector('.sales-report-filters select');
+        filter.value = 'KD1';
+        filter.dispatchEvent(new Event('change', { bubbles: true }));
+      })()`);
+      await exists('.sales-report-table tbody:only-of-type tr:nth-child(2)');
+      await measure(key, 'filtered');
+      const borders = await run(`(() => {
+        const group = document.querySelector('.sales-report-table tbody');
+        const width = cell => getComputedStyle(cell).borderBottomWidth;
+        return {
+          bottom: [...group.querySelectorAll('td[rowspan], tr:last-child td')].map(width),
+          inner: width(group.querySelector('.sales-report-address')),
+          footer: getComputedStyle(document.querySelector('.pagination-footer')).borderTopWidth,
+        };
+      })()`);
+      assert.ok(
+        borders.bottom.every((width) => width === '0px'),
+        'Ô gộp không kẻ thêm viền trên thanh phân trang',
+      );
+      assert.notEqual(borders.inner, '0px');
+      assert.notEqual(borders.footer, '0px');
     }
     if (focusPages.has(key)) {
       const button =

@@ -2,7 +2,7 @@
 
 const { writeAudit } = require('../audit.cjs');
 const { canSeeEveryone } = require('../permissions.cjs');
-const { forbidden } = require('../http.cjs');
+const { badRequest, forbidden } = require('../http.cjs');
 const {
   filters,
   reportInputForUser,
@@ -16,24 +16,45 @@ const {
   carrierVarianceSummary,
 } = require('../reports/variance.cjs');
 const { createRenderer } = require('../reports/renderer.cjs');
+const { salesFuelJob, salesFuelPage } = require('../reports/sales-fuel.cjs');
 
 const EMPLOYEE_PAGE = 'reports_employee';
 const CARRIER_PAGE = 'reports_carrier';
 const formatFileDate = (isoDate) => isoDate.split('-').reverse().join('-');
 
+function requireSalesReport(c) {
+  c.requirePage('reports_sales_fuel');
+  if (!canSeeEveryone(c.user)) throw forbidden();
+}
+
 function prepareEmployeeReport(c) {
+  if (c.query.type === 'sales-fuel') {
+    requireSalesReport(c);
+    return salesFuelJob(c.db, c.query);
+  }
   c.requirePage(EMPLOYEE_PAGE);
+  const type = c.query.type ?? 'daily';
+  if (type !== 'daily') throw badRequest('Loại báo cáo không hợp lệ.');
   const input = reportInputForUser(c.db, c.user, filters(c.query));
-  const type = String(c.query.type ?? 'daily');
   const data = reportData(c.db, input);
   const selected = input.employeeId
     ? data.employees.filter((item) => item.id === input.employeeId)
     : data.employees;
-  return { input, type, selected, data };
+  return {
+    input,
+    type,
+    selected,
+    data,
+    employee: input.employeeId ? selected[0]?.full_name : 'tất cả nhân viên',
+  };
 }
 
 function register(router) {
   const renderer = createRenderer();
+  router.get('/api/reports/sales-fuel', async (c) => {
+    requireSalesReport(c);
+    return salesFuelPage(c.db, c.query);
+  });
   router.get('/api/reports', async (c) => {
     c.requirePage(EMPLOYEE_PAGE);
     const canReportAll = canSeeEveryone(c.user);
@@ -82,10 +103,10 @@ function register(router) {
   });
   router.get('/api/reports/export', async (c) => {
     const job = prepareEmployeeReport(c);
-    const { input, type, selected } = job;
+    const { input, type, employee } = job;
     const { contentBase64, sheetCount } = await renderer.render({ kind: 'excel', ...job });
-    const employee = input.employeeId ? selected[0].full_name : 'tất cả nhân viên';
-    const fileName = `Bảng kê ${employee} từ ${formatFileDate(input.from)} đến ${formatFileDate(input.to)}.xlsx`;
+    const label = type === 'sales-fuel' ? 'Bảng kê xăng kinh doanh' : 'Bảng kê';
+    const fileName = `${label} ${employee} từ ${formatFileDate(input.from)} đến ${formatFileDate(input.to)}.xlsx`;
     writeAudit(c.db, c.user, 'report.export', 'report', null, {
       type,
       ...input,

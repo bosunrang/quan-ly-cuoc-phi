@@ -2192,6 +2192,7 @@ describe('phân quyền thẻ', () => {
         'sales_fuel',
         'reports_employee',
         'reports_carrier',
+        'reports_sales_fuel',
         'users',
         'settings',
       ],

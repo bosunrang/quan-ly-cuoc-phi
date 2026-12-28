@@ -158,6 +158,7 @@
   /* Báo cáo chênh lệch */
   --layout-print-frame-size: 1px;
   --layout-variance-table-min: 1465px;
+  --layout-sales-report-table-min: 1024px;
   --layout-variance-date: 100px;
   --layout-variance-employee: 145px;
   --layout-variance-carrier: 135px;

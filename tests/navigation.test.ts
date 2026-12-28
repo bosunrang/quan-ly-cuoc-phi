@@ -42,7 +42,7 @@ describe("thanh điều hướng theo quyền", () => {
 			},
 			{
 				label: "Báo cáo",
-				items: ["Cước gửi hàng", "Cước chênh lệch"],
+				items: ["Cước gửi hàng", "Cước chênh lệch", "Xăng kinh doanh"],
 			},
 			{
 				label: "Danh mục",

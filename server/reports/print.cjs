@@ -14,7 +14,7 @@ function normalizeEmptyFills(archive) {
 }
 
 /** Thiết lập in A4 và vừa một trang theo chiều ngang cho workbook báo cáo. */
-function printWorkbookBase64(workbook, orientation) {
+function printWorkbookBase64(workbook, orientation, { hideGridLines = false } = {}) {
   const archive = unzipSync(
     XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx', compression: true }),
   );
@@ -22,6 +22,8 @@ function printWorkbookBase64(workbook, orientation) {
   for (const path of Object.keys(archive)) {
     if (!/^xl\/worksheets\/sheet\d+\.xml$/.test(path)) continue;
     let xml = strFromU8(archive[path]);
+    // xlsx-js-style không ghi tùy chọn ẩn lưới của Excel. Giữ nguyên viền ô đã kẻ.
+    if (hideGridLines) xml = xml.replace(/<sheetView\b/, '<sheetView showGridLines="0"');
     if (!/<sheetPr\b/.test(xml)) {
       xml = xml.replace(
         /(<worksheet\b[^>]*>)/,
@@ -44,8 +46,33 @@ function printWorkbookBase64(workbook, orientation) {
   return Buffer.from(zipSync(archive, { level: 6 })).toString('base64');
 }
 
-function landscapeWorkbookBase64(workbook) {
-  return printWorkbookBase64(workbook, 'landscape');
+function landscapeWorkbookBase64(workbook, options) {
+  return printWorkbookBase64(workbook, 'landscape', options);
+}
+
+// Mỗi worker dùng lại định dạng theo số chữ số thập phân cho tất cả các sheet.
+const numberFormats = new Map();
+function printValue(cell) {
+  if (cell?.v == null) return '';
+  const format = cell.s?.numFmt;
+  if (cell.v === 0 && format === FREIGHT_MONEY_FORMAT) return '-';
+  if (typeof cell.v === 'number' && typeof format === 'string') {
+    const positive = format.split(';')[0];
+    if (/^#,##0(?:\.0+)?$/.test(positive)) {
+      const digits = positive.split('.')[1]?.length ?? 0;
+      if (!numberFormats.has(digits)) {
+        numberFormats.set(
+          digits,
+          new Intl.NumberFormat('vi-VN', {
+            minimumFractionDigits: digits,
+            maximumFractionDigits: digits,
+          }),
+        );
+      }
+      return numberFormats.get(digits).format(cell.v);
+    }
+  }
+  return XLSX.utils.format_cell(cell);
 }
 
 /** Chuyển nguyên lưới ô của sheet Excel sang dữ liệu in, gồm cả vùng merge. */
@@ -73,25 +100,9 @@ function worksheetForPrint(ws, name) {
       const source = ws[address];
       const mergeRange = anchors.get(coordinate);
       const style = source?.s || {};
-      const numberFormat = style.numFmt;
-      const positiveFormat = typeof numberFormat === 'string' ? numberFormat.split(';')[0] : '';
-      const decimalPlaces = /^#,##0(?:\.0+)?$/.test(positiveFormat)
-        ? positiveFormat.split('.')[1]?.length || 0
-        : null;
-      const value =
-        source?.v == null
-          ? ''
-          : source.v === 0 && numberFormat === FREIGHT_MONEY_FORMAT
-            ? '-'
-            : typeof source.v === 'number' && decimalPlaces !== null
-              ? new Intl.NumberFormat('vi-VN', {
-                  minimumFractionDigits: decimalPlaces,
-                  maximumFractionDigits: decimalPlaces,
-                }).format(source.v)
-              : XLSX.utils.format_cell(source);
       cells.push({
         address,
-        value,
+        value: printValue(source),
         rowSpan: mergeRange ? mergeRange.e.r - row + 1 : 1,
         colSpan: mergeRange ? mergeRange.e.c - column + 1 : 1,
         align: style.alignment?.horizontal || 'left',

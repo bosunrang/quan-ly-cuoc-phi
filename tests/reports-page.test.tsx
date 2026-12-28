@@ -6,6 +6,72 @@ import { ReportsPage } from "../src/features/reports/ReportsPage";
 
 import { formatVariance, varianceTone } from "../src/shared/lib/variance";
 
+it("báo cáo xăng gộp tiền theo ngày và khóa xuất khi lọc ra kỳ trống", async () => {
+	const base = {
+		employees: [{ name: "An", code: "KD01" }],
+		page: 1,
+		pageSize: 10,
+		pageCount: 1,
+	};
+	const load = vi
+		.spyOn(reportRepository, "salesFuel")
+		.mockResolvedValueOnce({
+			...base,
+			summary: { routes: 1, employees: 1, distanceKm: 4.5, totalFee: 2250 },
+			items: [
+				{
+					id: 5,
+					code: "KD01",
+					name: "An",
+					date: "2026-11-01",
+					vehicle: "Xe máy",
+					distanceKm: 4.5,
+					fuelPrice: 20000,
+					totalFee: 2250,
+					legs: [
+						{ order: 1, from: "A", to: "B", km: 2 },
+						{ order: 2, from: "B", to: "C", km: 2.5 },
+					],
+				},
+			],
+		})
+		.mockResolvedValue({
+			...base,
+			summary: { routes: 0, employees: 0, distanceKm: 0, totalFee: 0 },
+			items: [],
+		});
+	const container = document.createElement("div");
+	const root = createRoot(container);
+	try {
+		await act(async () => root.render(<ReportsPage section="sales-fuel" />));
+		expect(container.querySelectorAll("tbody tr")).toHaveLength(2);
+		expect(
+			container.querySelector('tbody td.strong-number[rowspan="2"]')
+				?.textContent,
+		).toBe("2.250");
+		expect(container.textContent).toContain("4,5 km");
+		const filter = container.querySelector("select");
+		if (!filter) throw new Error("Thiếu bộ lọc mã CRM");
+		await act(async () => {
+			filter.value = "KD01";
+			filter.dispatchEvent(new Event("change", { bubbles: true }));
+		});
+		expect(load).toHaveBeenLastCalledWith(
+			expect.any(String),
+			expect.any(String),
+			"KD01",
+			1,
+		);
+		expect(container.textContent).not.toContain("4,5 km");
+		expect(
+			container.querySelectorAll(".reports-intro-actions button:disabled"),
+		).toHaveLength(2);
+	} finally {
+		act(() => root.unmount());
+		load.mockRestore();
+	}
+});
+
 it.each([
 	[8000, "danger", "+8.000"],
 	[-5000, "success", "-5.000"],

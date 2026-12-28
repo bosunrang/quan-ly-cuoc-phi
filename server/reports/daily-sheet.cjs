@@ -8,6 +8,7 @@ const {
   baseStyle,
   set,
   merge,
+  setReportHeaderHeights,
   wrappedRowHeight,
 } = require('./format.cjs');
 const { employeeCosts, deliveryRows, fuelSummaryRows, dailyDetailRows } = require('./rows.cjs');
@@ -351,11 +352,7 @@ function dailySheet(data, input, employee) {
   merge(ws, `F${signRow}:I${signRow}`);
   set(ws, `Q${signRow}`, 'Người lập', signature);
   merge(ws, `Q${signRow}:S${signRow}`);
-  ws['!rows'] ??= [];
-  ws['!rows'][0] = { hpt: 18 };
-  ws['!rows'][1] = { hpt: 18 };
-  ws['!rows'][3] = { hpt: 25.5 };
-  ws['!rows'][10] = { hpt: 34 };
+  setReportHeaderHeights(ws);
   ws['!ref'] = `A1:S${signRow}`;
   return ws;
 }

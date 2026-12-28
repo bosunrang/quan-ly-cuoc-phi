@@ -62,6 +62,7 @@ const modules = {
 	sales_fuel: SalesFuelPage,
 	reports_employee: ReportsPage,
 	reports_carrier: ReportsPage,
+	reports_sales_fuel: ReportsPage,
 	customers: CustomersPage,
 	carriers: CarriersPage,
 	employees: EmployeesPage,
@@ -173,6 +174,8 @@ export function App() {
 				return <ReportsPage section="employee" />;
 			case "reports_carrier":
 				return <ReportsPage section="carrier" />;
+			case "reports_sales_fuel":
+				return <ReportsPage section="sales-fuel" />;
 			case "users":
 				return (
 					<UsersPage

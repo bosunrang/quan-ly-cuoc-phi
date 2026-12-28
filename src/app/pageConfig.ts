@@ -52,6 +52,11 @@ export const pageConfig: Record<PageId, PageMeta> = {
 		title: "Báo cáo chênh lệch cước nhà xe",
 		subtitle: "Đối chiếu giá thiết lập với cước thực tế theo nhà xe",
 	},
+	reports_sales_fuel: {
+		title: "Báo cáo xăng kinh doanh",
+		subtitle:
+			"Quãng đường và tiền xăng theo lộ trình đã lưu của nhân viên kinh doanh",
+	},
 	users: {
 		title: "Người dùng & phân quyền",
 		subtitle: "Quản lý quyền truy cập theo vai trò.",

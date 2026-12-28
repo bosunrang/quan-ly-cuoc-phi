@@ -36,6 +36,15 @@ function merge(ws, range) {
   ws['!merges'] ??= [];
   ws['!merges'].push(XLSX.utils.decode_range(range));
 }
+// Bảng kê cước và xăng dùng chung chiều cao phần đầu, các dòng ngắn để Excel tự căn.
+function setReportHeaderHeights(ws, headerRow = 11) {
+  ws['!rows'] ??= [];
+  const rows = ws['!rows'];
+  rows[0] = { hpt: 18 };
+  rows[1] = { hpt: 18 };
+  rows[3] = { hpt: 25.5 };
+  rows[headerRow - 1] = { hpt: 34 };
+}
 function wrappedTextLineCount(value, columnWidth) {
   const charactersPerLine = Math.max(8, Math.floor(columnWidth - 2));
   return String(value || '')
@@ -61,6 +70,8 @@ module.exports = {
   baseStyle,
   set,
   merge,
+  setReportHeaderHeights,
+  wrappedTextLineCount,
   wrappedRowHeight,
   centered,
   money,

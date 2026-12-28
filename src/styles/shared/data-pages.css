@@ -67,8 +67,14 @@
 .data-table :where(td) {
   color: var(--table-body-text);
 }
-.table-scroll .data-table tbody tr:last-child td {
-  border-bottom: 0;
+/* Viền trên của thanh phân trang đã ngăn cách hàng cuối, kể cả ô gộp từ chặng đầu. */
+.table-scroll .data-table tbody:last-of-type tr:last-child td,
+.table-scroll .data-table.is-grouped tbody:last-of-type td[rowspan] {
+  border-bottom-width: 0;
+}
+/* Mỗi tbody trong bảng nhóm là một bản ghi có thể trải trên nhiều dòng. */
+.table-scroll .data-table.is-grouped tbody:hover td {
+  background: var(--table-row-hover);
 }
 .data-table :where(td strong) {
   display: block;

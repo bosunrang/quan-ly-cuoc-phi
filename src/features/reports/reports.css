@@ -110,6 +110,27 @@
 .report-variance-filters .field > select {
   width: 100%;
 }
+.sales-report-filters {
+  grid-template-columns: minmax(var(--layout-filter-employee), var(--layout-filter-search)) repeat(
+      2,
+      var(--layout-filter-date)
+    );
+}
+.sales-report-table .data-table {
+  min-width: var(--layout-sales-report-table-min);
+}
+/* Các chặng sau chỉ có hai ô địa chỉ và ô Km do các cột còn lại đã gộp. */
+.sales-report-table .data-table :is(th, td):nth-child(n + 6),
+.sales-report-table .data-table td.table-number {
+  text-align: center;
+}
+.sales-report-address {
+  width: 22%;
+  white-space: normal;
+}
+.sales-report-table td[rowspan]:not(:has(strong)) {
+  white-space: nowrap;
+}
 .report-variance-table table {
   min-width: var(--layout-variance-table-min);
   table-layout: fixed;

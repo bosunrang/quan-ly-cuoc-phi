@@ -134,7 +134,8 @@ Các quyền khác từng cấp cho tài khoản này không có hiệu lực kh
 
 1. Mở **Tính xăng kinh doanh**. App ưu tiên ngày gần nhất chưa lưu có ít nhất
    hai lượt check-in. Có thể đổi khoảng ngày, loại xe và vùng giá.
-2. Chỉ các điểm CRM báo **Không tìm thấy vị trí** mới cho sửa địa chỉ hoặc
+2. Nếu địa chỉ check-in không xác định, app lấy địa chỉ check-out của cùng lượt.
+   Chỉ những điểm vẫn chưa xác định được vị trí mới cho sửa địa chỉ hoặc
    **Bỏ qua**. Giữ ít nhất hai điểm mỗi ngày. Các thay đổi chỉ áp dụng cho
    tuyến tính xăng, dữ liệu CRM gốc vẫn được giữ nguyên.
 3. Bấm **Cập nhật km** để tra các chặng còn thiếu bằng VietMap. Nhân viên
@@ -157,7 +158,8 @@ Các quyền khác từng cấp cho tài khoản này không có hiệu lực kh
    Chọn cùng một ngày để tính riêng ngày đó. App nhớ khoảng ngày đã chọn và
    lập tuyến riêng cho từng ngày, từ lần check-in đầu tiên đến lần cuối cùng
    theo thứ tự thời gian. Bảy lượt check-in tạo sáu chặng. Ngày chỉ có một
-   lượt được bỏ qua. App bỏ qua số km và địa chỉ check-out của CRM.
+   lượt được bỏ qua. App chỉ dùng địa chỉ check-out khi check-in chưa xác định
+   được vị trí. Quãng đường được tính theo từng chặng, độc lập với số km của CRM.
 4. Chọn **Cập nhật km còn thiếu (VietMap)** để tra riêng từng chiều hoặc nhập km
    từng chặng. Chọn **Vùng 1** (mặc định) hoặc **Vùng 2** rồi **Lưu tính xăng**.
    App tự đồng bộ giá E10 RON 95-III của cả hai vùng từ Petrolimex và dùng mốc
@@ -167,7 +169,7 @@ Các quyền khác từng cấp cho tài khoản này không có hiệu lực kh
    vùng cần dùng để điền cả ngày hiệu lực lẫn đơn giá.
    Lịch sử lưu cả vùng và đơn giá đã dùng.
    Mỗi chặng hiển thị điểm đi, điểm đến, số km và tiền xăng. Giờ và địa chỉ
-   của hai điểm được lấy từ các lượt check-in liên tiếp trong ngày.
+   của hai điểm được lấy theo thứ tự các lượt được giữ lại trong ngày.
    Khi sửa điểm đi hoặc điểm đến, nhập từ 3 ký tự rồi dừng gõ để xem tối đa
    5 gợi ý VietMap. Nhấp vào địa chỉ hoặc dùng phím ↑, ↓ và Enter để chọn.
    Nhấn Esc để đóng gợi ý và tiếp tục nhập tay. Bấm **Cập nhật km còn thiếu (VietMap)**
@@ -196,6 +198,17 @@ Lịch sử này được sao lưu riêng và không cộng vào báo cáo cư�
 Nếu chỉ chọn một mốc, ứng dụng lọc từ ngày đó trở đi hoặc đến hết ngày đó.
 Với phiếu giao hàng kéo dài nhiều ngày, chỉ cần một ngày thuộc khoảng lọc
 là phiếu sẽ xuất hiện. **Xóa lọc ngày** vẫn giữ nhân viên đang chọn.
+
+### Báo cáo xăng kinh doanh
+
+Quản trị viên vào **Báo cáo → Xăng kinh doanh** để chọn nhân viên và khoảng ngày.
+Mỗi lộ trình đã lưu được tính một lần theo mã CRM và ngày đi. Báo cáo giữ đơn
+giá và số tiền tại thời điểm lưu. Tổng km cộng các quãng đường đã làm tròn
+theo ngày, nên có thể chênh nhẹ với tổng các chặng hiển thị đến hai chữ số thập phân.
+
+**Xuất Excel** và **In / Lưu PDF** lấy toàn bộ kỳ đã lọc, kể cả các trang sau.
+Chọn tất cả nhân viên để có thêm bảng tổng hợp kèm từng bảng kê riêng theo mã CRM.
+Tài khoản kinh doanh xem lộ trình của mình trong **Tính xăng kinh doanh → Lịch sử**.
 
 ## Tính quãng đường bằng VietMap
 
@@ -248,7 +261,7 @@ và `public`. Bước `npm run test:server` tự tìm các tệp `*.test.cjs` b�
 
 Chạy `npm run hooks:install` một lần trên bản sao mới để bật kiểm tra trước
 commit cho kho này. Dùng `npm run ui:check` để kiểm tra tĩnh và
-`npm run ui:render` để đo 13 thẻ với dữ liệu thử riêng. Xem
+`npm run ui:render` để đo 14 thẻ với dữ liệu thử riêng. Xem
 [quy tắc giao diện](docs/DESIGN-SYSTEM.md) để thêm thành phần hoặc thẻ mới.
 Phép thử nhập Excel tạo hai tệp mẫu cho MISA và CRM, mở màn hình xem trước
 qua worker của bản dựng rồi đóng hộp thoại trước khi ghi dữ liệu.
@@ -275,12 +288,12 @@ Mã nguồn và các bộ cài được phát hành tại
 Trước khi phát hành, kiểm tra phiên bản trong `package.json` và
 `package-lock.json`, chạy `npm run check` và commit các thay đổi. Đẩy
 nhánh `main` trước, sau đó chỉ đẩy tag của phiên bản cần phát hành.
-Với phiên bản 4.1.3, chạy lần lượt các lệnh sau.
+Với phiên bản 4.1.4, chạy lần lượt các lệnh sau.
 
 ```bash
 git push origin main
-git tag -a v4.1.3 -m "v4.1.3"
-git push origin refs/tags/v4.1.3
+git tag -a v4.1.4 -m "v4.1.4"
+git push origin refs/tags/v4.1.4
 ```
 
 GitHub Actions sẽ kiểm tra lại mã nguồn, đóng gói Windows và tạo GitHub

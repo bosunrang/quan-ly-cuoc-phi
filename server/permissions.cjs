@@ -92,6 +92,13 @@ const PAGES = [
     ownScope: false,
   },
   {
+    key: 'reports_sales_fuel',
+    label: pageLabels.reports_sales_fuel,
+    description: 'Tổng hợp quãng đường và tiền xăng kinh doanh theo nhân viên.',
+    adminOnly: true,
+    ownScope: false,
+  },
+  {
     key: 'users',
     label: pageLabels.users,
     description: 'Tài khoản và thẻ truy cập của từng nhân viên.',

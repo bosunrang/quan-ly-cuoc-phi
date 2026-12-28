@@ -42,7 +42,7 @@ src/
     carriers/           Chọn nhà xe, gán khách hàng, quản lý bảng cước và nhập Excel
     fuel/               Lập tuyến, định mức, lịch sử và chi tiết lần tính xăng
     sales-fuel/         Lộ trình theo ngày, xử lý điểm thiếu địa chỉ và tra km
-    reports/            Báo cáo gửi hàng và báo cáo chênh lệch nhà xe
+    reports/            Báo cáo gửi hàng, chênh lệch nhà xe và xăng kinh doanh
     users/              Trang người dùng
       components/       Hộp thoại tài khoản và đặt lại mật khẩu
     misa/               Chọn file, kiểm tra trùng và xem trước dữ liệu MISA
@@ -129,6 +129,8 @@ sau này tách ra máy riêng không phải viết lại.
 - Khi sửa hoặc xóa phiếu cước và lần tính xăng, gửi `updatedAt` của bản đã mở trong thân yêu cầu PATCH hoặc tham số truy vấn DELETE. Máy chủ kiểm tra quyền và phiên bản trong cùng giao dịch ghi. Khi gặp lỗi 409 với mã `ENTRY_CHANGED` hoặc `FUEL_RECORD_CHANGED`, giao diện tải lại danh sách và giữ nội dung người dùng đang sửa.
 
 ## Đối chiếu chi phí và xuất báo cáo
+
+- Báo cáo xăng kinh doanh chỉ dành cho quản trị viên. `server/reports/sales-fuel.cjs` đọc lộ trình đã lưu theo mã CRM, dùng cùng `savedRoutePoints` trong `shared/sales-address.mjs` với Lịch sử. Phân trang theo lộ trình, cộng km và tiền xăng theo ngày trên cả kỳ. Excel và bản in dùng chung `sales-fuel-sheet.cjs`.
 
 - Chỉ tính kỳ xăng còn hiệu lực vào ngày kết thúc kỳ. Dùng tổng tiền đã lưu trừ chi phí khác để tách tiền xăng. Tổng quan, Excel và bản in dùng chung quy tắc trong `server/reports/costs.cjs`.
 - Chênh lệch ròng là cước thực tế trừ đơn giá chuẩn đã chốt nhân số lượng. Phiếu chưa có giá chuẩn không tham gia chỉ số này.

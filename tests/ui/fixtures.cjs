@@ -81,6 +81,7 @@ module.exports = function seed(db) {
       { time: '08:00:00', address: 'Kho trung chuyển Bình An' },
       { time: '11:00:00', address },
     ];
+    if (i === 1) visits.push({ time: '15:00:00', address: 'Kho trung chuyển Bình An' });
     for (const v of visits)
       add('crm_visits', {
         crm_code: code,
@@ -147,7 +148,7 @@ module.exports = function seed(db) {
         full_name: name,
         home: '',
         vehicle: 'motorcycle',
-        detail: JSON.stringify({ ...costs, visits, distances: [76] }),
+        detail: JSON.stringify({ ...costs, visits, distances: i === 1 ? [38, 38] : [76] }),
         created_by: 1,
         created_at: ts,
       });

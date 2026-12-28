@@ -1,4 +1,4 @@
-export interface ReportEmployee {
+interface ReportEmployee {
 	id: number;
 	fullName: string;
 }
@@ -15,7 +15,7 @@ export interface ReportExport {
 }
 
 export interface PrintableReport {
-	type: "daily";
+	type: "daily" | "sales-fuel";
 	sheets: Array<{
 		name: string;
 		columnWidths: number[];
@@ -34,6 +34,30 @@ export interface PrintableReport {
 			}>;
 		}>;
 	}>;
+}
+
+export interface SalesFuelReport {
+	employees: { code: string; name: string }[];
+	summary: {
+		employees: number;
+		routes: number;
+		distanceKm: number;
+		totalFee: number;
+	};
+	items: Array<{
+		id: number;
+		code: string;
+		name: string;
+		date: string;
+		vehicle: string;
+		distanceKm: number;
+		fuelPrice: number;
+		totalFee: number;
+		legs: Array<{ order: number; from: string; to: string; km: number }>;
+	}>;
+	page: number;
+	pageCount: number;
+	pageSize: number;
 }
 
 export interface CarrierVarianceReport {

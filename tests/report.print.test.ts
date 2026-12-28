@@ -2,6 +2,35 @@ import { describe, expect, it } from "vitest";
 import type { PrintableReport } from "../src/domain/reports/report.model";
 import { printableReportHtml } from "../src/features/reports/print-report";
 
+it("bản in xăng lặp phần đầu bảng và giữ các chặng trong ngày cùng nhau", () => {
+	const rows = Array.from({ length: 17 }, (_, i) => ({
+		number: i + 1,
+		cells: [
+			{
+				address: (i === 12 ? "C" : "A") + (i + 1),
+				value: "",
+				rowSpan: i === 11 ? 2 : 1,
+				colSpan: 1,
+				align: "center" as const,
+				bold: false,
+				italic: false,
+				color: "",
+				border: i >= 10 && i < 14,
+			},
+		],
+	}));
+	const html = printableReportHtml({
+		type: "sales-fuel",
+		sheets: [{ name: "KD01", columnWidths: [8, 15, 30], rows }],
+	});
+	const page = new DOMParser().parseFromString(html, "text/html");
+	expect(page.querySelectorAll("thead tr")).toHaveLength(11);
+	expect(
+		Array.from(page.querySelectorAll("tbody"), (b) => b.rows.length),
+	).toEqual([2, 1, 3]);
+	expect(page.querySelector(".totals tr")?.getAttribute("data-row")).toBe("15");
+});
+
 describe("bản in bảng kê cước", () => {
 	it("giữ cột và vùng gộp từ worksheet Excel", () => {
 		const cell = (address: string, value: string, rowSpan = 1) => ({

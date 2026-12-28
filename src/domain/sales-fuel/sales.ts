@@ -1,4 +1,9 @@
-import { segmentKind } from "../../../shared/sales-address.mjs";
+import {
+	isLegacyRoute,
+	savedRoutePoints,
+	segmentKind,
+	type Visit,
+} from "../../../shared/sales-address.mjs";
 import { normalizeText } from "../../shared/lib/text";
 import { fuelCost, storedFuelPrice } from "../fuel/fuel.draft";
 import type {
@@ -10,12 +15,7 @@ import type {
 
 export type SalesRegion = FuelPrice["region"];
 export const regionLabels = { region1: "Vùng 1", region2: "Vùng 2" } as const;
-export interface Visit {
-	time: string;
-	address: string;
-	refId?: string;
-	skipped?: boolean;
-}
+export { isLegacyRoute };
 export type VisitChange =
 	| Pick<Visit, "address" | "refId">
 	| { skipped: boolean };
@@ -106,7 +106,7 @@ export function route(day: Day) {
 }
 export type Segment = ReturnType<typeof route>[number];
 // Km nhập tay gắn với hai lượt check-in gốc, kể cả khi thứ tự chặng thay đổi.
-export const legId = (day: Day, leg: Segment) =>
+const legId = (day: Day, leg: Segment) =>
 	JSON.stringify([dayKey(day), leg.fromIndex, leg.toIndex, leg.key]);
 
 export function savedInputs(row: Saved) {
@@ -202,22 +202,8 @@ export function preview(
 	return { day, legs, ready, result, status, fuelPrice };
 }
 
-// Bản sao lưu đời trước có thêm hai chặng ngoài các lượt check-in.
-// Giữ nguyên số km lịch sử, chỉ dùng chặng giữa các lượt khi sửa.
-export function isLegacyRoute(day: Saved) {
-	return day.distances.length === day.visits.length + 1;
-}
 export function savedStops(day: Saved) {
-	const points: (Visit & { pointIndex?: number })[] = isLegacyRoute(day)
-		? [
-				{ time: "", address: "Điểm đầu (bản cũ)" },
-				...day.visits,
-				{ time: "", address: "Điểm cuối (bản cũ)" },
-			]
-		: day.visits.flatMap((visit, pointIndex) =>
-				visit.skipped ? [] : [{ ...visit, pointIndex }],
-			);
-	return points.map((visit, i) => ({
+	return savedRoutePoints(day).map((visit, i) => ({
 		...visit,
 		km: i === 0 ? undefined : day.distances[i - 1],
 	}));

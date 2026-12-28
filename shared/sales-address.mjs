@@ -17,3 +17,22 @@ export function segmentKind(from, to, fromRef, toRef) {
 	if (isMissingLocation(from) || isMissingLocation(to)) return "unresolved";
 	return from === to && fromRef === toRef ? "same" : "route";
 }
+
+// Bản cũ lưu thêm một chặng trước và sau các lượt check-in.
+export function isLegacyRoute({ visits, distances }) {
+	return distances.length === visits.length + 1;
+}
+
+// Lịch sử và bảng kê phải nối cùng các điểm, giữ chỉ số gốc để sửa lộ trình.
+export function savedRoutePoints(day) {
+	if (isLegacyRoute(day)) {
+		return [
+			{ time: "", address: "Điểm đầu (bản cũ)" },
+			...day.visits,
+			{ time: "", address: "Điểm cuối (bản cũ)" },
+		];
+	}
+	return day.visits.flatMap((visit, pointIndex) =>
+		visit.skipped ? [] : [{ ...visit, pointIndex }],
+	);
+}
