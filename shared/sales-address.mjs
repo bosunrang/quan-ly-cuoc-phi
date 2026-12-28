@@ -1,3 +1,8 @@
+// Tách theo phương tiện, chiều đi và địa điểm cụ thể. Không phụ thuộc nhân viên, ngày hay giá xăng.
+export function salesRouteKey(vehicle, from, to, fromRef, toRef) {
+	return JSON.stringify([vehicle, from.trim(), to.trim(), fromRef, toRef]);
+}
+
 // CRM có thể lặp thông báo trong một ô, kể cả khi không có khoảng trắng ở giữa.
 export function isMissingLocation(address) {
 	const text = address

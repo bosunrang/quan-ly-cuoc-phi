@@ -215,6 +215,10 @@ const BACKUP_TABLES = {
       'status',
     ],
   },
+  salesDistances: {
+    table: 'sales_route_distances',
+    columns: ['route_key', 'distance_km', 'updated_at'],
+  },
   routeDistances: {
     table: 'route_distances',
     columns: [
@@ -251,13 +255,14 @@ const GROUPS = {
   employees: ['employeeProfiles', 'employees'],
   crm: ['crm'],
   fuel: ['fuelLegs', 'fuelRecords'],
-  salesFuel: ['salesFuel'],
+  salesFuel: ['salesFuel', 'salesDistances'],
 };
 
 const CLEAR_ORDER = [
   'employeeProfiles',
   'crm',
   'salesFuel',
+  'salesDistances',
   'fuelLegs',
   'fuelRecords',
   'fuelPrices',

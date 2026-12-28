@@ -5,6 +5,7 @@ release-*/
 data/
 coverage/
 outputs/
+output/pdf/
 *.log
 electron-framework-*/
 *.sqlite

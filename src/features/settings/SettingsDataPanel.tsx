@@ -221,8 +221,8 @@ export function SettingsDataPanel({ schemaVersion, showNotice }: Props) {
 				>
 					<p className="confirm-message">
 						Tệp <strong>{backupName}</strong> sẽ khôi phục phiếu cước, MISA,
-						danh mục, nhân viên, tính xăng và nhận diện doanh nghiệp. Tài khoản
-						và phân quyền không bị thay đổi.
+						CRM, danh mục, nhân viên, lịch sử tính xăng, km đã ghi nhớ và nhận
+						diện doanh nghiệp. Tài khoản và phân quyền không bị thay đổi.
 					</p>
 				</Dialog>
 			)}

@@ -1,6 +1,7 @@
 'use strict';
 
 const { normalizeSearchText } = require('../db.cjs');
+const { salesRouteKey } = require('../../shared/sales-address.mjs');
 const { cleanText } = require('./calculation.cjs');
 
 const CACHE_LIMIT = 500;
@@ -137,7 +138,7 @@ async function vietmapRouteDistance(
   sales = null,
 ) {
   const key = sales
-    ? JSON.stringify([vehicle, from, to, sales.fromRef, sales.toRef])
+    ? salesRouteKey(vehicle, from, to, sales.fromRef, sales.toRef)
     : routeKey(from, to);
   const cached = vietmapRouteCache.get(key);
   if (cached && !forceRefresh) return cached;
@@ -302,9 +303,9 @@ async function estimateRoute({ db, from, to, vietmapApiKey, forceRefresh = false
 }
 
 // Chặng kinh doanh tách riêng theo chiều đi, phương tiện và địa điểm đã chọn.
-async function salesRouteDistance(from, to, apiKey, vehicle, refs = {}) {
+async function salesRouteDistance(from, to, apiKey, vehicle, refs = {}, forceRefresh = false) {
   if (!apiKey) throw new Error('Chưa cấu hình VIETMAP_API_KEY trên máy chủ.');
-  return vietmapRouteDistance(from, to, apiKey, false, vehicle, refs);
+  return vietmapRouteDistance(from, to, apiKey, forceRefresh, vehicle, refs);
 }
 
 module.exports = {

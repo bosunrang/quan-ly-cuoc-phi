@@ -1,3 +1,10 @@
+export function salesRouteKey(
+	vehicle: string,
+	from: string,
+	to: string,
+	fromRef?: string,
+	toRef?: string,
+): string;
 export interface Visit {
 	time: string;
 	address: string;

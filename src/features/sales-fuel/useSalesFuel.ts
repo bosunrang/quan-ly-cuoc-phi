@@ -9,13 +9,16 @@ import {
 	initDays,
 	type SalesRegion,
 	type Saved,
+	type Segment,
 	type Settings,
 	savedInputs,
 	type VisitChange,
 } from "../../domain/sales-fuel/sales";
 import {
+	distanceIssues,
 	distanceTasks,
 	lookupDistances,
+	needsDistanceCheck,
 } from "../../domain/sales-fuel/salesDistances";
 import {
 	changeVisit,
@@ -23,11 +26,12 @@ import {
 	summarizeDraft,
 } from "../../domain/sales-fuel/salesDraft";
 import { ApiError } from "../../shared/api/client";
-import { todayIso } from "../../shared/lib/format";
+import { formatDate, todayIso } from "../../shared/lib/format";
 import { userSnapshots } from "../../shared/lib/pageCache";
 import type { CurrentUser } from "../../types";
-import type { VehicleType } from "../fuel/fuelRoute";
+import { pointLabel, type VehicleType } from "../fuel/fuelRoute";
 import { usePriceSync } from "../fuel/usePriceSync";
+import { useKnownDistances } from "./useKnownDistances";
 import { useSalesHistory } from "./useSalesHistory";
 
 const PERIOD_KEY = "sales-fuel-period";
@@ -76,6 +80,7 @@ export function useSalesFuel(user?: CurrentUser) {
 	const proofs = useRef(new Map<string, string>());
 	const [busy, setBusy] = useState(false);
 	const [progress, setProgress] = useState("");
+	const [issues, setIssues] = useState(new Map<string, string>());
 	const [error, setError] = useState("");
 	const [notice, setNotice] = useState("");
 	const list = useSalesHistory(user);
@@ -107,6 +112,7 @@ export function useSalesFuel(user?: CurrentUser) {
 		let active = true;
 		setError("");
 		setDays([]);
+		setIssues(new Map());
 		setOverrides(new Map());
 		if (period && (!from || !to || from > to)) {
 			setError(
@@ -146,6 +152,7 @@ export function useSalesFuel(user?: CurrentUser) {
 
 	function editRoute(row: Saved) {
 		resetMessages();
+		setIssues(new Map());
 		setEditSession({ row, draft: { days, vehicle, region, overrides } });
 		setDays([row]);
 		setVehicle(row.vehicle);
@@ -155,6 +162,7 @@ export function useSalesFuel(user?: CurrentUser) {
 	}
 	function closeEdit() {
 		if (!editSession) return;
+		setIssues(new Map());
 		const { draft } = editSession;
 		setDays(draft.days);
 		setVehicle(draft.vehicle);
@@ -167,6 +175,10 @@ export function useSalesFuel(user?: CurrentUser) {
 	const selectedFrom = editing?.date ?? period?.from ?? settings?.from ?? "";
 	const selectedTo = editing?.date ?? period?.to ?? settings?.to ?? "";
 	const selectedCode = editing?.code ?? settings?.ownCode ?? code;
+	const sourceDays = useMemo(
+		() => new Map(settings?.days?.map((day) => [dayKey(day), day])),
+		[settings?.days],
+	);
 	const summary = useMemo(
 		() =>
 			summarizeDraft(
@@ -179,6 +191,18 @@ export function useSalesFuel(user?: CurrentUser) {
 	);
 	const { complete, canSave, singleSaved, previews } = summary;
 	const tasks = useMemo(() => distanceTasks(previews), [previews]);
+	const needsAddress = previews.some(({ legs }) =>
+		legs.some(
+			(leg) =>
+				(leg.kind === "empty" || leg.kind === "unresolved") &&
+				needsDistanceCheck(leg),
+		),
+	);
+	function selectVehicle(next: VehicleType) {
+		if (next !== vehicle) setIssues(new Map());
+		setVehicle(next);
+	}
+	useKnownDistances(previews, loading || busy, setCache, proofs);
 	const resetMessages = () => {
 		setError("");
 		setNotice("");
@@ -199,29 +223,58 @@ export function useSalesFuel(user?: CurrentUser) {
 	const calculate = () =>
 		run(async () => {
 			stop.current = false;
+			setIssues(new Map());
 
-			const failures = await lookupDistances(tasks, {
-				stopped: () => stop.current,
-				onProgress: setProgress,
-				onResult: (key, value, cleared, proof) => {
-					if (proof) proofs.current.set(key, proof);
-					if (cleared.length)
-						setOverrides((current) => {
-							const next = new Map(current);
-							for (const id of cleared) next.delete(id);
-							return next;
-						});
-					setCache((old) => new Map(old).set(key, value));
-				},
-			});
-			if (failures)
-				setError(
-					`${failures} chặng chưa lấy được km. ${personal ? "Hãy tra lại hoặc liên hệ quản trị viên." : "Hãy kiểm tra địa chỉ rồi tra lại hoặc nhập km bằng tay."}`,
-				);
-			else if (stop.current)
+			const failures = settings?.configured
+				? await lookupDistances(tasks, {
+						stopped: () => stop.current,
+						onProgress: setProgress,
+						onResult: (key, value, cleared, proof) => {
+							if (proof) proofs.current.set(key, proof);
+							if (cleared.length)
+								setOverrides((current) => {
+									const next = new Map(current);
+									for (const id of cleared) next.delete(id);
+									return next;
+								});
+							setCache((old) => new Map(old).set(key, value));
+						},
+					})
+				: new Map(
+						Array.from(tasks.keys(), (key) => [
+							key,
+							personal
+								? "Chưa cấu hình VietMap. Hãy liên hệ quản trị viên."
+								: "Chưa cấu hình VietMap. Hãy kết nối VietMap hoặc nhập km bằng tay.",
+						]),
+					);
+			if (stop.current) {
 				setNotice("Đã dừng. Các chặng tính xong vẫn được giữ.");
+				return;
+			}
+			setIssues(distanceIssues(previews, failures));
 		});
 
+	const refreshLeg = (leg: Segment & { id: string }, number: number) =>
+		run(async () => {
+			if (personal || leg.kind !== "route") return;
+			const { km } = await repo.estimate(leg, true).catch((e: unknown) => {
+				const reason =
+					e instanceof Error ? e.message : "Không lấy được km từ VietMap.";
+				throw new Error(
+					`${formatDate(leg.date)} · Chặng ${number} (${pointLabel(leg.fromIndex)} → ${pointLabel(leg.toIndex)}) · ${reason} Vẫn giữ số km cũ.`,
+				);
+			});
+			setCache((old) => new Map(old).set(leg.key, km));
+			setOverrides((old) => {
+				const next = new Map(old);
+				next.delete(leg.id);
+				return next;
+			});
+			setNotice(
+				`Đã tra lại VietMap và ghi nhớ ${km.toLocaleString("vi-VN")} km cho chặng này.`,
+			);
+		});
 	const refreshRates = async () => {
 		const data = await repo.settings(selectedFrom, selectedTo, selectedCode);
 		setSettings((s) =>
@@ -239,13 +292,21 @@ export function useSalesFuel(user?: CurrentUser) {
 	const save = () =>
 		run(async () => {
 			if (!canSave || settings?.priceSyncPending) return;
+			// Khi lưu một phần, ngày hoàn tất có thể nằm sau một ngày còn thiếu.
+			// Lấy xác nhận VietMap từ chính các chặng của ngày đó.
 			const rows = personal
-				? complete.map((day, i) => ({
-						...day,
-						proofs: previews[i].legs.map(
-							(leg) => proofs.current.get(leg.key) ?? null,
-						),
-					}))
+				? previews.flatMap(({ result, legs }) =>
+						result
+							? [
+									{
+										...result,
+										proofs: legs.map(
+											(leg) => proofs.current.get(leg.key) ?? null,
+										),
+									},
+								]
+							: [],
+					)
 				: complete;
 			const { saved: count } = await (editing
 				? repo.update(editing, complete[0])
@@ -284,9 +345,7 @@ export function useSalesFuel(user?: CurrentUser) {
 		setDays((current) =>
 			current.map((day) => {
 				if (day.date !== date) return day;
-				const source =
-					editing ??
-					settings?.days?.find((d) => d.date === date && d.code === day.code);
+				const source = editing ?? sourceDays.get(dayKey(day));
 				return changeVisit(day, index, change, source);
 			}),
 		);
@@ -322,7 +381,7 @@ export function useSalesFuel(user?: CurrentUser) {
 			consumptionBaseKm: decimal(baseKm),
 		});
 		setSettings((current) => current && { ...current, profiles });
-		setVehicle(type);
+		selectVehicle(type);
 	};
 
 	return {
@@ -350,7 +409,7 @@ export function useSalesFuel(user?: CurrentUser) {
 			},
 		},
 		vehicle,
-		setVehicle,
+		setVehicle: selectVehicle,
 		saveConsumption,
 		priceSaved: async (next: SalesRegion) => {
 			await refreshRates();
@@ -365,6 +424,7 @@ export function useSalesFuel(user?: CurrentUser) {
 		},
 		itinerary: {
 			...summary,
+			sourceDays,
 			canSave: canSave && !settings?.priceSyncPending,
 			openSaved,
 			updatePoint,
@@ -373,8 +433,10 @@ export function useSalesFuel(user?: CurrentUser) {
 			closeEdit,
 		},
 		lookup: {
+			issues,
+			refreshLeg,
 			progress,
-			canCalculate: tasks.size > 0,
+			canCalculate: tasks.size > 0 || needsAddress,
 			calculate,
 			stop: () => {
 				stop.current = true;

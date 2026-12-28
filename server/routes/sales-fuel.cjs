@@ -2,7 +2,7 @@
 
 const { createHmac, randomBytes } = require('node:crypto');
 const { transaction } = require('../db.cjs');
-const { segmentKind, isMissingLocation } = require('../../shared/sales-address.mjs');
+const { segmentKind, isMissingLocation, salesRouteKey } = require('../../shared/sales-address.mjs');
 const {
   badRequest,
   conflict,
@@ -216,14 +216,16 @@ function saveDays(db, user, rows, own) {
       (entry_date, crm_code, full_name, home, vehicle, detail, created_by, created_at)
       VALUES (?, ?, ?, '', ?, ?, ?, ?) ON CONFLICT(entry_date, crm_code) DO NOTHING`);
     const at = new Date().toISOString();
+    const checkedEmployees = new Set();
     let saved = 0;
     for (const day of rows) {
       if (own && day?.code !== own) throw forbidden();
       const { code, name, detail } = prepareDay(day, profiles, priceQuery);
-      if (!salesEmployee(db, code))
+      if (!checkedEmployees.has(code) && !salesEmployee(db, code))
         throw conflict(
           'Nhân viên không còn trong danh sách kinh doanh đang hoạt động. Hãy tải lại trang.',
         );
+      checkedEmployees.add(code);
       // Cho phép sửa địa chỉ để tra bản đồ, nhưng không bỏ sót lượt mới nhập từ máy khác.
       const source = checkIns.all(code, day.date);
       if (
@@ -249,7 +251,86 @@ function saveDays(db, user, rows, own) {
   });
 }
 
+// Cả tự điền và tra mới đều phải kiểm tra đúng các lượt CRM của tài khoản.
+function distanceReader(db, own) {
+  const lookup = db.prepare('SELECT distance_km FROM sales_route_distances WHERE route_key=?');
+  const checkIns =
+    own &&
+    db.prepare(`SELECT address, checkout_address FROM crm_visits
+    WHERE crm_code=? AND visit_date=? ORDER BY visit_time,id`);
+  const days = new Map();
+  return (body) => {
+    const from = field(body?.from, 1000);
+    const to = field(body?.to, 1000);
+    if (isMissingLocation(from) || isMissingLocation(to))
+      throw badRequest('Chưa xác định được vị trí. Hãy sửa địa chỉ, nhập km hoặc bỏ qua điểm.');
+    const vehicle = body.vehicle;
+    const mode = vehicleMode(vehicle);
+    const refs = { fromRef: placeRef(body.fromRef), toRef: placeRef(body.toRef) };
+    if (own) {
+      const { date, fromIndex: start, toIndex: end } = body;
+      if (
+        !isIsoDate(date) ||
+        !Number.isInteger(start) ||
+        !Number.isInteger(end) ||
+        start < 0 ||
+        start >= end
+      )
+        throw badRequest('Chặng check-in không hợp lệ.');
+      if (!days.has(date)) days.set(date, checkIns.all(own, date));
+      const visits = days.get(date);
+      if (
+        end >= visits.length ||
+        !allowedPoint(visits[start], { address: from, refId: refs.fromRef }) ||
+        !allowedPoint(visits[end], { address: to, refId: refs.toRef }) ||
+        visits.slice(start + 1, end).some((v) => !isMissingLocation(routeAddress(v)))
+      )
+        throw forbidden('Chỉ được tra chặng giữa các điểm check-in hợp lệ của mình.');
+    }
+    const key = salesRouteKey(vehicle, from, to, refs.fromRef, refs.toRef);
+    return { key, from, to, vehicle, mode, refs, saved: lookup.get(key) };
+  };
+}
+
+function confirmedDistance(own, { vehicle, from, to, refs }, km) {
+  const result = { km, source: 'VietMap', estimated: false };
+  if (own)
+    result.proof = distanceProof(
+      own,
+      vehicle,
+      { address: from, refId: refs.fromRef },
+      { address: to, refId: refs.toRef },
+      km,
+    );
+  return result;
+}
+
+async function fetchAndStoreDistance(db, vietmap, { from, to, mode, refs, key }) {
+  let result;
+  try {
+    // Khi chưa có trong SQLite hoặc quản trị viên yêu cầu tra mới, bỏ qua bộ nhớ tạm.
+    result = await salesRouteDistance(from, to, await vietmap.get(), mode, refs, true);
+  } catch (cause) {
+    throw badRequest(
+      cause.name === 'TimeoutError'
+        ? 'VietMap phản hồi quá lâu.'
+        : 'VietMap không trả về km. Kiểm tra địa chỉ, khóa API và hạn mức.',
+    );
+  }
+  db.prepare(`INSERT INTO sales_route_distances (route_key,distance_km,updated_at)
+    VALUES (?,?,?) ON CONFLICT(route_key) DO UPDATE SET
+    distance_km=excluded.distance_km,updated_at=excluded.updated_at`).run(
+    key,
+    result.km,
+    new Date().toISOString(),
+  );
+  return result.km;
+}
+
 function register(router) {
+  // Mỗi máy chủ công ty chỉ tra một lần khi nhiều máy cùng yêu cầu một chặng.
+  // Quyền đọc và xác nhận km vẫn được kiểm tra riêng cho từng tài khoản.
+  const pendingDistances = new Map();
   router.get('/api/sales-fuel/price-sync', async (c) => {
     ownCode(c);
     const status = await finishPriceSync(c.db);
@@ -321,56 +402,33 @@ function register(router) {
     }
   });
 
+  // Đọc theo lô khi mở tuyến hoặc sửa điểm. Tuyệt đối không gọi VietMap ở đây.
+  router.post('/api/sales-fuel/known-distances', async (c) => {
+    const own = ownCode(c);
+    const legs = c.body.legs;
+    if (!Array.isArray(legs) || legs.length > 64) throw badRequest('Danh sách chặng không hợp lệ.');
+    const read = distanceReader(c.db, own);
+    return legs.map((body) => {
+      const leg = read(body);
+      return leg.saved ? confirmedDistance(own, leg, leg.saved.distance_km) : null;
+    });
+  });
+
   router.post('/api/sales-fuel/distance', async (c) => {
     const own = ownCode(c);
-    const from = field(c.body.from, 1000);
-    const to = field(c.body.to, 1000);
-    if (isMissingLocation(from) || isMissingLocation(to))
-      throw badRequest('Chưa xác định được vị trí. Hãy sửa địa chỉ, nhập km hoặc bỏ qua điểm.');
-    const mode = vehicleMode(c.body.vehicle);
-    const refs = { fromRef: placeRef(c.body.fromRef), toRef: placeRef(c.body.toRef) };
-    if (own) {
-      const { date, fromIndex: start, toIndex: end } = c.body;
-      if (
-        !isIsoDate(date) ||
-        !Number.isInteger(start) ||
-        !Number.isInteger(end) ||
-        start < 0 ||
-        start >= end
-      )
-        throw badRequest('Chặng check-in không hợp lệ.');
-      const visits = c.db
-        .prepare(`SELECT address, checkout_address FROM crm_visits WHERE crm_code=? AND visit_date=?
-        ORDER BY visit_time,id`)
-        .all(own, date);
-      if (
-        end >= visits.length ||
-        !allowedPoint(visits[start], { address: from, refId: refs.fromRef }) ||
-        !allowedPoint(visits[end], { address: to, refId: refs.toRef }) ||
-        visits.slice(start + 1, end).some((v) => !isMissingLocation(routeAddress(v)))
-      )
-        throw forbidden('Chỉ được tra chặng giữa các điểm check-in hợp lệ của mình.');
+    if (own && c.body.forceRefresh) throw forbidden('Chỉ quản trị viên được tra lại km đã lưu.');
+    const leg = distanceReader(c.db, own)(c.body);
+    if (!c.body.forceRefresh && leg.saved) {
+      return confirmedDistance(own, leg, leg.saved.distance_km);
     }
-    try {
-      const result = await salesRouteDistance(from, to, await c.vietmap.get(), mode, refs);
-      if (!own) return result;
-      return {
-        ...result,
-        proof: distanceProof(
-          own,
-          c.body.vehicle,
-          { address: from, refId: refs.fromRef },
-          { address: to, refId: refs.toRef },
-          result.km,
-        ),
-      };
-    } catch (cause) {
-      throw badRequest(
-        cause.name === 'TimeoutError'
-          ? 'VietMap phản hồi quá lâu.'
-          : 'VietMap không trả về km. Kiểm tra địa chỉ, khóa API và hạn mức.',
+    let request = pendingDistances.get(leg.key);
+    if (!request) {
+      request = fetchAndStoreDistance(c.db, c.vietmap, leg).finally(() =>
+        pendingDistances.delete(leg.key),
       );
+      pendingDistances.set(leg.key, request);
     }
+    return confirmedDistance(own, leg, await request);
   });
 
   router.post(

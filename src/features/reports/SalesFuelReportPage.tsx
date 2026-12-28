@@ -158,8 +158,10 @@ export function SalesFuelReportPage() {
 							<table className="data-table is-grouped">
 								<thead>
 									<tr>
+										<th scope="col" className="table-order">
+											STT
+										</th>
 										{[
-											"STT",
 											"Ngày",
 											"Nhân viên",
 											"Điểm đi",

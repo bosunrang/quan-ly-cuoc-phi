@@ -75,12 +75,28 @@ test('xăng kinh doanh tính tổng cả kỳ, lọc theo mã CRM, nối qua đi
   );
   assert.equal(report.pageCount, 2);
   assert.equal(report.items.length, 10);
+  assert.deepEqual(
+    report.items.slice(0, 3).map(({ date, code }) => [date, code]),
+    [
+      ['2026-11-11', 'KD01'],
+      ['2026-11-11', 'KD02'],
+      ['2026-11-10', 'KD01'],
+    ],
+  );
+  assert.equal(report.items.at(-1).date, '2026-11-03');
+  const next = await get('sales-fuel?' + period + '&page=2');
+  assert.deepEqual(
+    next.items.map((row) => row.date),
+    ['2026-11-02', '2026-11-01'],
+  );
   assert.deepEqual(report.items[0].legs, [
     { order: 1, from: 'A', to: 'B', km: 1.25 },
     { order: 2, from: 'B', to: 'C', km: 2.04 },
   ]);
-  assert.equal(report.items[0].fuelPrice, 18000);
-  assert.equal(report.items[1].fuelPrice, 20000);
+  assert.equal(next.items[1].fuelPrice, 18000);
+  assert.equal(report.items[0].fuelPrice, 20000);
+  const first = await get('sales-fuel?' + period + '&code=KD01');
+  assert.equal(first.items[0].date, '2026-11-11');
   const filtered = await get('sales-fuel?' + period + '&code=KD01&page=99');
   assert.deepEqual(filtered.summary, {
     routes: 11,
@@ -89,7 +105,7 @@ test('xăng kinh doanh tính tổng cả kỳ, lọc theo mã CRM, nối qua đi
     totalFee: 17985,
   });
   assert.equal(filtered.items.length, 1);
-  assert.equal(filtered.items[0].date, '2026-11-11');
+  assert.equal(filtered.items[0].date, '2026-11-01');
   const old = await get('sales-fuel?' + period + '&code=KD02');
   assert.equal(old.items[0].vehicle, 'Ô tô');
   assert.equal(old.items[0].legs[1].from, 'Trung tâm');
@@ -107,13 +123,13 @@ test('không cộng thiếu khi một ngày ở trang sau bị mất tiền xăn
   const get = await setup(t, (db) =>
     db.exec(`
     UPDATE sales_fuel SET detail=json_remove(detail,'$.totalFee')
-    WHERE crm_code='KD02' AND entry_date='2026-11-11'`),
+    WHERE crm_code='KD01' AND entry_date='2026-11-01'`),
   );
   await get('sales-fuel?' + period, 400);
   await get('export?type=sales-fuel&' + period, 400);
   await get('print?type=sales-fuel&' + period, 400);
-  const valid = await get('sales-fuel?' + period + '&code=KD01');
-  assert.equal(valid.summary.totalFee, 17985);
+  const valid = await get('sales-fuel?' + period + '&code=KD02');
+  assert.equal(valid.summary.totalFee, 4200);
 });
 
 test('báo lỗi khi số chặng sai và vẫn cho xem các ngày hợp lệ', async (t) => {
@@ -122,7 +138,7 @@ test('báo lỗi khi số chặng sai và vẫn cho xem các ngày hợp lệ', 
     UPDATE sales_fuel SET detail=json_set(detail,'$.distances',json('[2]'))
     WHERE crm_code='KD01' AND entry_date='2026-11-01'`),
   );
-  const failed = await get('sales-fuel?' + period, 400);
+  const failed = await get('sales-fuel?' + period + '&page=2', 400);
   assert.match(failed.error, /KD01.*2026-11-01/);
   const valid = await get('sales-fuel?from=2026-11-02&to=2026-11-02');
   assert.equal(valid.summary.routes, 1);

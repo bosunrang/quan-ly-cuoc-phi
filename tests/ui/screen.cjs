@@ -210,6 +210,12 @@ async function test() {
       wc.sendInputEvent({ type: 'mouseMove', x: 1, y: 1 });
     }
     if (key === 'reports_sales_fuel') {
+      const orderCentered = await run(`(() => {
+        const table = document.querySelector('.sales-report-table table');
+        const cells = [table.tHead.rows[0].cells[0], ...Array.from(table.tBodies, group => group.rows[0].cells[0])];
+        return cells.every(cell => getComputedStyle(cell).textAlign === 'center');
+      })()`);
+      assert.ok(orderCentered, 'Tiêu đề và số thứ tự phải cùng căn giữa cột STT');
       await run(`(() => {
         const filter = document.querySelector('.sales-report-filters select');
         filter.value = 'KD1';

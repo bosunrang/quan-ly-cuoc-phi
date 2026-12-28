@@ -71,8 +71,9 @@ function readDay(row) {
 }
 
 function days(db, { where, args }, page) {
+  // Bảng trên màn hình ưu tiên ngày mới nhất. Excel và bản in giữ thứ tự đầu kỳ đến cuối kỳ.
   const sql = `SELECT id,entry_date,crm_code,full_name,vehicle,detail FROM sales_fuel ${where}
-    ORDER BY entry_date,crm_code`;
+    ORDER BY entry_date ${page ? 'DESC' : 'ASC'}, crm_code`;
   // Đọc từng bản ghi để không giữ thêm toàn bộ chuỗi JSON khi xuất cả kỳ.
   const rows = page
     ? db.prepare(sql + ' LIMIT ? OFFSET ?').iterate(...args, PAGE_SIZE, (page - 1) * PAGE_SIZE)

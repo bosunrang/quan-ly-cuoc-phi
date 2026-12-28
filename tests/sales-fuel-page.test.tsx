@@ -1,6 +1,6 @@
 import { act, StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { crmRepository } from "../src/domain/crm/repository";
 import { fuelRepository } from "../src/domain/fuel/fuel.repository";
 import {
@@ -24,6 +24,19 @@ vi.mock("read-excel-file/browser", () => ({
 		["Bình (KD02)", "17/12/2026 10:00", "C"],
 	],
 }));
+
+beforeEach(() => {
+	// Các bài không kiểm tra tự điền vẫn cần chặn lượt tra nền từ giao diện.
+	vi.spyOn(repo, "known").mockImplementation(async (legs) =>
+		legs.map(() => null),
+	);
+});
+
+afterEach(() => {
+	vi.useRealTimers();
+	vi.unstubAllGlobals();
+	vi.restoreAllMocks();
+});
 
 it("kinh doanh tự nhận tuyến, chỉ sửa hoặc bỏ điểm CRM lỗi, lưu km VietMap", async () => {
 	const host = document.createElement("div");
@@ -165,7 +178,6 @@ it("kinh doanh tự nhận tuyến, chỉ sửa hoặc bỏ điểm CRM lỗi, l
 	} finally {
 		await act(async () => root.unmount());
 		host.remove();
-		vi.restoreAllMocks();
 	}
 });
 
@@ -302,8 +314,6 @@ it("tải song song và hiện ngay danh mục, lịch sử chưa lọc khi quay
 	} finally {
 		await act(async () => root.unmount());
 		host.remove();
-		vi.unstubAllGlobals();
-		vi.restoreAllMocks();
 	}
 });
 
@@ -426,7 +436,6 @@ it("lịch sử lọc theo ngày và nhân viên, giữ bộ lọc khi phân tra
 	} finally {
 		await act(async () => root.unmount());
 		host.remove();
-		vi.restoreAllMocks();
 	}
 });
 
@@ -501,7 +510,6 @@ it("chỉ đổi ngày hiệu lực khi chọn giá online và không lưu giá 
 	} finally {
 		await act(async () => root.unmount());
 		host.remove();
-		vi.restoreAllMocks();
 	}
 });
 
@@ -800,9 +808,15 @@ it("chọn từ ngày đến ngày, chỉ tính từ điểm đầu đến đi�
 		await openEdit();
 		await changeAddress(2, " ");
 		expect(button("Cập nhật tính xăng").disabled).toBe(true);
-		expect(button("Cập nhật km").disabled).toBe(true);
+		expect(host.querySelector(".sales-distance-warnings")).toBeNull();
+		await act(async () => button("Cập nhật km").click());
+		expect(host.querySelectorAll(".sales-issue-link")).toHaveLength(2);
+		expect(host.querySelector(".sales-issue-link")?.textContent).toContain(
+			"Thiếu địa chỉ tại điểm B",
+		);
 		vi.useFakeTimers();
 		await changeAddress(2, "B mới");
+		expect(host.querySelector(".sales-distance-warnings")).toBeNull();
 		await act(async () => {
 			await vi.advanceTimersByTimeAsync(400);
 		});
@@ -876,10 +890,8 @@ it("chọn từ ngày đến ngày, chỉ tính từ điểm đầu đến đi�
 		expect(host.querySelector(".fuel-update-distance")).toBeNull();
 	} finally {
 		vi.useRealTimers();
-		vi.unstubAllGlobals();
 		await act(async () => root.unmount());
 		host.remove();
-		vi.restoreAllMocks();
 	}
 });
 it("bỏ D nối C đến E, lưu lịch sử và khôi phục D đúng chỗ mà không sửa CRM", async () => {
@@ -1031,14 +1043,23 @@ it("bỏ D nối C đến E, lưu lịch sử và khôi phục D đúng chỗ m�
 		);
 		if (!restored) throw new Error("Thiếu điểm D");
 		expect(restored.value).toBe(original[3].address);
-		expect(
-			host.querySelector<HTMLButtonElement>(".fuel-update-distance")?.disabled,
-		).toBe(true);
+		expect(host.querySelector(".sales-day")?.textContent).toContain("Chờ tính");
+		expect(host.querySelector(".sales-distance-warnings")).toBeNull();
+		await click("Cập nhật km");
+		const warnings =
+			host.querySelectorAll<HTMLButtonElement>(".sales-issue-link");
+		expect(warnings).toHaveLength(2);
+		expect(warnings[0].textContent).toContain("17/12/2026 · Chặng 3 (C → D)");
+		expect(warnings[1].textContent).toContain("Chặng 4 (D → E)");
+		expect(warnings[1].textContent).toContain("tại điểm D");
+		await act(async () => warnings[1].click());
+		expect(document.activeElement).toBe(host.querySelectorAll(".sales-leg")[3]);
+		expect(estimate).toHaveBeenCalledTimes(3);
 		expect(
 			host.querySelector<HTMLButtonElement>(".fuel-calculator-footer .primary")
 				?.disabled,
 		).toBe(true);
-		expect(host.querySelector(".sales-day")?.textContent).toContain("nhập km");
+		expect(warnings[0].textContent).toContain("nhập km");
 		await act(async () => {
 			Object.getOwnPropertyDescriptor(
 				HTMLTextAreaElement.prototype,
@@ -1046,6 +1067,7 @@ it("bỏ D nối C đến E, lưu lịch sử và khôi phục D đúng chỗ m�
 			)?.set?.call(restored, "D");
 			restored.dispatchEvent(new Event("input", { bubbles: true }));
 		});
+		expect(host.querySelector(".sales-distance-warnings")).toBeNull();
 		await click("Cập nhật km");
 		expect(
 			estimate.mock.calls.slice(3).map(([leg]) => [leg.fromIndex, leg.toIndex]),
@@ -1060,8 +1082,6 @@ it("bỏ D nối C đến E, lưu lịch sử và khôi phục D đúng chỗ m�
 	} finally {
 		await act(async () => root.unmount());
 		host.remove();
-		vi.unstubAllGlobals();
-		vi.restoreAllMocks();
 	}
 });
 
@@ -1145,9 +1165,152 @@ it("gợi ý khi nhập, bỏ kết quả đến muộn và vẫn cho sửa tay 
 		await act(async () => root.unmount());
 		host.remove();
 		vi.useRealTimers();
-		vi.restoreAllMocks();
 	}
 });
+
+it.each([true, false])(
+	"tự điền chặng trùng và lưu riêng 22/23 ngày (tài khoản cá nhân %s)",
+	async (personal) => {
+		const host = document.createElement("div");
+		document.body.appendChild(host);
+		const root = createRoot(host);
+		const user = {
+			id: 10,
+			username: "an",
+			fullName: "An",
+			isAdmin: false,
+			mustChangePassword: false,
+		};
+		const member = { code: "KD01", name: "An" };
+		const days = Array.from({ length: 23 }, (_, i) => ({
+			...member,
+			date: "2026-12-" + String(i + 1).padStart(2, "0"),
+			visits: [
+				{ time: "08:00:00", address: "Kho A" },
+				{ time: "09:00:00", address: i === 1 ? "Kho C" : "Kho B" },
+			],
+		}));
+		vi.spyOn(repo, "settings").mockResolvedValue({
+			...(personal ? { ownCode: member.code } : {}),
+			from: days[0].date,
+			to: days[22].date,
+			members: [member],
+			employees: [],
+			defaults: [],
+			existing: [],
+			days,
+			configured: true,
+			profiles: {
+				motorcycle: { consumptionBaseKm: 40, consumptionLiters: 1 },
+				truck: { consumptionBaseKm: 100, consumptionLiters: 7 },
+			},
+			prices: [22000, 20000].map((price, i) => ({
+				id: i + 1,
+				fuelType: "Xăng E10",
+				region: "region1" as const,
+				effectiveDate: days[i === 0 ? 10 : 0].date,
+				price,
+				source: "",
+			})),
+		});
+		vi.spyOn(repo, "history").mockResolvedValue({
+			page: 1,
+			pageSize: 20,
+			count: 0,
+			items: [],
+			members: [],
+		});
+		const known = vi
+			.spyOn(repo, "known")
+			.mockImplementation(async (legs) =>
+				legs.map((leg) =>
+					leg.to === "Kho B" ? { km: 2, proof: "pAB" } : null,
+				),
+			);
+		const estimate = vi
+			.spyOn(repo, "estimate")
+			.mockResolvedValue({ km: 3, proof: "pAC" });
+		const save = vi
+			.spyOn(repo, "save")
+			.mockImplementation(async (rows) => ({ saved: rows.length }));
+		const button = (selector: string) =>
+			host.querySelector<HTMLButtonElement>(selector);
+		const submit = () => button(".fuel-calculator-footer .primary");
+		vi.stubGlobal("localStorage", { getItem: () => "2026-12-01/2026-12-23" });
+		vi.useFakeTimers();
+		try {
+			await act(async () =>
+				root.render(<SalesFuelPage user={personal ? user : undefined} />),
+			);
+			if (!personal) await chooseEmployee(host, member.code);
+			await act(async () => {
+				await vi.advanceTimersByTimeAsync(250);
+			});
+			expect(known).toHaveBeenCalledTimes(1);
+			expect(known.mock.calls[0][0]).toHaveLength(2);
+			expect(estimate).not.toHaveBeenCalled();
+			expect(submit()?.disabled).toBe(false);
+			expect(submit()?.textContent).toContain("Lưu 22 ngày đã tính");
+			expect(host.querySelector(".sales-distance-warnings")).toBeNull();
+			expect(host.textContent).toContain("Chờ tính");
+			const refresh = button('[aria-label^="Tra lại km"]');
+			if (personal) {
+				expect(refresh).toBeNull();
+				expect(
+					host.querySelectorAll(".sales-leg input[readonly]"),
+				).toHaveLength(23);
+				estimate.mockRejectedValueOnce(new Error("VietMap phản hồi quá lâu."));
+				await act(async () => button(".fuel-update-distance")?.click());
+				expect(host.querySelectorAll(".sales-issue-link")).toHaveLength(1);
+				expect(submit()?.disabled).toBe(false);
+			} else {
+				estimate.mockRejectedValueOnce(new Error("Lỗi kết nối."));
+				await act(async () => refresh?.click());
+				expect(host.textContent).toContain(
+					"01/12/2026 · Chặng 1 (A → B) · Lỗi kết nối. Vẫn giữ số km cũ.",
+				);
+				await act(async () => refresh?.click());
+				expect(estimate).toHaveBeenCalledWith(
+					expect.objectContaining({ to: "Kho B" }),
+					true,
+				);
+			}
+			await act(async () => submit()?.click());
+			const rows = save.mock.calls[0][0];
+			expect(rows.map((row) => row.date)).toEqual(
+				days.filter((_, i) => i !== 1).map((d) => d.date),
+			);
+			expect(rows.every((row) => row.distanceKm === (personal ? 2 : 3))).toBe(
+				true,
+			);
+			if (personal) {
+				expect(rows.every((row) => row.proofs?.[0] === "pAB")).toBe(true);
+				expect(rows[0].totalFee).toBe(1000);
+				expect(rows[21].totalFee).toBe(1100);
+			}
+			expect(submit()?.disabled).toBe(true);
+			expect(host.querySelectorAll(".sales-leg")).toHaveLength(1);
+			if (!personal) {
+				expect(host.querySelector(".sales-distance-warnings")).toBeNull();
+				estimate.mockRejectedValueOnce(new Error("VietMap phản hồi quá lâu."));
+				await act(async () => button(".fuel-update-distance")?.click());
+			}
+			expect(host.querySelector(".sales-issue-link")?.textContent).toContain(
+				"02/12/2026 · Chặng 1 (A → B) · VietMap phản hồi quá lâu.",
+			);
+			await act(async () => button(".fuel-update-distance")?.click());
+			expect(host.querySelector(".sales-distance-warnings")).toBeNull();
+			await act(async () => submit()?.click());
+			expect(save.mock.calls[1][0]).toHaveLength(1);
+			expect(save.mock.calls[1][0][0].date).toBe(days[1].date);
+			if (personal) expect(save.mock.calls[1][0][0].proofs).toEqual(["pAC"]);
+		} finally {
+			await act(async () => root.unmount());
+			host.remove();
+			vi.useRealTimers();
+		}
+	},
+);
 
 async function chooseEmployee(host: HTMLElement, code: string) {
 	const input = host.querySelector<HTMLInputElement>(
@@ -1296,6 +1459,5 @@ it("xem trước file trên thẻ CRM và chỉ nhập sau khi xác nhận", asy
 	} finally {
 		await act(async () => root.unmount());
 		host.remove();
-		vi.restoreAllMocks();
 	}
 });

@@ -14,12 +14,12 @@ const groups = [
 	[
 		"salesFuel",
 		"Xăng kinh doanh",
-		"Lịch sử lộ trình CRM và địa chỉ nhà đã lưu",
+		"Lịch sử lộ trình và km VietMap đã ghi nhớ cho kinh doanh",
 	],
 	[
 		"fuel",
-		"Lịch sử tính xăng",
-		"Các lần tính xăng đã lưu; giữ nguyên mốc giá và quãng đường",
+		"Xăng giao hàng",
+		"Xóa lịch sử tính xăng giao hàng, giữ nguyên mốc giá và quãng đường",
 	],
 ] as const;
 export function DeleteDataDialog({
@@ -68,7 +68,9 @@ export function DeleteDataDialog({
 						{allSelected && <Check data-icon="sm" />}
 					</span>
 					<strong>Tất cả dữ liệu nghiệp vụ</strong>
-					<span>Phiếu, MISA, khách hàng, nhà xe, nhân viên và tính xăng</span>
+					<span>
+						Phiếu, MISA, CRM, khách hàng, nhà xe, nhân viên và tính xăng
+					</span>
 				</button>
 				{groups.map(([group, title, description]) => (
 					<button

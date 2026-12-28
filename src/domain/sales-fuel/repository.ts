@@ -15,6 +15,24 @@ export interface HistoryPage {
 	pageSize: number;
 }
 
+interface Estimate {
+	km: number;
+	proof?: string;
+}
+
+function requestLeg({
+	from,
+	to,
+	fromRef,
+	toRef,
+	vehicle,
+	date,
+	fromIndex,
+	toIndex,
+}: Segment) {
+	return { from, to, fromRef, toRef, vehicle, date, fromIndex, toIndex };
+}
+
 export const salesRepository = {
 	settings: (from: string, to: string, code: string) =>
 		api<Settings>(
@@ -29,20 +47,18 @@ export const salesRepository = {
 		}),
 	suggest: (text: string) =>
 		api<AddressSuggestion[]>("POST", "/api/sales-fuel/suggestions", { text }),
-	estimate: ({
-		from,
-		to,
-		fromRef,
-		toRef,
-		vehicle,
-		date,
-		fromIndex,
-		toIndex,
-	}: Segment) =>
-		api<{ km: number; proof?: string }>(
+	known: (legs: Segment[], signal: AbortSignal) =>
+		api<(Estimate | null)[]>(
+			"POST",
+			"/api/sales-fuel/known-distances",
+			{ legs: legs.map(requestLeg) },
+			{ signal },
+		),
+	estimate: (leg: Segment, forceRefresh = false) =>
+		api<Estimate>(
 			"POST",
 			"/api/sales-fuel/distance",
-			{ from, to, fromRef, toRef, vehicle, date, fromIndex, toIndex },
+			{ ...requestLeg(leg), forceRefresh },
 			{ timeoutMs: 50_000 },
 		),
 	save: (rows: Result[]) =>

@@ -5,7 +5,7 @@ const { DatabaseSync } = require('node:sqlite');
 const { mkdirSync } = require('node:fs');
 const { dirname } = require('node:path');
 
-const SCHEMA_VERSION = 52;
+const SCHEMA_VERSION = 53;
 
 /** Chuẩn hóa tiếng Việt để tìm kiếm không phân biệt dấu, hoa/thường và Đ/đ. */
 function normalizeSearchText(value) {
@@ -106,9 +106,10 @@ function backfillStandardTransportFees(db) {
 function migrate(db, sharedDesktop) {
   const row = db.prepare('PRAGMA user_version').get();
   const current = Number(row?.user_version ?? 0);
-  // Bước 49–52 chỉ thêm bảng, chỉ mục và trigger. Giữ phiên bản tệp dùng chung
+  // Bước 49–53 chỉ thêm bảng, chỉ mục và trigger. Giữ phiên bản tệp dùng chung
   // để desktop cũ vẫn có thể mở lại dữ liệu sau khi chạy web.
-  const keepVersion = sharedDesktop && [48, 49, 50, 51].includes(current) && SCHEMA_VERSION === 52;
+  const keepVersion =
+    sharedDesktop && [48, 49, 50, 51, 52].includes(current) && SCHEMA_VERSION === 53;
   if (sharedDesktop && current !== SCHEMA_VERSION && !keepVersion) {
     throw new Error('Dữ liệu máy chủ không khớp phiên bản.');
   }
@@ -992,6 +993,14 @@ function migrate(db, sharedDesktop) {
         SELECT id, vn_normalize(full_name || ' ' || crm_code || ' ' || activity || ' ' || address)
         FROM crm_visits;
       `);
+    }
+    if (current < 53) {
+      // Lịch sử cũ có thể chứa km nhập tay. Chỉ ghi chặng đã tra VietMap từ đây.
+      db.exec(`CREATE TABLE IF NOT EXISTS sales_route_distances (
+        route_key TEXT PRIMARY KEY CHECK (json_valid(route_key)),
+        distance_km REAL NOT NULL CHECK (typeof(distance_km)='real' AND distance_km >= 0),
+        updated_at TEXT NOT NULL
+      ) WITHOUT ROWID`);
     }
     if (!keepVersion) db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
     db.exec('COMMIT');

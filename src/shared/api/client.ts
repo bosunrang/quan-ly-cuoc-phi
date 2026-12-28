@@ -157,7 +157,9 @@ export async function api<T>(
 	if (
 		method !== "GET" &&
 		sentToken === token &&
-		!/\/(preview|suggestions|distance|route-estimate|check)$/.test(path)
+		!/\/(preview|suggestions|distance|known-distances|route-estimate|check)$/.test(
+			path,
+		)
 	)
 		resetPageCache();
 	if (data === undefined)

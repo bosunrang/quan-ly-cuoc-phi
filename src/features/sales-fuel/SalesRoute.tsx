@@ -6,8 +6,10 @@ import type {
 	preview,
 	VisitChange,
 } from "../../domain/sales-fuel/sales";
+import { needsDistanceCheck } from "../../domain/sales-fuel/salesDistances";
 import { formatDate, formatMoney } from "../../shared/lib/format";
 import { formatLegFee, pointLabel } from "../fuel/fuelRoute";
+import { legAnchor } from "./SalesDistanceWarnings";
 import { SkippedPoints } from "./SkippedPoints";
 import { VietMapAddress } from "./VietMapAddress";
 
@@ -18,6 +20,7 @@ interface PointProps {
 	configured: boolean;
 	showSkip: boolean;
 	canSkip: boolean;
+	recheck?: () => void;
 	updatePoint: (date: string, index: number, change: VisitChange) => void;
 }
 
@@ -29,6 +32,7 @@ function CheckInPoint({
 	updatePoint,
 	showSkip,
 	canSkip,
+	recheck,
 }: PointProps) {
 	const visit = day.visits[index];
 	const label = `Điểm ${pointLabel(index)}`;
@@ -51,6 +55,18 @@ function CheckInPoint({
 						Bỏ qua
 					</button>
 				)}
+				{recheck && (
+					<button
+						type="button"
+						className="sales-skip"
+						disabled={disabled || !configured}
+						title="Tra lại chặng này bằng VietMap và thay km đã ghi nhớ"
+						aria-label={`Tra lại km đến ${label} ngày ${formatDate(day.date)}`}
+						onClick={recheck}
+					>
+						Tra lại km
+					</button>
+				)}
 			</div>
 			<VietMapAddress
 				label={`${label} ngày ${formatDate(day.date)} lúc ${visit.time}`}
@@ -71,18 +87,25 @@ interface Props
 	personal: boolean;
 	source?: CrmDay;
 	item: Preview;
+	issues: ReadonlyMap<string, string>;
+	refreshLeg: (leg: Preview["legs"][number], legNumber: number) => void;
 	setKm: (id: string, value: string) => void;
 }
 export function SalesRoute({
 	personal,
 	source,
 	item,
+	issues,
 	disabled,
 	configured,
 	updatePoint,
 	setKm,
+	refreshLeg,
 }: Props) {
 	const { result, day, legs } = item;
+	const issueCount = legs.filter(
+		(leg) => issues.has(leg.id) && needsDistanceCheck(leg),
+	).length;
 	const pointProps = {
 		day,
 		disabled,
@@ -90,7 +113,7 @@ export function SalesRoute({
 		updatePoint,
 		canSkip: legs.length > 1,
 	};
-	function point(index: number, showSkip: boolean) {
+	function point(index: number, showSkip: boolean, recheck?: () => void) {
 		// Luôn xét ô CRM ban đầu để điểm vừa sửa vẫn gõ tiếp được ở cả hai chặng.
 		const original = source?.visits[index];
 		const editable =
@@ -102,6 +125,7 @@ export function SalesRoute({
 				index={index}
 				disabled={disabled || !editable}
 				showSkip={editable && showSkip}
+				recheck={recheck}
 			/>
 		);
 	}
@@ -127,7 +151,9 @@ export function SalesRoute({
 						? result.distanceKm.toLocaleString("vi-VN") +
 							" km · " +
 							formatMoney(result.totalFee)
-						: item.status}
+						: issueCount
+							? `${issueCount} chặng cần kiểm tra`
+							: item.status}
 				</span>
 			</div>
 			<SkippedPoints
@@ -137,8 +163,11 @@ export function SalesRoute({
 			/>
 			{legs.map((leg, i) => {
 				const { value } = leg;
+				const issue = needsDistanceCheck(leg) ? issues.get(leg.id) : undefined;
 				return (
 					<div
+						id={legAnchor(leg)}
+						tabIndex={issue ? -1 : undefined}
 						className="fuel-leg sales-leg"
 						key={leg.fromIndex + "-" + leg.toIndex}
 					>
@@ -147,7 +176,13 @@ export function SalesRoute({
 							{i + 1 < legs.length && <i />}
 						</div>
 						{point(leg.fromIndex, i === 0)}
-						{point(leg.toIndex, true)}
+						{point(
+							leg.toIndex,
+							true,
+							!personal && leg.kind === "route" && typeof value === "number"
+								? () => refreshLeg(leg, i + 1)
+								: undefined,
+						)}
 						<label>
 							Km
 							<input
@@ -155,8 +190,9 @@ export function SalesRoute({
 								inputMode="decimal"
 								readOnly={personal}
 								disabled={disabled || leg.kind === "same"}
-								title={typeof value === "string" ? value : undefined}
-								placeholder={typeof value === "string" ? "Lỗi" : ""}
+								title={issue}
+								aria-invalid={!!issue}
+								placeholder={issue ? "Lỗi" : ""}
 								value={
 									leg.input ?? (typeof value === "number" ? String(value) : "")
 								}

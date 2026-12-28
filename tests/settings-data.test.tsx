@@ -58,9 +58,13 @@ it("chỉ tải sao lưu khi mở, hủy đóng hộp thoại không khôi phụ
 		expect(remove).not.toHaveBeenCalled();
 		await click("Xóa sạch dữ liệu");
 		expect(button("Xóa dữ liệu đã chọn").disabled).toBe(true);
-		await click("Lịch sử tính xăng");
+		await click("Xăng giao hàng");
 		await click("Xóa dữ liệu đã chọn");
 		expect(remove).toHaveBeenCalledWith(["fuel"]);
+		await click("Xóa sạch dữ liệu");
+		await click("Xăng kinh doanh");
+		await click("Xóa dữ liệu đã chọn");
+		expect(remove).toHaveBeenLastCalledWith(["salesFuel"]);
 	} finally {
 		act(() => root.unmount());
 		container.remove();

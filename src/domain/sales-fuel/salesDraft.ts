@@ -35,7 +35,8 @@ export function summarizeDraft(
 			)
 		: [];
 	const complete = previews.flatMap((p) => (p.result ? [p.result] : []));
-	const canSave = complete.length > 0 && complete.length === pending.length;
+	const incomplete = previews.filter((p) => !p.result);
+	const canSave = complete.length > 0 && (!editing || incomplete.length === 0);
 	const missingPrice = previews.find((p) => p.fuelPrice === null);
 
 	const totalKm = complete.reduce((sum, row) => sum + row.distanceKm, 0);
@@ -48,6 +49,7 @@ export function summarizeDraft(
 		pending,
 		previews,
 		complete,
+		incomplete,
 		canSave,
 		missingPrice,
 		totalKm,

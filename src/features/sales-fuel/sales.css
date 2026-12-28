@@ -15,6 +15,32 @@
 .sales-saved:not(:last-child) {
   margin-bottom: var(--space-3);
 }
+.sales-distance-warnings {
+  margin-bottom: var(--space-3);
+}
+.sales-distance-warnings .form-alert {
+  align-items: start;
+  flex-wrap: wrap;
+}
+.sales-distance-warnings .form-alert-message {
+  flex: 1 1 var(--layout-filter-employee);
+}
+.sales-issue-link {
+  display: block;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  padding: var(--space-1) 0;
+  cursor: pointer;
+}
+.sales-issue-link strong {
+  text-decoration: underline;
+}
+.sales-leg:focus {
+  outline: var(--border-width) solid var(--teal);
+}
 .sales-day {
   display: flex;
   align-items: center;

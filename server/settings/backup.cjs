@@ -15,6 +15,7 @@ const { HttpError, badRequest } = require('../http.cjs');
 const { invalidateDefaultOverview } = require('../routes/misa.cjs');
 const { readSettings, toApi } = require('./identity.cjs');
 const { BACKUP_TABLES, CLEAR_ORDER } = require('./backup-schema.cjs');
+const { salesRouteKey, isMissingLocation } = require('../../shared/sales-address.mjs');
 
 function clearTables(db, names) {
   for (const name of names) db.prepare(`DELETE FROM ${BACKUP_TABLES[name].table}`).run();
@@ -95,6 +96,38 @@ function validateSalesFuel(row) {
   }
 }
 
+// Kiểm tra khóa trước khi dùng km trong bản sao lưu để tự điền cho nhân viên.
+function validateSalesDistance({ route_key: key, distance_km: km, updated_at: updated }) {
+  const invalid = () =>
+    badRequest('Quãng đường VietMap kinh doanh trong bản sao lưu không hợp lệ.');
+  let parts;
+  try {
+    parts = JSON.parse(key);
+  } catch {
+    throw invalid();
+  }
+  if (!Array.isArray(parts) || parts.length !== 5) throw invalid();
+  const [vehicle, from, to, fromRef, toRef] = parts;
+  if (
+    !['motorcycle', 'truck'].includes(vehicle) ||
+    [from, to].some(
+      (address) =>
+        typeof address !== 'string' || address.length > 1000 || isMissingLocation(address),
+    ) ||
+    [fromRef, toRef].some(
+      (ref) => ref !== null && (typeof ref !== 'string' || !ref.trim() || ref.length > 4096),
+    ) ||
+    key !== salesRouteKey(vehicle, from, to, fromRef, toRef) ||
+    !Number.isFinite(km) ||
+    km < 0 ||
+    !Number.isSafeInteger(Math.round(km * 100)) ||
+    Math.round(km * 100) / 100 !== km ||
+    typeof updated !== 'string' ||
+    !Number.isFinite(Date.parse(updated))
+  )
+    throw invalid();
+}
+
 function importRows(db, name, rows, userId, knownUserIds) {
   if (!Array.isArray(rows)) throw badRequest(`Backup thiếu dữ liệu ${name}.`);
   if (rows.length > 500_000) throw badRequest(`Dữ liệu ${name} quá lớn.`);
@@ -109,6 +142,7 @@ function importRows(db, name, rows, userId, knownUserIds) {
     }
     const value = { ...row };
     if (name === 'salesFuel') validateSalesFuel(value);
+    if (name === 'salesDistances') validateSalesDistance(value);
     // Backup từ máy khác vẫn nhập được, không tham chiếu một tài khoản đã không có.
     // Các cột chốt/hủy cũng là khóa ngoại tới users, dù không phải lúc nào cũng có giá trị.
     for (const column of ['created_by', 'imported_by', 'finalized_by', 'voided_by']) {
@@ -201,6 +235,7 @@ function restoreData(db, user, data, auditAction, auditDetail) {
   const settings = readSettings(toApi(restoredSettings));
   const normalized = {
     salesFuel: [],
+    salesDistances: [],
     crm: [],
     employeeProfiles: [],
     ...data,
@@ -240,6 +275,7 @@ function restoreData(db, user, data, auditAction, auditDetail) {
         'fuelPrices',
         'fuelRecords',
         'salesFuel',
+        'salesDistances',
         'routeDistances',
         'fuelLegs',
       ]) {

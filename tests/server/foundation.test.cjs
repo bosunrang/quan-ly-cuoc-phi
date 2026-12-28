@@ -3272,6 +3272,29 @@ test('kinh doanh chỉ lưu tuyến của mã CRM đã cấp, chỉ sửa điể
   const first = await estimate(0, 1, visits[0].address, 'Địa chỉ đúng');
   const last = await estimate(1, 3, 'Địa chỉ đúng', visits[3].address);
   assert.equal(first.data.km, 2.3);
+  const leg = {
+    date,
+    vehicle,
+    fromIndex: 0,
+    toIndex: 1,
+    from: visits[0].address,
+    to: 'Địa chỉ đúng',
+  };
+  const known = (legs) => call('POST', path + '/known-distances', { ...staff, body: { legs } });
+  const cached = await known([leg, { ...leg, vehicle: 'truck' }]);
+  assert.equal(cached.status, 200);
+  assert.equal(cached.data[0].proof, first.data.proof);
+  assert.equal(cached.data[1], null);
+  assert.equal((await known([{ ...leg, from: 'Tùy ý' }])).status, 403);
+  assert.equal(
+    (
+      await call('POST', path + '/distance', {
+        ...staff,
+        body: { ...leg, forceRefresh: true },
+      })
+    ).status,
+    403,
+  );
   const row = {
     ...data.days[0],
     ...data.profiles.motorcycle,
@@ -3284,7 +3307,7 @@ test('kinh doanh chỉ lưu tuyến của mã CRM đã cấp, chỉ sửa điể
       visits[3],
     ],
     distances: [first.data.km, last.data.km],
-    proofs: [first.data.proof, last.data.proof],
+    proofs: [cached.data[0].proof, last.data.proof],
   };
   const save = (changes, auth = staff) =>
     call('POST', path, { ...auth, body: { rows: [{ ...row, ...changes }] } });

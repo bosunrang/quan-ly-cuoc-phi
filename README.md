@@ -46,7 +46,7 @@ Nếu bản desktop ở cổng 3100 chưa hỗ trợ lịch sử cước, máy c
 `LOCAL_CARRIER_DB` trong tệp `.env` thành đường dẫn tuyệt đối tới đúng tệp SQLite
 mà bản desktop đang dùng. Khi đó Vite chỉ nghe trên `127.0.0.1` và dùng toàn bộ
 API của dự án với quyền của phiên đăng nhập hiện tại. Máy chủ web có thể thêm
-các bảng CRM, hồ sơ nhân viên, xăng kinh doanh và liên kết tài khoản vào dữ liệu desktop phiên bản 48–50 mà vẫn giữ phiên bản gốc.
+các bảng CRM, hồ sơ nhân viên, xăng kinh doanh, km VietMap và liên kết tài khoản vào dữ liệu desktop phiên bản 48–52 mà vẫn giữ phiên bản gốc.
 Để sao lưu cả lịch sử này, dùng mục sao lưu của web hoặc bản sao SQLite.
 Xóa biến này khi đổi công ty hoặc sau khi cập nhật bản desktop.
 
@@ -138,10 +138,15 @@ Các quyền khác từng cấp cho tài khoản này không có hiệu lực kh
    Chỉ những điểm vẫn chưa xác định được vị trí mới cho sửa địa chỉ hoặc
    **Bỏ qua**. Giữ ít nhất hai điểm mỗi ngày. Các thay đổi chỉ áp dụng cho
    tuyến tính xăng, dữ liệu CRM gốc vẫn được giữ nguyên.
-3. Bấm **Cập nhật km** để tra các chặng còn thiếu bằng VietMap. Nhân viên
+3. App tự điền km đã ghi nhớ cho chặng trùng. Bấm **Cập nhật km** để tra
+   các chặng còn thiếu bằng VietMap. Trước khi tra, ngày chưa tính xong hiện
+   **Chờ tính**. Sau khi tra, nếu có lỗi, bấm dòng ghi ngày, số chặng và
+   điểm đi → điểm đến trong cảnh báo để chuyển đến đúng chặng cần xử lý. Nhân viên
    không thể nhập hoặc sửa km. Nếu tra không được một địa chỉ hợp lệ,
    hãy liên hệ quản trị viên.
-4. Kiểm tra quãng đường và tiền xăng rồi bấm **Lưu tính xăng**. Nhân viên
+4. Kiểm tra quãng đường và tiền xăng rồi bấm **Lưu tính xăng**. Nếu chỉ
+   22 trong 23 ngày đủ dữ liệu, bấm **Lưu 22 ngày đã tính**. Ngày còn thiếu
+   và lý do sẽ hiện trên màn hình. Xử lý rồi lưu tiếp ngày đó. Nhân viên
    chỉ xem lịch sử của mã CRM đã liên kết. Chỉ quản trị viên có thể sửa
    hoặc xóa tuyến đã lưu, cập nhật đơn giá và định mức chung.
 
@@ -192,6 +197,19 @@ Các quyền khác từng cấp cho tài khoản này không có hiệu lực kh
    trước khi lưu mới, chọn lại nhân viên để tải dữ liệu CRM mới nhất.
 
 Lịch sử này được sao lưu riêng và không cộng vào báo cáo cước giao hàng.
+
+### Ghi nhớ km kinh doanh
+
+App ghi nhớ km ngay khi VietMap trả kết quả, kể cả khi chưa lưu tiền xăng.
+Các nhân viên dùng chung cơ sở dữ liệu có thể dùng lại km nếu trùng địa chỉ
+đi và đến, chiều đi, phương tiện và mã địa điểm đã chọn. Tiền xăng được tính
+theo giá của ngày đi và định mức áp dụng. Km nhập tay và lịch sử cũ chưa rõ
+nguồn km không được dùng để tự điền.
+
+Quản trị viên có thể bấm **Tra lại km** tại điểm đến khi đường đi thay đổi.
+Kết quả mới chỉ thay km ghi nhớ khi tra thành công. Các lộ trình đã lưu vẫn
+giữ nguyên cho đến khi quản trị viên sửa và lưu lại. Km ghi nhớ được sao lưu
+cùng dữ liệu và sẽ bị xóa nếu xóa nhóm dữ liệu xăng kinh doanh trong Cài đặt.
 
 Ở cả hai thẻ tính xăng, bộ lọc **Lịch sử** độc lập với ngày lập tuyến.
 Để trống cả hai ngày để xem toàn bộ lịch sử của nhân viên đã chọn.
@@ -288,12 +306,12 @@ Mã nguồn và các bộ cài được phát hành tại
 Trước khi phát hành, kiểm tra phiên bản trong `package.json` và
 `package-lock.json`, chạy `npm run check` và commit các thay đổi. Đẩy
 nhánh `main` trước, sau đó chỉ đẩy tag của phiên bản cần phát hành.
-Với phiên bản 4.1.4, chạy lần lượt các lệnh sau.
+Với phiên bản 4.1.5, chạy lần lượt các lệnh sau.
 
 ```bash
 git push origin main
-git tag -a v4.1.4 -m "v4.1.4"
-git push origin refs/tags/v4.1.4
+git tag -a v4.1.5 -m "v4.1.5"
+git push origin refs/tags/v4.1.5
 ```
 
 GitHub Actions sẽ kiểm tra lại mã nguồn, đóng gói Windows và tạo GitHub

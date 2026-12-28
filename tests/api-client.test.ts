@@ -31,6 +31,15 @@ it("hủy xem trước không làm hiện cảnh báo lỗi mạng hay mất b�
 	expect(pageCache()).toBe(previous);
 });
 
+it("tự điền km giữ bộ nhớ các thẻ, lưu lộ trình thì làm mới dữ liệu", async () => {
+	const previous = pageCache();
+	vi.stubGlobal("fetch", async () => Response.json([]));
+	await api("POST", "/api/sales-fuel/known-distances", { legs: [] });
+	expect(pageCache()).toBe(previous);
+	await api("POST", "/api/sales-fuel", { rows: [] });
+	expect(pageCache()).not.toBe(previous);
+});
+
 it("lỗi quyền trả về từ phiên cũ không xóa dữ liệu phiên mới", async () => {
 	setToken("old");
 	vi.stubGlobal("fetch", async () => Response.json({}, { status: 403 }));

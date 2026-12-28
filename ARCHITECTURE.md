@@ -128,6 +128,8 @@ sau này tách ra máy riêng không phải viết lại.
 - `usePageCount` đưa danh sách phiếu cước và lịch sử xăng về trang cuối còn dữ liệu nếu tổng số bản ghi giảm.
 - Khi sửa hoặc xóa phiếu cước và lần tính xăng, gửi `updatedAt` của bản đã mở trong thân yêu cầu PATCH hoặc tham số truy vấn DELETE. Máy chủ kiểm tra quyền và phiên bản trong cùng giao dịch ghi. Khi gặp lỗi 409 với mã `ENTRY_CHANGED` hoặc `FUEL_RECORD_CHANGED`, giao diện tải lại danh sách và giữ nội dung người dùng đang sửa.
 
+- Xăng kinh doanh dùng khóa `salesRouteKey` theo phương tiện, hai địa chỉ có thứ tự và mã địa điểm. `sales_route_distances` chỉ nhận km từ VietMap. Tự điền đọc theo nhóm, không gọi dịch vụ bản đồ. Mỗi lần đọc cho nhân viên, máy chủ kiểm tra lượt CRM và cấp lại xác nhận km theo tài khoản. Khi lưu một phần, mỗi ngày đủ dữ liệu đi kèm xác nhận của chính các chặng trong ngày đó. Mỗi cặp mã CRM và ngày chỉ được lưu một lần.
+
 ## Đối chiếu chi phí và xuất báo cáo
 
 - Báo cáo xăng kinh doanh chỉ dành cho quản trị viên. `server/reports/sales-fuel.cjs` đọc lộ trình đã lưu theo mã CRM, dùng cùng `savedRoutePoints` trong `shared/sales-address.mjs` với Lịch sử. Phân trang theo lộ trình, cộng km và tiền xăng theo ngày trên cả kỳ. Excel và bản in dùng chung `sales-fuel-sheet.cjs`.

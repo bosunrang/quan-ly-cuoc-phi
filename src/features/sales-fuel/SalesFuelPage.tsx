@@ -1,5 +1,5 @@
 import { ChevronRight, RefreshCw } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
 	DEFAULT_FUEL_TYPE,
 	storedFuelPrice,
@@ -17,6 +17,7 @@ import { ConsumptionDialog, PriceDialog } from "../fuel/FuelDialogs";
 import { FuelVehicleHeader } from "../fuel/FuelVehicleHeader";
 import type { VehicleType } from "../fuel/fuelRoute";
 import { History } from "./History";
+import { SalesDistanceWarnings } from "./SalesDistanceWarnings";
 import { SalesFuelFields } from "./SalesFuelFields";
 import { SalesRoute } from "./SalesRoute";
 import { useSalesFuel } from "./useSalesFuel";
@@ -39,12 +40,14 @@ export default function SalesFuelPage({ user }: { user?: CurrentUser }) {
 	} = useSalesFuel(user);
 	const { editing, selectedCode, selectedTo, region, personal } = selection;
 	const {
+		sourceDays,
 		savedDays,
 		singleSaved,
 		skipped,
 		pending,
 		previews,
 		complete,
+		incomplete,
 		canSave,
 		missingPrice,
 		totalKm,
@@ -57,7 +60,9 @@ export default function SalesFuelPage({ user }: { user?: CurrentUser }) {
 		closeEdit,
 	} = itinerary;
 	const hasResult = complete.length > 0;
+	const partial = hasResult && incomplete.length > 0;
 	const [priceEditor, setPriceEditor] = useState(false);
+	const routeRef = useRef<HTMLDivElement>(null);
 	const [consumptionEditor, setConsumptionEditor] =
 		useState<VehicleType | null>(null);
 
@@ -85,7 +90,7 @@ export default function SalesFuelPage({ user }: { user?: CurrentUser }) {
 						: "button secondary fuel-update-distance"
 				}
 				type="button"
-				disabled={locked || !settings.configured || !lookup.canCalculate}
+				disabled={locked || !lookup.canCalculate}
 				onClick={() => void lookup.calculate()}
 			>
 				<RefreshCw />
@@ -131,7 +136,7 @@ export default function SalesFuelPage({ user }: { user?: CurrentUser }) {
 							locked={locked}
 						/>
 						{(selectedCode || !members.length) && (
-							<div className="fuel-route">
+							<div className="fuel-route" ref={routeRef}>
 								{!loading && savedDays.length > 0 && (
 									<div className="sales-saved" role="status">
 										<Alert
@@ -159,6 +164,13 @@ export default function SalesFuelPage({ user }: { user?: CurrentUser }) {
 												: !singleSaved && " · Xem chi tiết trong Lịch sử."}
 										</Alert>
 									</div>
+								)}
+								{lookup.issues.size > 0 && (
+									<SalesDistanceWarnings
+										issues={lookup.issues}
+										personal={personal}
+										previews={previews}
+									/>
 								)}
 								{skipped.length > 0 && (
 									<Alert tone="info">
@@ -192,26 +204,18 @@ export default function SalesFuelPage({ user }: { user?: CurrentUser }) {
 											lưu. Hãy kiểm tra giá trước khi lưu lộ trình.
 										</Alert>
 									)}
-								{!settings.configured && pending.length > 0 && (
-									<Alert tone="warning">
-										Chưa cấu hình VietMap.{" "}
-										{personal
-											? "Hãy liên hệ quản trị viên để cập nhật km."
-											: "Bạn có thể nhập km từng chặng."}
-									</Alert>
-								)}
 								{previews.map((item) => (
 									<SalesRoute
+										issues={lookup.issues}
 										personal={personal}
-										source={settings.days?.find(
-											(day) => day.date === item.day.date,
-										)}
+										source={sourceDays.get(dayKey(item.day))}
 										key={dayKey(item.day)}
 										configured={settings.configured}
 										disabled={locked}
 										item={item}
 										updatePoint={updatePoint}
 										setKm={setKm}
+										refreshLeg={lookup.refreshLeg}
 									/>
 								))}
 								{!hasDays &&
@@ -251,9 +255,7 @@ export default function SalesFuelPage({ user }: { user?: CurrentUser }) {
 										? "Tiền xăng tạm tính"
 										: "Tổng tiền xăng"}
 								</span>
-								<strong>
-									{hasResult && !missingPrice ? formatMoney(total) : "—"}
-								</strong>
+								<strong>{hasResult ? formatMoney(total) : "—"}</strong>
 							</div>
 							{editing && (
 								<button
@@ -268,11 +270,24 @@ export default function SalesFuelPage({ user }: { user?: CurrentUser }) {
 							<button
 								className="button primary"
 								disabled={locked || !canSave}
+								title={
+									partial
+										? `Giữ lại ${incomplete.length} ngày chưa đủ dữ liệu để xử lý tiếp.`
+										: undefined
+								}
 								type="button"
-								onClick={() => void save()}
+								onClick={async () => {
+									await save();
+									if (partial && routeRef.current)
+										routeRef.current.scrollTop = 0;
+								}}
 							>
-								{editing ? "Cập nhật tính xăng" : "Lưu tính xăng"}
-								{pending.length > 1
+								{editing
+									? "Cập nhật tính xăng"
+									: partial
+										? `Lưu ${complete.length} ngày đã tính`
+										: "Lưu tính xăng"}
+								{!partial && pending.length > 1
 									? " (" + complete.length + "/" + pending.length + " ngày)"
 									: ""}
 							</button>

@@ -8,7 +8,10 @@ import {
 	savedInputs,
 	savedStops,
 } from "../src/domain/sales-fuel/sales";
-import { distanceTasks } from "../src/domain/sales-fuel/salesDistances";
+import {
+	distanceIssues,
+	distanceTasks,
+} from "../src/domain/sales-fuel/salesDistances";
 
 const header = [
 	"Người thực hiện",
@@ -160,10 +163,13 @@ describe("xăng kinh doanh", () => {
 		const day = initDays(sampleDays(), settings)[0];
 		day.visits.push({ time: "12:00:00", address: "A" });
 		const [out, back] = route(day);
-		const cache = new Map<string, number | string>([[out.key, 4]]);
+		const cache = new Map([[out.key, 4]]);
 		expect(preview(day, settings, cache).result).toBeNull();
-		cache.set(back.key, "lỗi");
-		expect(preview(day, settings, cache).result).toBeNull();
+		const pending = preview(day, settings, cache);
+		const issues = distanceIssues([pending], new Map([[back.key, "lỗi"]]));
+		expect([...issues]).toEqual([[pending.legs[1].id, "lỗi"]]);
+		expect(cache.has(back.key)).toBe(false);
+		expect(pending.result).toBeNull();
 		cache.set(back.key, 5.2);
 		expect(preview(day, settings, cache).result).toMatchObject({
 			distanceKm: 9.2,

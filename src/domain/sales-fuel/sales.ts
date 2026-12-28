@@ -1,5 +1,6 @@
 import {
 	isLegacyRoute,
+	salesRouteKey,
 	savedRoutePoints,
 	segmentKind,
 	type Visit,
@@ -81,7 +82,7 @@ export function initDays(days: CrmDay[], settings: Settings): Day[] {
 	});
 }
 
-export type Distances = Map<string, number | string>;
+export type Distances = Map<string, number>;
 export function route(day: Day) {
 	const points = day.visits.flatMap((v, index) => (v.skipped ? [] : [index]));
 	return points.slice(1).map((toIndex, i) => {
@@ -99,7 +100,7 @@ export function route(day: Day) {
 			fromRef,
 			toRef,
 			vehicle: day.vehicle,
-			key: JSON.stringify([day.vehicle, from, to, fromRef, toRef]),
+			key: salesRouteKey(day.vehicle, from, to, fromRef, toRef),
 			kind: segmentKind(from, to, fromRef, toRef),
 		};
 	});
@@ -188,17 +189,8 @@ export function preview(
 			: null;
 	let status = "Chờ tính";
 	if (!legs.length) status = "Cần ít nhất hai điểm check-in";
-	else if (missingAddress) status = "Thiếu địa chỉ check-in";
 	else if (fuelPrice === null) status = "Thiếu giá E10";
-	else if (
-		legs.some((leg) => leg.kind === "unresolved" && leg.value === undefined)
-	)
-		status = settings.ownCode
-			? "Cần sửa hoặc bỏ qua điểm thiếu vị trí"
-			: "Cần sửa địa chỉ, nhập km hoặc bỏ qua điểm";
-	else if (legs.some((leg) => typeof leg.value === "string"))
-		status = "Lỗi VietMap";
-	else if (complete) status = "Đã tính";
+	else if (result) status = "Đã tính";
 	return { day, legs, ready, result, status, fuelPrice };
 }
 
