@@ -216,6 +216,24 @@ async function test() {
         return cells.every(cell => getComputedStyle(cell).textAlign === 'center');
       })()`);
       assert.ok(orderCentered, 'Tiêu đề và số thứ tự phải cùng căn giữa cột STT');
+      const layout = await run(`(() => {
+        const table = document.querySelector('.sales-report-table table');
+        const headers = table.tHead.rows[0].cells;
+        const total = [...headers].findIndex(th => th.textContent === 'Tổng km');
+        const width = name => parseFloat(getComputedStyle(table).getPropertyValue(name));
+        return {
+          compact: headers[1].offsetWidth <= width('--layout-col-date') &&
+            headers[2].offsetWidth <= width('--layout-sales-report-employee'),
+          centered: total > 0 && headers[total-1].textContent === 'Km' &&
+            getComputedStyle(headers[total]).textAlign === 'center' &&
+            [...table.tBodies].every(group => {
+              const cell = group.rows[0].cells[total];
+              return cell.rowSpan === group.rows.length && getComputedStyle(cell).textAlign === 'center';
+            }),
+        };
+      })()`);
+      assert.ok(layout.centered, 'Tổng km cạnh Km, căn giữa và gộp đủ các chặng trong ngày');
+      assert.ok(layout.compact, 'Giữ cột ngày và nhân viên gọn trong bảng kê xăng');
       await run(`(() => {
         const filter = document.querySelector('.sales-report-filters select');
         filter.value = 'KD1';

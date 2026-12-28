@@ -220,12 +220,16 @@ là phiếu sẽ xuất hiện. **Xóa lọc ngày** vẫn giữ nhân viên đa
 ### Báo cáo xăng kinh doanh
 
 Quản trị viên vào **Báo cáo → Xăng kinh doanh** để chọn nhân viên và khoảng ngày.
+Cột **Km** hiển thị từng chặng. Cột **Tổng km** ngay bên cạnh hiển thị
+tổng km của mỗi nhân viên trong ngày, gộp một ô trên bảng, Excel và bản in PDF.
 Mỗi lộ trình đã lưu được tính một lần theo mã CRM và ngày đi. Báo cáo giữ đơn
 giá và số tiền tại thời điểm lưu. Tổng km cộng các quãng đường đã làm tròn
 theo ngày, nên có thể chênh nhẹ với tổng các chặng hiển thị đến hai chữ số thập phân.
 
 **Xuất Excel** và **In / Lưu PDF** lấy toàn bộ kỳ đã lọc, kể cả các trang sau.
 Chọn tất cả nhân viên để có thêm bảng tổng hợp kèm từng bảng kê riêng theo mã CRM.
+Cuối mỗi bảng có **Tổng quãng đường**, **Tổng tiền xăng** và **TỔNG TIỀN**.
+Excel hiển thị đơn vị km ở dòng tổng quãng đường và giữ giá trị số để tính toán.
 Tài khoản kinh doanh xem lộ trình của mình trong **Tính xăng kinh doanh → Lịch sử**.
 
 ## Tính quãng đường bằng VietMap
@@ -306,12 +310,12 @@ Mã nguồn và các bộ cài được phát hành tại
 Trước khi phát hành, kiểm tra phiên bản trong `package.json` và
 `package-lock.json`, chạy `npm run check` và commit các thay đổi. Đẩy
 nhánh `main` trước, sau đó chỉ đẩy tag của phiên bản cần phát hành.
-Với phiên bản 4.1.5, chạy lần lượt các lệnh sau.
+Với phiên bản 4.1.6, chạy lần lượt các lệnh sau.
 
 ```bash
 git push origin main
-git tag -a v4.1.5 -m "v4.1.5"
-git push origin refs/tags/v4.1.5
+git tag -a v4.1.6 -m "v4.1.6"
+git push origin refs/tags/v4.1.6
 ```
 
 GitHub Actions sẽ kiểm tra lại mã nguồn, đóng gói Windows và tạo GitHub

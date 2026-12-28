@@ -6,7 +6,7 @@ import { ReportsPage } from "../src/features/reports/ReportsPage";
 
 import { formatVariance, varianceTone } from "../src/shared/lib/variance";
 
-it("báo cáo xăng gộp tiền theo ngày và khóa xuất khi lọc ra kỳ trống", async () => {
+it("báo cáo xăng gộp tổng quãng đường và tiền theo ngày, khóa xuất khi kỳ trống", async () => {
 	const base = {
 		employees: [{ name: "An", code: "KD01" }],
 		page: 1,
@@ -45,10 +45,18 @@ it("báo cáo xăng gộp tiền theo ngày và khóa xuất khi lọc ra kỳ t
 	try {
 		await act(async () => root.render(<ReportsPage section="sales-fuel" />));
 		expect(container.querySelectorAll("tbody tr")).toHaveLength(2);
+		const table = container.querySelector("table");
+		if (!table) throw new Error("Thiếu bảng kê xăng");
 		expect(
-			container.querySelector('tbody td.strong-number[rowspan="2"]')
-				?.textContent,
-		).toBe("2.250");
+			Array.from(table.rows[0].cells, (cell) => cell.textContent).slice(6),
+		).toEqual(["Km", "Tổng km", "Giá xăng", "Tiền xăng"]);
+		expect(container.textContent).toContain("Tổng quãng đường");
+		expect(
+			Array.from(table.rows[1].cells, (cell) => cell.textContent).slice(6),
+		).toEqual(["2", "4,5", "20.000", "2.250"]);
+		expect(table.rows[1].cells[7].rowSpan).toBe(2);
+		expect(table.rows[2].cells).toHaveLength(3);
+		expect(table.rows[2].cells[2].textContent).toBe("2,5");
 		expect(container.textContent).toContain("4,5 km");
 		const filter = container.querySelector("select");
 		if (!filter) throw new Error("Thiếu bộ lọc mã CRM");

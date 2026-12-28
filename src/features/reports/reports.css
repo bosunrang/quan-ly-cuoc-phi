@@ -119,6 +119,12 @@
 .sales-report-table .data-table {
   min-width: var(--layout-sales-report-table-min);
 }
+.sales-report-table th:nth-child(2) {
+  width: var(--layout-col-date);
+}
+.sales-report-table th:nth-child(3) {
+  width: clamp(var(--layout-col-employee), 11%, var(--layout-sales-report-employee));
+}
 /* Các chặng sau chỉ có hai ô địa chỉ và ô Km do các cột còn lại đã gộp. */
 .sales-report-table .data-table :is(th, td):nth-child(n + 6),
 .sales-report-table .data-table td.table-number {

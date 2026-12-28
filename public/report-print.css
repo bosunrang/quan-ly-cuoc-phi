@@ -17,7 +17,7 @@ td.color-green { color: #00682f; }
 .daily { font-size: 6.5pt; }
 .compact { font-size: 9pt; }
 .sales-fuel { font-size: 11pt; }
-.sales-fuel td { padding: 4px; }
+.sales-fuel td { padding: 3px 4px; }
 .sales-fuel tr[data-row="4"] { font-size: 17pt; }
 .sales-fuel tbody { break-inside: avoid; }
 .sales-fuel .totals tr:last-child td { padding-bottom: 16mm; }

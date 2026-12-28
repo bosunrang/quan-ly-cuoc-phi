@@ -168,6 +168,7 @@ export function SalesFuelReportPage() {
 											"Điểm đến",
 											"Phương tiện",
 											"Km",
+											"Tổng km",
 											"Giá xăng",
 											"Tiền xăng",
 										].map((label) => (
@@ -201,6 +202,12 @@ export function SalesFuelReportPage() {
 													<td className="table-number">{km.format(leg.km)}</td>
 													{j === 0 && (
 														<>
+															<td
+																className="table-number strong-number"
+																rowSpan={span}
+															>
+																{km.format(day.distanceKm)}
+															</td>
 															<td className="table-number" rowSpan={span}>
 																{formatMoney(day.fuelPrice)}
 															</td>

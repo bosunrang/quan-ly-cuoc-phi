@@ -86,5 +86,5 @@ export function printableReportHtml(report: PrintableReport): string {
 			return `<section class="sheet ${density}"><table><colgroup>${columns}</colgroup>${content}</table></section>`;
 		})
 		.join("");
-	return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><link rel="stylesheet" href="/report-print.css?v=${sales ? 4 : 2}"></head><body>${sheets}</body></html>`;
+	return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><link rel="stylesheet" href="/report-print.css?v=${sales ? 5 : 2}"></head><body>${sheets}</body></html>`;
 }

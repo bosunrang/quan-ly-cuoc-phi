@@ -58,8 +58,9 @@ function printValue(cell) {
   if (cell.v === 0 && format === FREIGHT_MONEY_FORMAT) return '-';
   if (typeof cell.v === 'number' && typeof format === 'string') {
     const positive = format.split(';')[0];
-    if (/^#,##0(?:\.0+)?$/.test(positive)) {
-      const digits = positive.split('.')[1]?.length ?? 0;
+    const numeric = /^#,##0(?:\.(0+))?(?:"([^"]*)")?$/.exec(positive);
+    if (numeric) {
+      const digits = numeric[1]?.length ?? 0;
       if (!numberFormats.has(digits)) {
         numberFormats.set(
           digits,
@@ -69,7 +70,7 @@ function printValue(cell) {
           }),
         );
       }
-      return numberFormats.get(digits).format(cell.v);
+      return numberFormats.get(digits).format(cell.v) + (numeric[2] ?? '');
     }
   }
   return XLSX.utils.format_cell(cell);

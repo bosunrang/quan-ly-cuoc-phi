@@ -144,7 +144,7 @@ test('báo lỗi khi số chặng sai và vẫn cho xem các ngày hợp lệ', 
   assert.equal(valid.summary.routes, 1);
 });
 
-test('Excel và bản in đúng mẫu 8 cột, gộp từng ngày, xuất đủ kỳ và tách người trùng tên', async (t) => {
+test('Excel và bản in gộp tổng quãng đường theo ngày, xuất đủ kỳ và tách người trùng tên', async (t) => {
   const get = await setup(t);
   const query = '?type=sales-fuel&' + period;
   const file = await get('export' + query + '&code=KD01');
@@ -155,36 +155,73 @@ test('Excel và bản in đúng mẫu 8 cột, gộp từng ngày, xuất đủ 
   const book = XLSX.read(buf, { type: 'buffer', cellStyles: true });
   assert.equal(book.SheetNames.length, 1);
   const ws = book.Sheets[book.SheetNames[0]];
-  assert.equal(ws['!ref'], 'A1:H40');
+  assert.equal(ws['!ref'], 'A1:I40');
   assert.equal(ws['!rows'][0].hpt, 18);
   assert.equal(ws['!rows'][3].hpt, 25.5);
   for (const i of [7, 8, 9, 35, 36, 37, 39, 40]) assert.equal(ws['!rows'][i - 1]?.hpt, undefined);
   assert.equal(ws.A4.v, 'BẢNG CHI TIẾT TIỀN XĂNG NHÂN VIÊN KINH DOANH');
   assert.equal(ws.A9.v, 'Nhân viên: Nguyễn An · KD01');
   assert.deepEqual(
-    [...'ABCDEFGH'].map((c) => ws[c + 11].v),
-    ['STT', 'Ngày', 'Điểm đi', 'Điểm đến', 'Phương tiện', 'Km', 'Giá xăng', 'Tiền xăng'],
+    [...'ABCDEFGHI'].map((c) => ws[c + 11].v),
+    ['STT', 'Ngày', 'Điểm đi', 'Điểm đến', 'Phương tiện', 'Km', 'Tổng km', 'Giá xăng', 'Tiền xăng'],
   );
   const ranges = ws['!merges'].map((r) => XLSX.utils.encode_range(r));
-  for (const col of 'ABEGH') assert.ok(ranges.includes(col + '12:' + col + '13'));
+  for (const col of 'ABEGHI') assert.ok(ranges.includes(col + '12:' + col + '13'));
+  for (const range of ['A4:I4', 'A9:I9', 'F39:I39', 'F40:I40']) assert.ok(ranges.includes(range));
   assert.equal(ws.D12.v, 'B');
   assert.equal(ws.F12.v, 1.25);
-  assert.equal(ws.G12.v, 18000);
-  assert.equal(ws.H12.v, 1485);
+  assert.equal(ws.F13.v, 2.04);
+  assert.equal(ws.G12.v, 3.3);
+  assert.equal(ws.H12.v, 18000);
+  assert.equal(ws.I12.v, 1485);
+  const labels = ['Tổng quãng đường', 'Tổng tiền xăng', 'TỔNG TIỀN'];
+  assert.deepEqual([ws.A35.v, ws.A36.v, ws.A37.v], labels);
   assert.equal(ws.C35.v, 36.3);
-  assert.equal(ws.C36.f, 'SUM(H12:H33)');
+  assert.equal(ws.C35.w, '36.3 km');
+  assert.equal(ws.C35.f, 'ROUND(SUM(G12:G33),1)');
+  assert.equal(ws.C36.f, 'SUM(I12:I33)');
+  assert.equal(ws.C37.f, 'C36');
   assert.equal(ws.C37.v, 17985);
+  const all = await get('export' + query);
+  const summary = XLSX.read(all.contentBase64, { type: 'base64' }).Sheets['Tổng hợp'];
+  assert.deepEqual([summary.A14.v, summary.A15.v, summary.A16.v], labels);
+  assert.equal(summary.C14.f, 'ROUND(SUM(E11:E12),1)');
+  assert.equal(summary.C14.v, 39.3);
+  assert.equal(summary.C15.f, 'SUM(G11:G12)');
+  assert.equal(summary.C16.f, 'C15');
+  assert.equal(summary.C16.v, 22185);
   const print = await get('print' + query);
   assert.deepEqual(
     print.sheets.map((s) => s.name),
     ['Tổng hợp', 'KD01 - Nguyễn An', 'KD02 - Nguyễn An'],
   );
   const cells = print.sheets[1].rows.flatMap((r) => r.cells);
+  for (const [sheet, start, km] of [
+    [print.sheets[0], 14, '39,3 km'],
+    [print.sheets[1], 35, '36,3 km'],
+  ]) {
+    const totals = sheet.rows.slice(start - 1, start + 2);
+    assert.deepEqual(
+      totals.map((r) => r.cells[0].value),
+      labels,
+    );
+    assert.equal(totals[0].cells[1].value, km);
+    assert.equal(totals[2].cells[1].bold, true);
+  }
   assert.equal(cells.find((c) => c.address === 'A35').align, 'left');
   assert.equal(cells.find((c) => c.address === 'C35').align, 'right');
   assert.equal(cells.find((c) => c.address === 'A40').colSpan, 3);
   assert.equal(print.sheets[0].rows[9].cells[0].value, 'STT');
-  assert.equal(cells.find((c) => c.address === 'H12').rowSpan, 2);
+  assert.equal(print.sheets[0].columnWidths.length, 8);
+  assert.equal(print.sheets[1].columnWidths.length, 9);
+  assert.equal(cells.find((c) => c.address === 'G11').value, 'Tổng km');
+  const distance = cells.find((c) => c.address === 'G12');
+  assert.equal(distance.rowSpan, 2);
+  assert.equal(distance.value, '3,3');
+  assert.equal(distance.align, 'center');
+  assert.ok(!cells.some((c) => c.address === 'G13'));
+  assert.equal(cells.find((c) => c.address === 'H12').value, '18.000');
+  assert.equal(cells.find((c) => c.address === 'I12').value, '1.485');
   assert.equal(cells.find((c) => c.address === 'C37').value, '17.985');
   assert.equal(
     print.sheets[0].rows.flatMap((r) => r.cells).find((c) => c.address === 'C16').value,

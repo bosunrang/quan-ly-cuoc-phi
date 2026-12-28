@@ -155,10 +155,11 @@
   --layout-misa-province: 130px;
   --layout-misa-status: 140px;
 
-  /* Báo cáo chênh lệch */
+  /* Báo cáo */
   --layout-print-frame-size: 1px;
   --layout-variance-table-min: 1465px;
   --layout-sales-report-table-min: 1024px;
+  --layout-sales-report-employee: 168px;
   --layout-variance-date: 100px;
   --layout-variance-employee: 145px;
   --layout-variance-carrier: 135px;
