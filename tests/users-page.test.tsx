@@ -45,6 +45,7 @@ describe("Người dùng và phân quyền", () => {
 					{ code: "KD02", name: "An" },
 				],
 			},
+			{ key: "reports_sales_fuel", label: "Xăng kinh doanh", description: "" },
 		]);
 	});
 
@@ -169,8 +170,14 @@ describe("Người dùng và phân quyền", () => {
 		click('[aria-label="Nhập chi phí gửi hàng"]');
 		expect(count()).toBe("Đã chọn 2/3 thẻ");
 		click('[aria-label="Tính xăng kinh doanh"]');
-		expect(count()).toBe("1 thẻ duy nhất");
+		expect(count()).toBe("Đã chọn 2/2 thẻ");
+		expect(
+			container.querySelector('[aria-label="Báo cáo xăng kinh doanh"]'),
+		).toMatchObject({ checked: true, disabled: true });
 		click('[aria-label="Tính xăng kinh doanh"]');
+		expect(
+			container.querySelector('[aria-label="Báo cáo xăng kinh doanh"]'),
+		).toBeNull();
 		expect(count()).toBe("Đã chọn 2/3 thẻ");
 		const role = container.querySelector<HTMLSelectElement>("form select");
 		if (!role) throw new Error("Thiếu vai trò");
@@ -187,7 +194,7 @@ describe("Người dùng và phân quyền", () => {
 		expect(count()).toBe("Đã chọn 2/3 thẻ");
 	});
 
-	it("tạo tài khoản nhân viên với riêng thẻ xăng kinh doanh và mã CRM", async () => {
+	it("tạo tài khoản kinh doanh với thẻ tính xăng và báo cáo cùng mã CRM", async () => {
 		const create = vi.spyOn(userRepository, "create").mockResolvedValue(staff);
 		await render([admin]);
 		click(".user-intro .primary");
@@ -210,7 +217,7 @@ describe("Người dùng và phân quyền", () => {
 		click('[aria-label="Tính xăng kinh doanh"]');
 		expect(
 			container.querySelectorAll('form input[type="checkbox"]'),
-		).toHaveLength(1);
+		).toHaveLength(2);
 		expect(container.textContent).not.toContain("Các thẻ khác");
 		const select = container.querySelector(
 			'option[value="KD01"]',
@@ -230,7 +237,7 @@ describe("Người dùng và phân quyền", () => {
 			fullName: "Đỗ Hồng",
 			password: "MatKhau123",
 			isAdmin: false,
-			pages: ["sales_fuel"],
+			pages: ["sales_fuel", "reports_sales_fuel"],
 			crmCode: "KD01",
 		});
 	});
@@ -275,7 +282,7 @@ describe("Người dùng và phân quyền", () => {
 		);
 		expect(update).toHaveBeenCalledWith(2, {
 			fullName: staff.fullName,
-			pages: ["sales_fuel"],
+			pages: ["sales_fuel", "reports_sales_fuel"],
 			crmCode: "KD01",
 		});
 	});

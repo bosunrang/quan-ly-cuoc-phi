@@ -29,7 +29,7 @@ it("báo cáo xăng gộp tổng quãng đường và tiền theo ngày, khóa x
 					fuelPrice: 20000,
 					totalFee: 2250,
 					legs: [
-						{ order: 1, from: "A", to: "B", km: 2 },
+						{ order: 1, from: "A", to: "B", activity: "Ghé thăm B", km: 2 },
 						{ order: 2, from: "B", to: "C", km: 2.5 },
 					],
 				},
@@ -48,15 +48,24 @@ it("báo cáo xăng gộp tổng quãng đường và tiền theo ngày, khóa x
 		const table = container.querySelector("table");
 		if (!table) throw new Error("Thiếu bảng kê xăng");
 		expect(
-			Array.from(table.rows[0].cells, (cell) => cell.textContent).slice(6),
-		).toEqual(["Km", "Tổng km", "Giá xăng", "Tiền xăng"]);
+			Array.from(table.rows[0].cells, (cell) => cell.textContent).slice(4),
+		).toEqual([
+			"Điểm đến",
+			"Hoạt động",
+			"Phương tiện",
+			"Km",
+			"Tổng km",
+			"Giá xăng",
+			"Tiền xăng",
+		]);
 		expect(container.textContent).toContain("Tổng quãng đường");
 		expect(
-			Array.from(table.rows[1].cells, (cell) => cell.textContent).slice(6),
-		).toEqual(["2", "4,5", "20.000", "2.250"]);
-		expect(table.rows[1].cells[7].rowSpan).toBe(2);
-		expect(table.rows[2].cells).toHaveLength(3);
-		expect(table.rows[2].cells[2].textContent).toBe("2,5");
+			Array.from(table.rows[1].cells, (cell) => cell.textContent).slice(4),
+		).toEqual(["B", "Ghé thăm B", "Xe máy", "2", "4,5", "20.000", "2.250"]);
+		expect(table.rows[1].cells[8].rowSpan).toBe(2);
+		expect(Array.from(table.rows[2].cells, (cell) => cell.textContent)).toEqual(
+			["B", "C", "—", "2,5"],
+		);
 		expect(container.textContent).toContain("4,5 km");
 		const filter = container.querySelector("select");
 		if (!filter) throw new Error("Thiếu bộ lọc mã CRM");
@@ -76,6 +85,54 @@ it("báo cáo xăng gộp tổng quãng đường và tiền theo ngày, khóa x
 		).toHaveLength(2);
 	} finally {
 		act(() => root.unmount());
+		load.mockRestore();
+	}
+});
+
+it("báo cáo cá nhân khóa mã CRM và xuất đúng nhân viên", async () => {
+	const load = vi.spyOn(reportRepository, "salesFuel").mockResolvedValue({
+		ownCode: "KD01",
+		employees: [{ name: "An", code: "KD01" }],
+		summary: { routes: 1, employees: 1, distanceKm: 2, totalFee: 1000 },
+		items: [
+			{
+				id: 1,
+				name: "An",
+				code: "KD01",
+				date: "2026-11-01",
+				vehicle: "Xe máy",
+				distanceKm: 2,
+				fuelPrice: 20000,
+				totalFee: 1000,
+				legs: [{ order: 1, from: "A", to: "B", km: 2 }],
+			},
+		],
+		page: 1,
+		pageSize: 10,
+		pageCount: 1,
+	});
+	const excel = vi
+		.spyOn(reportRepository, "export")
+		.mockRejectedValue(new Error("Tệp thử"));
+	const container = document.createElement("div");
+	const root = createRoot(container);
+	try {
+		await act(async () => root.render(<ReportsPage section="sales-fuel" />));
+		const select = container.querySelector(".sales-report-filters select");
+		expect(select).toMatchObject({ disabled: true, value: "KD01" });
+		expect(select?.textContent).toBe("An · KD01");
+		expect(container.textContent).not.toContain("chọn tất cả");
+		await act(async () =>
+			container
+				.querySelector<HTMLButtonElement>(".reports-intro-actions .primary")
+				?.click(),
+		);
+		expect(excel).toHaveBeenCalledWith(
+			expect.objectContaining({ type: "sales-fuel", code: "KD01" }),
+		);
+	} finally {
+		act(() => root.unmount());
+		excel.mockRestore();
 		load.mockRestore();
 	}
 });

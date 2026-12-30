@@ -164,6 +164,20 @@ async function test() {
     if (tables.has(key)) await exists('.data-table tbody tr:nth-child(2)');
     await until("!document.querySelector('.page-stack [aria-busy=true]')");
     await measure(key);
+    if (key === 'crm') {
+      const centered = await run(`(() => {
+        const table = document.querySelector('.crm-table');
+        const headers = [...table.tHead.rows[0].cells];
+        return ['Mã CRM', 'Nhân viên', 'Check-in', 'Check-out'].every(label => {
+          const index = headers.findIndex(th => th.textContent === label);
+          return index >= 0 && [...table.rows].every(row => getComputedStyle(row.cells[index]).textAlign === 'center');
+        });
+      })()`);
+      assert.ok(
+        centered,
+        'Căn giữa tiêu đề và nội dung các cột Mã CRM, Nhân viên, Check-in và Check-out',
+      );
+    }
     if (key === 'misa' || key === 'crm') {
       // Chạy qua worker của bản build và API xem trước, đóng trước bước ghi.
       await run(`(() => {
@@ -224,6 +238,9 @@ async function test() {
         return {
           compact: headers[1].offsetWidth <= width('--layout-col-date') &&
             headers[2].offsetWidth <= width('--layout-sales-report-employee'),
+          activities: headers[4].textContent === 'Điểm đến' && headers[5].textContent === 'Hoạt động' &&
+            [...table.querySelectorAll('tbody tr')].every(row =>
+              row.querySelector('.sales-report-address + .sales-report-activity')?.textContent.startsWith('Ghé thăm')),
           centered: total > 0 && headers[total-1].textContent === 'Km' &&
             getComputedStyle(headers[total]).textAlign === 'center' &&
             [...table.tBodies].every(group => {
@@ -234,6 +251,7 @@ async function test() {
       })()`);
       assert.ok(layout.centered, 'Tổng km cạnh Km, căn giữa và gộp đủ các chặng trong ngày');
       assert.ok(layout.compact, 'Giữ cột ngày và nhân viên gọn trong bảng kê xăng');
+      assert.ok(layout.activities, 'Mỗi chặng hiện hoạt động ngay sau điểm đến');
       await run(`(() => {
         const filter = document.querySelector('.sales-report-filters select');
         filter.value = 'KD1';
@@ -297,7 +315,28 @@ async function test() {
         await measure(key, 'dialog-sales');
       }
       await resize(1366, 768);
-      await click('.dialog-close');
+      if (key === 'sales_fuel') {
+        await exists('.fuel-record-place .sales-activity-note');
+        await click('.fuel-record-drawer .dialog-footer .primary');
+        await exists('.sales-address + .sales-activity-note');
+        for (const [width, height] of [
+          [1366, 768],
+          [390, 844],
+        ]) {
+          await resize(width, height);
+          await measure(key, 'notes-' + width);
+          const fit =
+            await run(`[...document.querySelectorAll('.sales-address')].every((address, i) => {
+            const note = address.nextElementSibling;
+            if (i > 0 && i % 2 === 0) return !note;
+            return note?.textContent.startsWith('Ghé thăm') && note.scrollWidth <= note.clientWidth &&
+              note.getBoundingClientRect().top >= address.getBoundingClientRect().bottom;
+          })`);
+          assert.ok(fit, 'Ghi chú CRM chỉ hiện ở đầu tuyến và các điểm đến, không tràn ngang');
+        }
+        await click('.fuel-calculator-footer .secondary');
+        await resize(1366, 768);
+      } else await click('.dialog-close');
       if (key === 'employees') await click('.discard-dialog .danger');
       await until("!document.querySelector('.dialog')");
     }
@@ -307,6 +346,14 @@ async function test() {
       await exists('.mobile-record-card[open]');
     }
     await measure(key, 'mobile');
+    if (key === 'reports_sales_fuel') {
+      assert.ok(
+        await run(
+          "document.querySelector('.mobile-record-card[open] dd:last-child').textContent.includes('Ghé thăm')",
+        ),
+        'Hiện hoạt động của chặng trên điện thoại',
+      );
+    }
     if (key === 'reports_carrier') {
       const toggle = 'button[aria-controls=variance-filters]';
       await click(toggle);

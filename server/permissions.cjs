@@ -94,9 +94,9 @@ const PAGES = [
   {
     key: 'reports_sales_fuel',
     label: pageLabels.reports_sales_fuel,
-    description: 'Tổng hợp quãng đường và tiền xăng kinh doanh theo nhân viên.',
-    adminOnly: true,
-    ownScope: false,
+    description: 'Xem, in và xuất Excel các lộ trình đã lưu của mã CRM được cấp.',
+    adminOnly: false,
+    ownScope: true,
   },
   {
     key: 'users',
@@ -127,10 +127,11 @@ function isValidPageKey(key) {
 // Áp dụng cả cho tài khoản cũ từng được cấp nhiều thẻ.
 function employeePages(keys, department) {
   const allowed = keys.filter((key) => GRANTABLE_PAGES.some((page) => page.key === key));
-  if (department === 'delivery') return allowed.filter((key) => key !== 'sales_fuel');
-  if (department === 'sales' || allowed.includes('sales_fuel'))
-    return allowed.filter((key) => key === 'sales_fuel');
-  return allowed;
+  // Quyền báo cáo đi cùng thẻ tính xăng và liên kết CRM, kể cả với tài khoản cũ.
+  if (department !== 'delivery' && allowed.includes('sales_fuel'))
+    return ['sales_fuel', 'reports_sales_fuel'];
+  if (department === 'sales') return [];
+  return allowed.filter((key) => key !== 'sales_fuel' && key !== 'reports_sales_fuel');
 }
 
 /**

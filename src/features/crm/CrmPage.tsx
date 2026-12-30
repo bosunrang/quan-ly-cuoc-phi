@@ -185,6 +185,7 @@ export default function CrmPage() {
 								subtitle: formatDate(row.date) + " · " + row.code,
 								value: row.time,
 								fields: {
+									"Tên hoạt động": row.activity || "—",
 									"Địa chỉ check-in": row.address || "—",
 									"Check-out": row.checkoutAt || "—",
 									"Địa chỉ check-out": row.checkoutAddress || "—",
@@ -210,11 +211,12 @@ export default function CrmPage() {
 											<th scope="col" className="crm-name">
 												Nhân viên
 											</th>
+											<th scope="col">Tên hoạt động</th>
 											<th scope="col" className="crm-time">
 												Check-in
 											</th>
 											<th scope="col">Địa chỉ check-in</th>
-											<th scope="col" className="crm-date">
+											<th scope="col" className="crm-time">
 												Check-out
 											</th>
 											<th scope="col">Địa chỉ check-out</th>
@@ -224,15 +226,16 @@ export default function CrmPage() {
 										{data.items.map((row) => (
 											<tr key={row.id}>
 												<td>{formatDate(row.date)}</td>
-												<td>{row.code}</td>
-												<td>
+												<td className="crm-code">{row.code}</td>
+												<td className="crm-name">
 													<strong>{row.name}</strong>
 												</td>
+												<td>{row.activity || "—"}</td>
 												<td className="crm-time">{row.time}</td>
 												<td className="misa-address-cell">
 													{row.address || "—"}
 												</td>
-												<td title={row.checkoutAt}>
+												<td className="crm-time" title={row.checkoutAt}>
 													{row.checkoutAt.slice(11) || "—"}
 												</td>
 												<td className="misa-address-cell">

@@ -13,13 +13,17 @@ import type {
 	GrantablePage,
 	ManagedUser,
 } from "../../../domain/users/user.model";
-import { validateNewUser } from "../../../domain/users/user.model";
+import { accessLabel, validateNewUser } from "../../../domain/users/user.model";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { Field } from "../../../shared/ui/Field";
 import type { PageId } from "../../../types";
 
 function isFuelPage(page: GrantablePage) {
-	return page.key === "fuel" || page.key === "sales_fuel";
+	return (
+		page.key === "fuel" ||
+		page.key === "sales_fuel" ||
+		page.key === "reports_sales_fuel"
+	);
 }
 
 function PasswordField({
@@ -96,14 +100,15 @@ export function UserDialog({
 	const needsCrm = !isAdmin && pages.includes("sales_fuel");
 	const salesOnly =
 		needsCrm || user?.department === "sales" || !!user?.profileCrmCode;
-	const visiblePages = grantable.filter(({ key }) =>
-		salesOnly
+	const visiblePages = grantable.filter(({ key }) => {
+		if (key === "reports_sales_fuel") return needsCrm;
+		return salesOnly
 			? key === "sales_fuel"
-			: user?.department !== "delivery" || key !== "sales_fuel",
-	);
-	const grantedPages = pages.filter((key) =>
-		visiblePages.some((page) => page.key === key),
-	);
+			: user?.department !== "delivery" || key !== "sales_fuel";
+	});
+	const grantedPages = visiblePages
+		.filter(({ key }) => key === "reports_sales_fuel" || pages.includes(key))
+		.map(({ key }) => key);
 	const fuelPages = visiblePages.filter(isFuelPage);
 	const otherPages = visiblePages.filter((page) => !isFuelPage(page));
 
@@ -166,13 +171,14 @@ export function UserDialog({
 							<span className="user-check">
 								<input
 									type="checkbox"
-									aria-label={page.label}
-									checked={pages.includes(page.key)}
+									checked={grantedPages.includes(page.key)}
+									disabled={page.key === "reports_sales_fuel"}
+									aria-label={accessLabel(page)}
 									onChange={() => toggle(page.key)}
 								/>
 								<Check data-icon="sm" aria-hidden="true" />
 							</span>
-							<strong>{page.label}</strong>
+							<strong>{accessLabel(page)}</strong>
 						</label>
 					))}
 					{extra}
@@ -260,15 +266,7 @@ export function UserDialog({
 					<h4>Thẻ được truy cập</h4>
 					{!isAdmin && (
 						<output aria-live="polite">
-							{needsCrm ? (
-								<>
-									<b>1</b> thẻ duy nhất
-								</>
-							) : (
-								<>
-									Đã chọn <b>{grantedPages.length}</b>/{visiblePages.length} thẻ
-								</>
-							)}
+							Đã chọn <b>{grantedPages.length}</b>/{visiblePages.length} thẻ
 						</output>
 					)}
 				</div>
@@ -280,7 +278,7 @@ export function UserDialog({
 				) : (
 					<div className="user-access-groups">
 						{accessGroup(
-							"Tính xăng nhân viên",
+							salesOnly ? "Xăng kinh doanh" : "Tính xăng nhân viên",
 							Fuel,
 							fuelPages,
 							needsCrm && (
@@ -317,12 +315,11 @@ export function UserDialog({
 				{needsCrm && (
 					<p id={crmHint} className="user-hint">
 						<Info data-icon="sm" aria-hidden="true" />
-						{user?.profileCrmCode
-							? members.some((member) => member.code === user.profileCrmCode)
-								? "Mã CRM lấy từ hồ sơ nhân viên đã liên kết."
-								: `Kiểm tra trạng thái hồ sơ kinh doanh có mã ${user.profileCrmCode} trong mục Nhân viên.`
+						{user?.profileCrmCode &&
+						!members.some((member) => member.code === user.profileCrmCode)
+							? `Kiểm tra trạng thái hồ sơ kinh doanh có mã ${user.profileCrmCode} trong mục Nhân viên.`
 							: members.length
-								? "Tài khoản chỉ được mở thẻ Tính xăng kinh doanh và xem lộ trình của nhân viên đã chọn."
+								? "Thẻ báo cáo được cấp cùng thẻ tính xăng. Nhân viên chỉ được xem, in và xuất Excel cho mã CRM đã chọn."
 								: "Hãy thêm nhân viên kinh doanh có mã CRM trong mục Nhân viên."}
 					</p>
 				)}

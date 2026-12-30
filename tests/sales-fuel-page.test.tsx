@@ -18,10 +18,15 @@ import { VietMapAddress } from "../src/features/sales-fuel/VietMapAddress";
 
 vi.mock("read-excel-file/browser", () => ({
 	readSheet: async () => [
-		["Người thực hiện", "Thời gian check in", "Địa chỉ check in"],
-		["An (KD01)", "17/12/2026 10:00", "B"],
-		["An (KD01)", "17/12/2026 08:00", "A"],
-		["Bình (KD02)", "17/12/2026 10:00", "C"],
+		[
+			"Người thực hiện",
+			"Tên hoạt động",
+			"Thời gian check in",
+			"Địa chỉ check in",
+		],
+		["An (KD01)", "Thăm khách hàng", "17/12/2026 10:00", "B"],
+		["An (KD01)", "Giao hàng", "17/12/2026 08:00", "A"],
+		["Bình (KD02)", "", "17/12/2026 10:00", "C"],
 	],
 }));
 
@@ -55,6 +60,7 @@ it("kinh doanh tự nhận tuyến, chỉ sửa hoặc bỏ điểm CRM lỗi, l
 	const visits = ["Nhà A", missing, "Chưa xác định vị trí", "Nhà B"].map(
 		(address, i) => ({
 			address,
+			activity: ["Bắt đầu đi tuyến", "Thăm bệnh viện", "Giao hàng", ""][i],
 			time: `1${i}:00:00`,
 		}),
 	);
@@ -125,6 +131,20 @@ it("kinh doanh tự nhận tuyến, chỉ sửa hoặc bỏ điểm CRM lỗi, l
 		).toBeTruthy();
 		expect(host.querySelectorAll(".sales-skip")).toHaveLength(2);
 		expect(host.querySelectorAll(".sales-address:disabled")).toHaveLength(2);
+		const notes = () =>
+			Array.from(
+				host.querySelectorAll(".sales-leg .sales-address"),
+				(address) => address.nextElementSibling?.textContent ?? null,
+			);
+		const initialNotes = [
+			"Bắt đầu đi tuyến",
+			"Thăm bệnh viện",
+			null,
+			"Giao hàng",
+			null,
+			null,
+		];
+		expect(notes()).toEqual(initialNotes);
 		expect(host.querySelectorAll(".sales-leg input[readonly]")).toHaveLength(3);
 		expect(
 			host.querySelector(".fuel-calculator-footer .primary:disabled"),
@@ -145,6 +165,13 @@ it("kinh doanh tự nhận tuyến, chỉ sửa hoặc bỏ điểm CRM lỗi, l
 		expect(
 			host.querySelectorAll<HTMLTextAreaElement>(".sales-address")[2].value,
 		).toBe("Địa chỉ mới");
+		await click('[aria-label^="Bỏ qua điểm C"]');
+		expect(notes()).toEqual(["Bắt đầu đi tuyến", "Thăm bệnh viện", null, null]);
+		expect(
+			host.querySelector(".sales-skipped-point [role=note]")?.textContent,
+		).toBe("Giao hàng");
+		await click('[aria-label^="Khôi phục điểm C"]');
+		expect(notes()).toEqual(initialNotes);
 		await click('[aria-label^="Bỏ qua điểm C"]');
 		expect(host.querySelectorAll(".fuel-update-distance")).toHaveLength(1);
 		expect(
@@ -1402,7 +1429,7 @@ it("xem trước file trên thẻ CRM và chỉ nhập sau khi xác nhận", asy
 	const host = document.createElement("div");
 	document.body.appendChild(host);
 	const root = createRoot(host);
-	vi.spyOn(crmRepository, "list").mockResolvedValue({
+	const list = vi.spyOn(crmRepository, "list").mockResolvedValue({
 		count: 0,
 		page: 1,
 		pageSize: 50,
@@ -1442,10 +1469,14 @@ it("xem trước file trên thẻ CRM và chỉ nhập sau khi xác nhận", asy
 			"Ngày",
 			"Mã CRM",
 			"Nhân viên",
+			"Tên hoạt động",
 			"Check-in",
 			"Địa chỉ check-in",
 			"Trạng thái",
 		]);
+		expect(preview?.querySelector("td.crm-activity")?.textContent).toBe(
+			"Thăm khách hàng",
+		);
 		expect(preview?.querySelector("td.crm-time")?.textContent).toBe("10:00:00");
 		expect(preview?.querySelector("td.crm-address")?.textContent).toBe("B");
 		expect(save).not.toHaveBeenCalled();
@@ -1453,9 +1484,26 @@ it("xem trước file trên thẻ CRM và chỉ nhập sau khi xác nhận", asy
 			b.textContent?.includes("Xác nhận nhập 2 dòng"),
 		);
 		expect(button).toBeDefined();
+		list.mockImplementation(async () => {
+			const items = save.mock.calls[0][0].rows
+				.filter((row) => row.status === "ready")
+				.map((row, i) => ({ ...row, id: i + 1 }));
+			return {
+				items,
+				count: items.length,
+				page: 1,
+				pageSize: 50,
+				members: [],
+				lastImport: null,
+			};
+		});
 		await act(async () => button?.click());
 		expect(save).toHaveBeenCalledOnce();
 		expect(host.textContent).toContain("Đã nhập 2");
+		const table = host.querySelector<HTMLTableElement>(".crm-table");
+		expect(table?.rows[0].cells[3].textContent).toBe("Tên hoạt động");
+		expect(table?.rows[1].cells[3].textContent).toBe("Thăm khách hàng");
+		expect(table?.rows[2].cells[3].textContent).toBe("—");
 	} finally {
 		await act(async () => root.unmount());
 		host.remove();

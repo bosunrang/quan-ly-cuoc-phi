@@ -23,9 +23,13 @@ const kmStyle = { ...mid, numFmt: '#,##0.00' };
 const totalKm = { ...mid, numFmt: '#,##0.0' };
 const caption = { font: bold, alignment: mid.alignment };
 const summaryWidths = [5.42578125, 13.57, 42.14, 42.14, 11.5, 8.4, 10.6, 13.5];
-// Giữ nguyên tổng chiều rộng của mẫu in A4 ngang khi thêm cột tổng theo ngày.
-const detailWidths = [5.42578125, 13.57, 35.14, 35.14, 11.5, 8.4, 14, 10.6, 13.5];
+const detailWidths = [
+  5.42578125, 13.5703125, 35.140625, 35.140625, 34, 11.42578125, 8.42578125, 14, 10.5703125,
+  13.42578125,
+];
 const lastColumn = (ws) => XLSX.utils.encode_col(ws['!cols'].length - 1);
+// Mẫu chi tiết dùng 33,95 pt cho hai dòng, thêm 15 pt cho mỗi dòng tiếp theo.
+const detailRowHeight = (cells) => Math.max(30, wrappedRowHeight(cells) - 0.05);
 
 function form(company, input, name) {
   const ws = XLSX.utils.aoa_to_sheet([]);
@@ -38,8 +42,13 @@ function form(company, input, name) {
     merge(ws, range);
   };
   line('A1:C2', unit, caption);
-  line(`D1:${end}1`, 'CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM', caption);
-  line(`D2:${end}2`, 'Độc lập - Tự do - Hạnh phúc', caption);
+  const start = name ? 'F' : 'D';
+  line(
+    `${start}1:${end}1`,
+    'CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM',
+    name ? { ...caption, alignment: { ...caption.alignment, wrapText: false } } : caption,
+  );
+  line(`${start}2:${end}2`, 'Độc lập - Tự do - Hạnh phúc', caption);
   line(
     `A4:${end}4`,
     name ? 'BẢNG CHI TIẾT TIỀN XĂNG NHÂN VIÊN KINH DOANH' : 'BẢNG TỔNG HỢP TIỀN XĂNG KINH DOANH',
@@ -50,6 +59,7 @@ function form(company, input, name) {
     font: { ...font, italic: true },
   });
   setReportHeaderHeights(ws, name ? 11 : 10);
+  if (name) ws['!rows'][10] = { hpt: 33.95 };
   const info = [`Đơn vị: ${unit}`, `Địa chỉ: ${address}`];
   if (name) info.push(`Nhân viên: ${name}`);
   for (const [i, text] of info.entries()) {
@@ -61,7 +71,7 @@ function form(company, input, name) {
   return ws;
 }
 
-function footer(ws, { first, last, kmColumn, feeColumn, tenths, totalFee }) {
+function footer(ws, { first, last, kmColumn, feeColumn, detail, tenths, totalFee }) {
   const index = last + 2;
   const end = lastColumn(ws);
   const totals = [
@@ -76,6 +86,7 @@ function footer(ws, { first, last, kmColumn, feeColumn, tenths, totalFee }) {
   };
   totals.forEach(([label, value, numFmt], i) => {
     const row = index + i;
+    if (detail) ws['!rows'][row - 1] = { hpt: 15.75 };
     set(ws, 'A' + row, label, labelStyle);
     set(ws, 'B' + row, '', labelStyle);
     merge(ws, `A${row}:B${row}`);
@@ -92,25 +103,32 @@ function footer(ws, { first, last, kmColumn, feeColumn, tenths, totalFee }) {
   ws['C' + (index + 2)].f = 'C' + (index + 1);
   const dateRow = index + 4,
     sign = index + 5;
-  set(ws, 'F' + dateRow, 'Ngày… tháng… năm…', { ...caption, font: { ...font, italic: true } });
-  merge(ws, `F${dateRow}:${end}${dateRow}`);
+  const signer = detail ? 'I' : 'F';
+  if (detail) {
+    ws['!rows'][dateRow - 1] = { hpt: 15 };
+    ws['!rows'][sign - 1] = { hpt: 15.75 };
+  }
+  set(ws, signer + dateRow, 'Ngày… tháng… năm…', { ...caption, font: { ...font, italic: true } });
+  merge(ws, `${signer}${dateRow}:${end}${dateRow}`);
   set(ws, 'A' + sign, 'Giám Đốc Duyệt', caption);
-  merge(ws, `A${sign}:C${sign}`);
+  merge(ws, `A${sign}:${detail ? 'B' : 'C'}${sign}`);
   set(ws, 'D' + sign, 'Kế Toán', caption);
-  set(ws, 'F' + sign, 'Người lập', caption);
-  merge(ws, `F${sign}:${end}${sign}`);
+  if (detail) merge(ws, `D${sign}:E${sign}`);
+  set(ws, signer + sign, 'Người lập', caption);
+  merge(ws, `${signer}${sign}:${end}${sign}`);
   ws['!ref'] = `A1:${end}${sign}`;
   return ws;
 }
 
 function detailSheet(company, input, person) {
   const ws = form(company, input, `${person.name} · ${person.code}`);
-  const dayColumns = 'ABEGHI';
+  const dayColumns = 'ABFHIJ';
   [
     'STT',
     'Ngày',
     'Điểm đi',
     'Điểm đến',
+    'Hoạt động',
     'Phương tiện',
     'Km',
     'Tổng km',
@@ -127,28 +145,31 @@ function detailSheet(company, input, person) {
       if (row > first) for (const col of dayColumns) set(ws, col + row, '', mid);
       set(ws, 'C' + row, leg.from, body);
       set(ws, 'D' + row, leg.to, body);
-      set(ws, 'F' + row, leg.km, kmStyle);
+      set(ws, 'E' + row, leg.activity ?? '', body);
+      set(ws, 'G' + row, leg.km, kmStyle);
       ws['!rows'][row - 1] = {
-        hpt: wrappedRowHeight([
+        hpt: detailRowHeight([
           [leg.from, 29],
           [leg.to, 29],
+          [leg.activity, 27],
         ]),
       };
       row++;
     }
     set(ws, 'A' + first, i + 1, mid);
     set(ws, 'B' + first, formatDate(day.date), mid);
-    set(ws, 'E' + first, day.vehicle, mid);
-    set(ws, 'G' + first, day.distanceKm, totalKm);
-    set(ws, 'H' + first, day.fuelPrice, money);
-    set(ws, 'I' + first, day.totalFee, money);
+    set(ws, 'F' + first, day.vehicle, mid);
+    set(ws, 'H' + first, day.distanceKm, totalKm);
+    set(ws, 'I' + first, day.fuelPrice, money);
+    set(ws, 'J' + first, day.totalFee, money);
     if (row - first > 1) for (const col of dayColumns) merge(ws, `${col}${first}:${col}${row - 1}`);
   }
   return footer(ws, {
     first: firstRow,
     last: row - 1,
-    kmColumn: 'G',
-    feeColumn: 'I',
+    kmColumn: 'H',
+    feeColumn: 'J',
+    detail: true,
     tenths: person.tenths,
     totalFee: person.totalFee,
   });
@@ -197,6 +218,7 @@ function summarySheet(company, input, people) {
     last: row - 1,
     kmColumn: 'E',
     feeColumn: 'G',
+    detail: false,
     tenths,
     totalFee: total,
   });

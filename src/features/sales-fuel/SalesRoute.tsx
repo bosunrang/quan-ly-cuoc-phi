@@ -9,6 +9,7 @@ import type {
 import { needsDistanceCheck } from "../../domain/sales-fuel/salesDistances";
 import { formatDate, formatMoney } from "../../shared/lib/format";
 import { formatLegFee, pointLabel } from "../fuel/fuelRoute";
+import { ActivityNote } from "./ActivityNote";
 import { legAnchor } from "./SalesDistanceWarnings";
 import { SkippedPoints } from "./SkippedPoints";
 import { VietMapAddress } from "./VietMapAddress";
@@ -18,6 +19,7 @@ interface PointProps {
 	index: number;
 	disabled: boolean;
 	configured: boolean;
+	firstOccurrence: boolean;
 	showSkip: boolean;
 	canSkip: boolean;
 	recheck?: () => void;
@@ -30,6 +32,7 @@ function CheckInPoint({
 	disabled,
 	configured,
 	updatePoint,
+	firstOccurrence,
 	showSkip,
 	canSkip,
 	recheck,
@@ -77,6 +80,7 @@ function CheckInPoint({
 					updatePoint(day.date, index, { address, refId })
 				}
 			/>
+			{firstOccurrence && <ActivityNote activity={visit.activity} />}
 		</div>
 	);
 }
@@ -113,7 +117,11 @@ export function SalesRoute({
 		updatePoint,
 		canSkip: legs.length > 1,
 	};
-	function point(index: number, showSkip: boolean, recheck?: () => void) {
+	function point(
+		index: number,
+		firstOccurrence: boolean,
+		recheck?: () => void,
+	) {
 		// Luôn xét ô CRM ban đầu để điểm vừa sửa vẫn gõ tiếp được ở cả hai chặng.
 		const original = source?.visits[index];
 		const editable =
@@ -124,7 +132,8 @@ export function SalesRoute({
 				{...pointProps}
 				index={index}
 				disabled={disabled || !editable}
-				showSkip={editable && showSkip}
+				firstOccurrence={firstOccurrence}
+				showSkip={editable && firstOccurrence}
 				recheck={recheck}
 			/>
 		);

@@ -89,7 +89,7 @@ module.exports = function seed(db) {
         visit_date: today,
         visit_time: v.time,
         address: v.address,
-        activity: 'Thăm khách hàng',
+        activity: 'Ghé thăm - ' + customer,
         checkout_at: '',
         checkout_address: '',
         source_file: 'Mau CRM.xlsx',

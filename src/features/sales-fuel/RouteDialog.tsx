@@ -10,6 +10,7 @@ import { formatDate, formatMoney } from "../../shared/lib/format";
 import { Dialog } from "../../shared/ui/Dialog";
 import { FuelRecordItinerary } from "../fuel/FuelRecordItinerary";
 import { vehicleLabels } from "../fuel/fuelRoute";
+import { ActivityNote } from "./ActivityNote";
 import { SkippedPoints } from "./SkippedPoints";
 export function RouteDialog({
 	readOnly,
@@ -27,12 +28,15 @@ export function RouteDialog({
 	locked: boolean;
 }) {
 	const legs = day.distances.map((km) => ({ km }));
-	const stops = savedStops(day).map(({ address, time, pointIndex }, index) => ({
-		address,
-		time,
-		pointIndex,
-		nextLeg: index < legs.length ? index : null,
-	}));
+	const stops = savedStops(day).map(
+		({ address, time, pointIndex, activity }, index) => ({
+			address,
+			note: <ActivityNote activity={activity} />,
+			time,
+			pointIndex,
+			nextLeg: index < legs.length ? index : null,
+		}),
+	);
 	const fees = fuelLegCosts(
 		legs,
 		day.consumptionLiters,

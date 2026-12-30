@@ -127,9 +127,10 @@ Quản trị viên vẫn xem được các lần tính xăng đã lưu trước 
 Sau khi nhập dữ liệu CRM, quản trị viên vào **Người dùng → Thêm người dùng**
 hoặc **Sửa người dùng**, chọn thẻ **Tính xăng kinh doanh**, chọn đúng tên và mã
 CRM rồi lưu. Nếu tài khoản đã liên kết với hồ sơ kinh doanh, app chọn sẵn mã
-CRM từ hồ sơ. Mỗi mã chỉ liên kết với một tài khoản. Bỏ cấp thẻ sẽ gỡ quyền
-tính xăng và giữ nguyên hồ sơ, lịch sử. Nhân viên đang đăng nhập cần tải lại
-trang để thấy thẻ mới. Tài khoản kinh doanh chỉ được mở **Tính xăng kinh doanh**.
+CRM từ hồ sơ. Mỗi mã chỉ liên kết với một tài khoản. Quyền **Tính xăng kinh doanh**
+đi kèm **Báo cáo → Xăng kinh doanh**, kể cả với tài khoản đã cấp trước đây.
+Bỏ cấp thẻ sẽ gỡ cả hai quyền và giữ nguyên hồ sơ, lịch sử. Nhân viên đang đăng
+nhập cần tải lại trang để thấy thẻ mới.
 Các quyền khác từng cấp cho tài khoản này không có hiệu lực khi thuộc bộ phận kinh doanh.
 
 1. Mở **Tính xăng kinh doanh**. App ưu tiên ngày gần nhất chưa lưu có ít nhất
@@ -219,7 +220,8 @@ là phiếu sẽ xuất hiện. **Xóa lọc ngày** vẫn giữ nhân viên đa
 
 ### Báo cáo xăng kinh doanh
 
-Quản trị viên vào **Báo cáo → Xăng kinh doanh** để chọn nhân viên và khoảng ngày.
+Vào **Báo cáo → Xăng kinh doanh** và chọn khoảng ngày. Nhân viên chỉ được xem,
+in và xuất Excel cho mã CRM đã liên kết. Quản trị viên có thể chọn một hoặc tất cả nhân viên.
 Cột **Km** hiển thị từng chặng. Cột **Tổng km** ngay bên cạnh hiển thị
 tổng km của mỗi nhân viên trong ngày, gộp một ô trên bảng, Excel và bản in PDF.
 Mỗi lộ trình đã lưu được tính một lần theo mã CRM và ngày đi. Báo cáo giữ đơn
@@ -227,7 +229,7 @@ giá và số tiền tại thời điểm lưu. Tổng km cộng các quãng đ�
 theo ngày, nên có thể chênh nhẹ với tổng các chặng hiển thị đến hai chữ số thập phân.
 
 **Xuất Excel** và **In / Lưu PDF** lấy toàn bộ kỳ đã lọc, kể cả các trang sau.
-Chọn tất cả nhân viên để có thêm bảng tổng hợp kèm từng bảng kê riêng theo mã CRM.
+Khi quản trị viên chọn tất cả nhân viên, báo cáo có thêm bảng tổng hợp kèm từng bảng kê riêng theo mã CRM.
 Cuối mỗi bảng có **Tổng quãng đường**, **Tổng tiền xăng** và **TỔNG TIỀN**.
 Excel hiển thị đơn vị km ở dòng tổng quãng đường và giữ giá trị số để tính toán.
 Tài khoản kinh doanh xem lộ trình của mình trong **Tính xăng kinh doanh → Lịch sử**.
@@ -310,12 +312,12 @@ Mã nguồn và các bộ cài được phát hành tại
 Trước khi phát hành, kiểm tra phiên bản trong `package.json` và
 `package-lock.json`, chạy `npm run check` và commit các thay đổi. Đẩy
 nhánh `main` trước, sau đó chỉ đẩy tag của phiên bản cần phát hành.
-Với phiên bản 4.1.6, chạy lần lượt các lệnh sau.
+Với phiên bản 4.1.7, chạy lần lượt các lệnh sau.
 
 ```bash
 git push origin main
-git tag -a v4.1.6 -m "v4.1.6"
-git push origin refs/tags/v4.1.6
+git tag -a v4.1.7 -m "v4.1.7"
+git push origin refs/tags/v4.1.7
 ```
 
 GitHub Actions sẽ kiểm tra lại mã nguồn, đóng gói Windows và tạo GitHub

@@ -69,8 +69,23 @@
 }
 .sales-leg .fuel-route-field {
   min-width: 0;
-  align-self: stretch;
-  grid-template-rows: auto 1fr;
+}
+.sales-activity-note {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-label);
+  padding: var(--space-1) var(--space-control);
+  color: var(--text-subtle);
+  font-size: var(--type-note);
+  font-weight: var(--weight-normal);
+  line-height: var(--line-snug);
+  overflow-wrap: anywhere;
+}
+.sales-activity-note svg {
+  flex: none;
+  margin-top: var(--space-half);
+  color: var(--teal);
 }
 .sales-leg time {
   font-weight: var(--weight-normal);

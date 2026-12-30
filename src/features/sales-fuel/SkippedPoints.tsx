@@ -2,6 +2,7 @@ import { RotateCcw } from "lucide-react";
 import type { Day } from "../../domain/sales-fuel/sales";
 import { formatDate } from "../../shared/lib/format";
 import { pointLabel } from "../fuel/fuelRoute";
+import { ActivityNote } from "./ActivityNote";
 
 export function SkippedPoints({
 	day,
@@ -22,6 +23,7 @@ export function SkippedPoints({
 						Đã bỏ qua · {label} · {visit.time}
 					</strong>
 					<span>{visit.address}</span>
+					<ActivityNote activity={visit.activity} />
 				</div>
 				{restore && (
 					<button

@@ -8,6 +8,7 @@ export function salesRouteKey(
 export interface Visit {
 	time: string;
 	address: string;
+	activity?: string;
 	refId?: string;
 	skipped?: boolean;
 }

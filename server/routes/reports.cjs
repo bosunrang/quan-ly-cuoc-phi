@@ -2,6 +2,7 @@
 
 const { writeAudit } = require('../audit.cjs');
 const { canSeeEveryone } = require('../permissions.cjs');
+const { ownSalesEmployee } = require('../fuel/employees.cjs');
 const { badRequest, forbidden } = require('../http.cjs');
 const {
   filters,
@@ -22,15 +23,16 @@ const EMPLOYEE_PAGE = 'reports_employee';
 const CARRIER_PAGE = 'reports_carrier';
 const formatFileDate = (isoDate) => isoDate.split('-').reverse().join('-');
 
-function requireSalesReport(c) {
+function salesReportScope(c) {
   c.requirePage('reports_sales_fuel');
-  if (!canSeeEveryone(c.user)) throw forbidden();
+  const own = ownSalesEmployee(c);
+  return { query: own ? { ...c.query, code: own.code } : c.query, own };
 }
 
 function prepareEmployeeReport(c) {
   if (c.query.type === 'sales-fuel') {
-    requireSalesReport(c);
-    return salesFuelJob(c.db, c.query);
+    const { query } = salesReportScope(c);
+    return salesFuelJob(c.db, query);
   }
   c.requirePage(EMPLOYEE_PAGE);
   const type = c.query.type ?? 'daily';
@@ -52,8 +54,8 @@ function prepareEmployeeReport(c) {
 function register(router) {
   const renderer = createRenderer();
   router.get('/api/reports/sales-fuel', async (c) => {
-    requireSalesReport(c);
-    return salesFuelPage(c.db, c.query);
+    const { query, own } = salesReportScope(c);
+    return salesFuelPage(c.db, query, own);
   });
   router.get('/api/reports', async (c) => {
     c.requirePage(EMPLOYEE_PAGE);

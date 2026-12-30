@@ -37,6 +37,7 @@ export interface PrintableReport {
 }
 
 export interface SalesFuelReport {
+	ownCode?: string;
 	employees: { code: string; name: string }[];
 	summary: {
 		employees: number;
@@ -53,7 +54,13 @@ export interface SalesFuelReport {
 		distanceKm: number;
 		fuelPrice: number;
 		totalFee: number;
-		legs: Array<{ order: number; from: string; to: string; km: number }>;
+		legs: Array<{
+			order: number;
+			from: string;
+			to: string;
+			activity?: string;
+			km: number;
+		}>;
 	}>;
 	page: number;
 	pageCount: number;

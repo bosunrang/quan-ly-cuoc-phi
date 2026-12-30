@@ -21,10 +21,10 @@ async function setup(t, prepare) {
      VALUES(?,?,'Nguyễn An','',?,?,1,datetime('now'))`);
   const detail = {
     visits: [
-      { address: 'A' },
-      { address: 'Không tìm thấy', skipped: true },
-      { address: 'B' },
-      { address: 'C' },
+      { time: '07:00:00', address: 'A' },
+      { time: '08:00:00', address: 'Không tìm thấy', skipped: true },
+      { time: '09:00:00', address: 'B' },
+      { time: '10:00:00', address: 'C' },
     ],
     distances: [1.25, 2.04],
     distanceKm: 3.3,
@@ -145,7 +145,16 @@ test('báo lỗi khi số chặng sai và vẫn cho xem các ngày hợp lệ', 
 });
 
 test('Excel và bản in gộp tổng quãng đường theo ngày, xuất đủ kỳ và tách người trùng tên', async (t) => {
-  const get = await setup(t);
+  const activity = 'Ghé thăm - Trung tâm Y tế Ninh Hòa (Phân Dịch Vụ)';
+  const get = await setup(t, (db) => {
+    const insert = db.prepare(`INSERT INTO crm_visits
+      (crm_code,full_name,visit_date,visit_time,address,activity,checkout_at,checkout_address,source_file,imported_at)
+      VALUES ('KD01','Nguyễn An','2026-11-01',?,?,?,'','','CRM.xlsx',datetime('now'))`);
+    insert.run('07:00:00', 'A', 'Bắt đầu đi tuyến');
+    insert.run('08:00:00', 'Không tìm thấy', 'Điểm bỏ qua');
+    insert.run('09:00:00', 'Địa chỉ cũ của B', activity);
+    insert.run('10:00:00', 'C', 'Kết thúc đi tuyến');
+  });
   const query = '?type=sales-fuel&' + period;
   const file = await get('export' + query + '&code=KD01');
   const buf = Buffer.from(file.contentBase64, 'base64');
@@ -155,31 +164,75 @@ test('Excel và bản in gộp tổng quãng đường theo ngày, xuất đủ 
   const book = XLSX.read(buf, { type: 'buffer', cellStyles: true });
   assert.equal(book.SheetNames.length, 1);
   const ws = book.Sheets[book.SheetNames[0]];
-  assert.equal(ws['!ref'], 'A1:I40');
+  assert.equal(ws['!ref'], 'A1:J40');
   assert.equal(ws['!rows'][0].hpt, 18);
   assert.equal(ws['!rows'][3].hpt, 25.5);
-  for (const i of [7, 8, 9, 35, 36, 37, 39, 40]) assert.equal(ws['!rows'][i - 1]?.hpt, undefined);
+  for (const i of [7, 8, 9]) assert.equal(ws['!rows'][i - 1]?.hpt, undefined);
+  for (const i of [35, 36, 37, 40]) assert.equal(ws['!rows'][i - 1].hpt, 15.75);
+  assert.equal(ws['!rows'][38].hpt, 15);
+  assert.equal(ws.F1.v, 'CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM');
+  assert.equal(ws.F2.v, 'Độc lập - Tự do - Hạnh phúc');
+  assert.equal(ws.I39.v, 'Ngày… tháng… năm…');
+  assert.equal(ws.A40.v, 'Giám Đốc Duyệt');
+  assert.equal(ws.D40.v, 'Kế Toán');
+  assert.equal(ws.I40.v, 'Người lập');
   assert.equal(ws.A4.v, 'BẢNG CHI TIẾT TIỀN XĂNG NHÂN VIÊN KINH DOANH');
   assert.equal(ws.A9.v, 'Nhân viên: Nguyễn An · KD01');
   assert.deepEqual(
-    [...'ABCDEFGHI'].map((c) => ws[c + 11].v),
-    ['STT', 'Ngày', 'Điểm đi', 'Điểm đến', 'Phương tiện', 'Km', 'Tổng km', 'Giá xăng', 'Tiền xăng'],
+    [...'ABCDEFGHIJ'].map((c) => ws[c + 11].v),
+    [
+      'STT',
+      'Ngày',
+      'Điểm đi',
+      'Điểm đến',
+      'Hoạt động',
+      'Phương tiện',
+      'Km',
+      'Tổng km',
+      'Giá xăng',
+      'Tiền xăng',
+    ],
   );
   const ranges = ws['!merges'].map((r) => XLSX.utils.encode_range(r));
-  for (const col of 'ABEGHI') assert.ok(ranges.includes(col + '12:' + col + '13'));
-  for (const range of ['A4:I4', 'A9:I9', 'F39:I39', 'F40:I40']) assert.ok(ranges.includes(range));
+  for (const col of 'ABFHIJ') assert.ok(ranges.includes(col + '12:' + col + '13'));
+  for (const range of [
+    'A1:C2',
+    'F1:J1',
+    'F2:J2',
+    'A4:J4',
+    'A9:J9',
+    'I39:J39',
+    'A40:B40',
+    'D40:E40',
+    'I40:J40',
+  ])
+    assert.ok(ranges.includes(range), range);
+  assert.ok(!ranges.includes('E12:E13'));
   assert.equal(ws.D12.v, 'B');
-  assert.equal(ws.F12.v, 1.25);
-  assert.equal(ws.F13.v, 2.04);
-  assert.equal(ws.G12.v, 3.3);
-  assert.equal(ws.H12.v, 18000);
-  assert.equal(ws.I12.v, 1485);
+  assert.equal(ws.E12.v, activity);
+  assert.equal(ws.E13.v, 'Kết thúc đi tuyến');
+  assert.equal(ws.E14.v, '');
+  const page = await get('sales-fuel?' + period + '&code=KD01&page=2');
+  assert.deepEqual(
+    page.items[0].legs.map((leg) => [leg.to, leg.activity]),
+    [
+      [ws.D12.v, ws.E12.v],
+      [ws.D13.v, ws.E13.v],
+    ],
+  );
+  assert.ok(ws['!rows'][11].hpt > ws['!rows'][12].hpt);
+  assert.equal(ws.F12.v, 'Xe máy');
+  assert.equal(ws.G12.v, 1.25);
+  assert.equal(ws.G13.v, 2.04);
+  assert.equal(ws.H12.v, 3.3);
+  assert.equal(ws.I12.v, 18000);
+  assert.equal(ws.J12.v, 1485);
   const labels = ['Tổng quãng đường', 'Tổng tiền xăng', 'TỔNG TIỀN'];
   assert.deepEqual([ws.A35.v, ws.A36.v, ws.A37.v], labels);
   assert.equal(ws.C35.v, 36.3);
   assert.equal(ws.C35.w, '36.3 km');
-  assert.equal(ws.C35.f, 'ROUND(SUM(G12:G33),1)');
-  assert.equal(ws.C36.f, 'SUM(I12:I33)');
+  assert.equal(ws.C35.f, 'ROUND(SUM(H12:H33),1)');
+  assert.equal(ws.C36.f, 'SUM(J12:J33)');
   assert.equal(ws.C37.f, 'C36');
   assert.equal(ws.C37.v, 17985);
   const all = await get('export' + query);
@@ -210,18 +263,22 @@ test('Excel và bản in gộp tổng quãng đường theo ngày, xuất đủ 
   }
   assert.equal(cells.find((c) => c.address === 'A35').align, 'left');
   assert.equal(cells.find((c) => c.address === 'C35').align, 'right');
-  assert.equal(cells.find((c) => c.address === 'A40').colSpan, 3);
+  for (const address of ['A40', 'D40', 'I39', 'I40'])
+    assert.equal(cells.find((c) => c.address === address).colSpan, 2);
+  assert.equal(cells.find((c) => c.address === 'F1').colSpan, 5);
+  assert.equal(print.sheets[0].rows[0].cells[1].address, 'D1');
   assert.equal(print.sheets[0].rows[9].cells[0].value, 'STT');
   assert.equal(print.sheets[0].columnWidths.length, 8);
-  assert.equal(print.sheets[1].columnWidths.length, 9);
-  assert.equal(cells.find((c) => c.address === 'G11').value, 'Tổng km');
-  const distance = cells.find((c) => c.address === 'G12');
+  assert.equal(print.sheets[1].columnWidths.length, 10);
+  assert.equal(cells.find((c) => c.address === 'E12').value, activity);
+  assert.equal(cells.find((c) => c.address === 'H11').value, 'Tổng km');
+  const distance = cells.find((c) => c.address === 'H12');
   assert.equal(distance.rowSpan, 2);
   assert.equal(distance.value, '3,3');
   assert.equal(distance.align, 'center');
-  assert.ok(!cells.some((c) => c.address === 'G13'));
-  assert.equal(cells.find((c) => c.address === 'H12').value, '18.000');
-  assert.equal(cells.find((c) => c.address === 'I12').value, '1.485');
+  assert.ok(!cells.some((c) => c.address === 'H13'));
+  assert.equal(cells.find((c) => c.address === 'I12').value, '18.000');
+  assert.equal(cells.find((c) => c.address === 'J12').value, '1.485');
   assert.equal(cells.find((c) => c.address === 'C37').value, '17.985');
   assert.equal(
     print.sheets[0].rows.flatMap((r) => r.cells).find((c) => c.address === 'C16').value,

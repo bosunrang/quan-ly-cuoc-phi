@@ -24,6 +24,12 @@ export interface GrantablePage {
 	description: string;
 }
 
+export function accessLabel(page: GrantablePage) {
+	return page.key === "reports_sales_fuel"
+		? "Báo cáo xăng kinh doanh"
+		: page.label;
+}
+
 export interface CreateUserInput {
 	crmCode?: string;
 	username: string;

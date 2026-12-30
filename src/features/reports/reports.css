@@ -125,13 +125,14 @@
 .sales-report-table th:nth-child(3) {
   width: clamp(var(--layout-col-employee), 11%, var(--layout-sales-report-employee));
 }
-/* Các chặng sau chỉ có hai ô địa chỉ và ô Km do các cột còn lại đã gộp. */
-.sales-report-table .data-table :is(th, td):nth-child(n + 6),
+/* Các chặng sau chỉ có điểm đi, điểm đến, hoạt động và Km. */
+.sales-report-table .data-table :is(th, td):nth-child(n + 7),
 .sales-report-table .data-table td.table-number {
   text-align: center;
 }
-.sales-report-address {
-  width: 22%;
+.sales-report-address,
+.sales-report-activity {
+  width: 17%;
   white-space: normal;
 }
 .sales-report-table td[rowspan]:not(:has(strong)) {

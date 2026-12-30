@@ -3,9 +3,11 @@ import type { ReactNode } from "react";
 
 export function ReportIntro({
 	section,
+	personal,
 	children,
 }: {
 	section: "employee" | "carrier" | "sales-fuel";
+	personal?: boolean;
 	children?: ReactNode;
 }) {
 	return (
@@ -23,7 +25,9 @@ export function ReportIntro({
 				</h2>
 				<p>
 					{section === "sales-fuel"
-						? "Chọn một nhân viên để xuất chi tiết hoặc chọn tất cả để có thêm bảng tổng hợp."
+						? personal
+							? "Chọn khoảng ngày để xem, in hoặc xuất Excel các lộ trình đã lưu của bạn."
+							: "Chọn một nhân viên để xuất chi tiết hoặc chọn tất cả để có thêm bảng tổng hợp."
 						: section === "employee"
 							? "Tổng hợp chi phí giao hàng theo khoảng ngày."
 							: "Đối chiếu cước thực tế với giá thiết lập theo nhà xe và khách hàng."}

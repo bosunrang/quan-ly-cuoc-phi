@@ -19,7 +19,8 @@ const { fetchPetrolimexPrices } = require('../fuel/online-prices.cjs');
 const { preparePrices, finishPriceSync } = require('../fuel/price-sync.cjs');
 const { salesAddressSuggestions, salesRouteDistance } = require('../fuel/routes.cjs');
 
-const { salesEmployee, salesMembers } = require('../fuel/employees.cjs');
+const { salesEmployee, salesMembers, ownSalesEmployee } = require('../fuel/employees.cjs');
+const { activityReader } = require('../fuel/sales-activities.cjs');
 const { dates } = require('../validation.cjs');
 const { nextVersion, requireVersion } = require('../record-version.cjs');
 const PAGE = 'sales_fuel';
@@ -64,18 +65,7 @@ function checkPersonalRoute(day, detail, source) {
 
 function ownCode(c) {
   c.requirePage(PAGE);
-  if (canSeeEveryone(c.user)) return null;
-  const code = c.db
-    .prepare('SELECT crm_code FROM sales_fuel_access WHERE user_id=?')
-    .get(c.user.id)?.crm_code;
-  if (!code) throw forbidden('Tài khoản chưa liên kết mã CRM. Hãy liên hệ quản trị viên.');
-  const profile = salesEmployee(c.db, code);
-  if (!profile || (profile.userId != null && profile.userId !== c.user.id))
-    throw forbidden(
-      'Chưa có hồ sơ kinh doanh đang hoạt động cho tài khoản này. Hãy liên hệ quản trị viên.',
-    );
-  if (c.query.code && c.query.code !== code) throw forbidden();
-  return code;
+  return ownSalesEmployee(c)?.code ?? null;
 }
 
 function requireAdmin(c) {
@@ -360,13 +350,15 @@ function register(router) {
     if (code && !profile) throw badRequest('Vui lòng chọn nhân viên kinh doanh đang hoạt động.');
     if (code) {
       const visits = db
-        .prepare(`SELECT full_name AS name, visit_date AS date, visit_time AS time, address, checkout_address
+        .prepare(`SELECT full_name AS name, visit_date AS date, visit_time AS time, address, checkout_address, activity
         FROM crm_visits WHERE crm_code=? AND visit_date BETWEEN ? AND ? ORDER BY visit_date, visit_time,id`)
         .iterate(code, from, to);
       for (const visit of visits) {
-        const { name, date, time } = visit;
+        const { name, date, time, activity } = visit;
         if (days.at(-1)?.date !== date) days.push({ name, date, code, visits: [] });
-        days.at(-1).visits.push({ time, address: routeAddress(visit) });
+        days
+          .at(-1)
+          .visits.push({ time, address: routeAddress(visit), ...(activity && { activity }) });
       }
     }
     return {
@@ -446,8 +438,10 @@ function register(router) {
     const select = `SELECT id,entry_date AS date,crm_code AS code,full_name AS name,
       vehicle,detail,created_at AS createdAt FROM sales_fuel`;
     const order = 'ORDER BY entry_date DESC, id DESC';
+    const addActivities = activityReader(c.db);
     const unpack = ({ detail, ...row }) => {
       const { company, ...saved } = JSON.parse(detail);
+      addActivities(row.code, row.date, saved.visits);
       return { ...saved, ...row, region: saved.region ?? (company ? null : 'region1') };
     };
     if (date !== undefined) {

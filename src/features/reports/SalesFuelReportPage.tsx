@@ -44,12 +44,13 @@ export function SalesFuelReportPage() {
 		reload,
 	} = useQuery(query, "Không tải được báo cáo xăng kinh doanh.");
 	const stats = current?.summary;
+	const ownCode = data?.ownCode;
 	return (
 		<>
 			{(loadError || error) && <Alert tone="error">{loadError ?? error}</Alert>}
-			<ReportIntro section="sales-fuel">
+			<ReportIntro section="sales-fuel" personal={!!ownCode}>
 				<ReportActions
-					filters={{ type: "sales-fuel", from, to, code }}
+					filters={{ type: "sales-fuel", from, to, code: ownCode ?? code }}
 					disabled={!stats?.routes}
 					setError={setError}
 				/>
@@ -89,10 +90,13 @@ export function SalesFuelReportPage() {
 					<label className="field">
 						<span>Nhân viên</span>
 						<select
-							value={code}
+							value={ownCode ?? code}
+							disabled={!!ownCode || !data}
 							onChange={(e) => change({ code: e.target.value })}
 						>
-							<option value="">Tất cả nhân viên kinh doanh</option>
+							{data && !ownCode && (
+								<option value="">Tất cả nhân viên kinh doanh</option>
+							)}
 							{data?.employees.map((e) => (
 								<option key={e.code} value={e.code}>
 									{e.name} · {e.code}
@@ -143,7 +147,14 @@ export function SalesFuelReportPage() {
 								...Object.fromEntries(
 									day.legs.map((leg) => [
 										`Chặng ${leg.order}`,
-										`${leg.from} → ${leg.to} · ${km.format(leg.km)} km`,
+										<>
+											{`${leg.from} → ${leg.to} · ${km.format(leg.km)} km`}
+											{leg.activity && (
+												<div>
+													<strong>Hoạt động</strong> · {leg.activity}
+												</div>
+											)}
+										</>,
 									]),
 								),
 							},
@@ -166,6 +177,7 @@ export function SalesFuelReportPage() {
 											"Nhân viên",
 											"Điểm đi",
 											"Điểm đến",
+											"Hoạt động",
 											"Phương tiện",
 											"Km",
 											"Tổng km",
@@ -198,6 +210,9 @@ export function SalesFuelReportPage() {
 													)}
 													<td className="sales-report-address">{leg.from}</td>
 													<td className="sales-report-address">{leg.to}</td>
+													<td className="sales-report-activity">
+														{leg.activity || "—"}
+													</td>
 													{j === 0 && <td rowSpan={span}>{day.vehicle}</td>}
 													<td className="table-number">{km.format(leg.km)}</td>
 													{j === 0 && (

@@ -3,6 +3,7 @@
 const { savedRoutePoints } = require('../../shared/sales-address.mjs');
 const { badRequest } = require('../http.cjs');
 const { transaction } = require('../db.cjs');
+const { activityReader } = require('../fuel/sales-activities.cjs');
 const { filters } = require('./data.cjs');
 
 const PAGE_SIZE = 10;
@@ -38,7 +39,7 @@ function scope({ from, to, code }) {
   };
 }
 
-function readDay(row) {
+function readDay(row, addActivities) {
   const { visits, distances, distanceKm, fuelPrice, totalFee } = JSON.parse(row.detail) ?? {};
   if (
     !Array.isArray(visits) ||
@@ -49,6 +50,7 @@ function readDay(row) {
     !['motorcycle', 'truck'].includes(row.vehicle)
   )
     throw badRequest(`Lộ trình ${row.crm_code} ngày ${row.entry_date} thiếu hoặc sai dữ liệu.`);
+  addActivities(row.crm_code, row.entry_date, visits);
   const stops = savedRoutePoints({ visits, distances });
   if (!distances.length || stops.length !== distances.length + 1)
     throw badRequest(`Lộ trình ${row.crm_code} ngày ${row.entry_date} không khớp số chặng.`);
@@ -65,6 +67,7 @@ function readDay(row) {
       order: i + 1,
       from: stops[i].address,
       to: stops[i + 1].address,
+      activity: stops[i + 1].activity,
       km,
     })),
   };
@@ -78,16 +81,17 @@ function days(db, { where, args }, page) {
   const rows = page
     ? db.prepare(sql + ' LIMIT ? OFFSET ?').iterate(...args, PAGE_SIZE, (page - 1) * PAGE_SIZE)
     : db.prepare(sql).iterate(...args);
-  return Array.from(rows, readDay);
+  const addActivities = activityReader(db);
+  return Array.from(rows, (row) => readDay(row, addActivities));
 }
 
-function salesFuelPage(db, query) {
+function salesFuelPage(db, query, own) {
   const selection = scope(reportInput(query));
   // Trang chi tiết và số tổng phải cùng một thời điểm khi có máy khác đang lưu.
-  return transaction(db, () => readPage(db, selection, query.page));
+  return transaction(db, () => readPage(db, selection, query.page, own));
 }
 
-function readPage(db, selection, requestedPage) {
+function readPage(db, selection, requestedPage, own) {
   const { where, args } = selection;
   // distanceKm đã được làm tròn theo ngày. Cộng theo đơn vị 0,1 km để khớp lịch sử.
   const { invalid, ...summary } = db
@@ -104,7 +108,8 @@ function readPage(db, selection, requestedPage) {
   const pageCount = Math.max(1, Math.ceil(summary.routes / PAGE_SIZE));
   const page = Math.min(pageCount, Math.max(1, Number.parseInt(requestedPage, 10) || 1));
   return {
-    employees: employees(db),
+    ...(own && { ownCode: own.code }),
+    employees: own ? [{ code: own.code, name: own.name }] : employees(db),
     summary,
     items: days(db, selection, page),
     page,

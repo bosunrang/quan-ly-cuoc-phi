@@ -1,10 +1,12 @@
 import { ArrowDown, Route } from "lucide-react";
+import type { ReactNode } from "react";
 import { formatMoney } from "../../shared/lib/format";
 import { pointLabel } from "./fuelRoute";
 
 interface ItineraryProps {
 	stops: {
 		address: string;
+		note?: ReactNode;
 		nextLeg: number | null;
 		time?: string;
 		pointIndex?: number;
@@ -33,7 +35,7 @@ export function FuelRecordItinerary({
 			</header>
 			{stops.length ? (
 				<ol className="fuel-record-route">
-					{stops.map(({ address, nextLeg, time, pointIndex }, index) => {
+					{stops.map(({ address, note, nextLeg, time, pointIndex }, index) => {
 						const marker = pointLabel(pointIndex ?? index);
 						const split = address.indexOf(",");
 						const leg = nextLeg === null ? null : legs[nextLeg];
@@ -46,6 +48,7 @@ export function FuelRecordItinerary({
 										{split > 0 ? address.slice(0, split) : address}
 									</strong>
 									{split > 0 && <span>{address.slice(split + 1).trim()}</span>}
+									{note}
 								</div>
 								{leg && nextLeg !== null && (
 									<div className="fuel-record-leg">

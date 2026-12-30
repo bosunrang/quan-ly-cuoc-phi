@@ -279,8 +279,14 @@
 .user-page-picker:has(.field) {
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: var(--space-panel);
+  column-gap: var(--space-panel);
   padding: var(--space-3) var(--space-dense);
+}
+@media (min-width: 641px) {
+  .user-page-picker > .field {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
 }
 .user-page-option {
   display: flex;
@@ -296,7 +302,11 @@
   font-size: var(--type-body-sm);
   font-weight: var(--weight-medium);
 }
-.user-page-option:hover {
+.user-page-option:has(:disabled),
+.user-page-option .user-check input:disabled {
+  cursor: default;
+}
+.user-page-option:hover:not(:has(:disabled)) {
   background: var(--table-row-hover);
 }
 .user-page-option:has(:checked) strong {

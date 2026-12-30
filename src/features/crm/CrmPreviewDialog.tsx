@@ -69,6 +69,9 @@ export function CrmPreviewDialog({ preview, onClose, onConfirm }: Props) {
 							<th scope="col" className="crm-name">
 								Nhân viên
 							</th>
+							<th scope="col" className="crm-activity">
+								Tên hoạt động
+							</th>
 							<th scope="col" className="crm-time">
 								Check-in
 							</th>
@@ -90,6 +93,7 @@ export function CrmPreviewDialog({ preview, onClose, onConfirm }: Props) {
 									<td>
 										<strong>{row.name}</strong>
 									</td>
+									<td className="crm-activity">{row.activity || "—"}</td>
 									<td className="crm-time">{row.time}</td>
 									<td className="crm-address">{row.address || "—"}</td>
 									<td>

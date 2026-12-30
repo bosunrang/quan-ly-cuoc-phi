@@ -3220,7 +3220,11 @@ test('kinh doanh chỉ lưu tuyến của mã CRM đã cấp, chỉ sửa điể
   assert.equal((await create(account)).status, 400);
   const user = await create({ ...account, crmCode: code });
   assert.equal(user.data.crmCode, code);
-  assert.deepEqual(user.data.pages, ['sales_fuel']);
+  assert.deepEqual(user.data.pages, ['sales_fuel', 'reports_sales_fuel']);
+  // Tài khoản đã tạo trước khi có báo cáo chỉ lưu quyền tính xăng.
+  app.db
+    .prepare("DELETE FROM user_pages WHERE user_id=? AND page_key='reports_sales_fuel'")
+    .run(user.data.id);
   // Các quyền trộn sẵn trên tài khoản cũ cũng phải bị lọc khi đăng nhập.
   app.db
     .prepare("INSERT INTO user_pages (user_id,page_key) VALUES (?, 'entries')")
@@ -3232,7 +3236,7 @@ test('kinh doanh chỉ lưu tuyến của mã CRM đã cấp, chỉ sửa điể
   }
   assert.deepEqual(
     (await call('GET', '/api/me', staff)).data.menu.map((p) => p.key),
-    ['sales_fuel'],
+    ['sales_fuel', 'reports_sales_fuel'],
   );
   assert.equal((await call('GET', '/api/crm', staff)).status, 403);
   const original = global.fetch;
@@ -3337,6 +3341,39 @@ test('kinh doanh chỉ lưu tuyến của mã CRM đã cấp, chỉ sửa điể
   assert.equal(history.items[0].distanceKm, 4.6);
   assert.equal(history.items[0].proofs, undefined);
   assert.deepEqual(history.members, []);
+  const period = 'from=' + date + '&to=' + date;
+  const reportPaths = [
+    '/api/reports/sales-fuel?' + period,
+    '/api/reports/export?type=sales-fuel&' + period,
+    '/api/reports/print?type=sales-fuel&' + period,
+  ];
+  await t.test('báo cáo, Excel và bản in chỉ có lộ trình thuộc mã CRM được cấp', async () => {
+    const [view, excel, print] = reportPaths;
+    const page = await call('GET', view, staff);
+    assert.equal(page.status, 200);
+    assert.equal(page.data.ownCode, code);
+    assert.deepEqual(page.data.employees, [{ code, name: code }]);
+    assert.deepEqual(
+      page.data.items.map((item) => item.code),
+      [code],
+    );
+    assert.equal(page.data.summary.employees, 1);
+    assert.equal(page.data.summary.routes, 1);
+    assert.equal(page.data.summary.totalFee, history.items[0].totalFee);
+    const file = await call('GET', excel + '&code=', staff);
+    assert.equal(file.status, 200);
+    const book = XLSX.read(file.data.contentBase64, { type: 'base64' });
+    assert.deepEqual(book.SheetNames, ['Bảng kê xăng']);
+    assert.equal(book.Sheets['Bảng kê xăng'].A9.v, 'Nhân viên: SALES1 · SALES1');
+    const printed = await call('GET', print + '&code=' + code, staff);
+    assert.equal(printed.status, 200);
+    assert.equal(printed.data.sheets.length, 1);
+    assert.equal(printed.data.sheets[0].rows[8].cells[0].value, 'Nhân viên: SALES1 · SALES1');
+    for (const url of reportPaths) {
+      assert.equal((await call('GET', url + '&code=SALES2', staff)).status, 403);
+      assert.equal((await call('GET', url, { token: staffAToken })).status, 403);
+    }
+  });
   const month = await call('GET', path + '/history?month=2026-11', staff);
   assert.deepEqual(
     month.data.map((d) => d.code),
@@ -3369,6 +3406,7 @@ test('kinh doanh chỉ lưu tuyến của mã CRM đã cấp, chỉ sửa điể
         time: '1' + i + ':00:00',
         address,
         checkoutAddress,
+        activity: 'Ghé thăm ' + (i + 1),
         checkoutAt: next + ' 17:30:00',
       }));
       const imported = await call('POST', '/api/crm/import', {
@@ -3381,7 +3419,7 @@ test('kinh doanh chỉ lưu tuyến của mã CRM đã cấp, chỉ sửa điể
       const expected = ['Kho A', 'Kho B', 'Chưa xác định vị trí', 'Kho D', 'Chưa xác định vị trí'];
       assert.deepEqual(
         day.visits,
-        crm.map(({ time }, i) => ({ time, address: expected[i] })),
+        crm.map(({ time, activity }, i) => ({ time, address: expected[i], activity })),
       );
       assert.deepEqual((await call('GET', path + query, admin)).data.days, [day]);
       const distance = (fromIndex, toIndex, from, to) =>
@@ -3425,7 +3463,10 @@ test('kinh doanh chỉ lưu tuyến của mã CRM đã cấp, chỉ sửa điể
   const update = (body) => call('PATCH', '/api/users/' + user.data.id, { ...admin, body });
   assert.equal((await update({ pages: [] })).data.crmCode, '');
   assert.equal((await call('GET', path, staff)).status, 403);
+  for (const url of reportPaths) assert.equal((await call('GET', url, staff)).status, 403);
+  assert.deepEqual((await update({ pages: ['reports_sales_fuel'] })).data.pages, []);
   assert.equal((await update({ pages: account.pages, crmCode: 'SALES2' })).data.crmCode, 'SALES2');
+  assert.equal((await call('GET', reportPaths[0], staff)).data.ownCode, 'SALES2');
   assert.equal((await call('GET', path, staff)).data.ownCode, 'SALES2');
   const second = app.db
     .prepare("SELECT employee_id AS id FROM employee_profiles WHERE crm_code='SALES2'")
@@ -3440,6 +3481,7 @@ test('kinh doanh chỉ lưu tuyến của mã CRM đã cấp, chỉ sửa điể
     },
   });
   assert.equal((await call('GET', path, staff)).status, 403);
+  for (const url of reportPaths) assert.equal((await call('GET', url, staff)).status, 403);
   const archived = (await call('GET', path + '/history', admin)).data;
   assert.ok(archived.items.some((item) => item.code === 'SALES2'));
   assert.ok(!archived.members.some((item) => item.code === 'SALES2'));
@@ -3495,6 +3537,7 @@ test('hồ sơ kinh doanh dùng chung mã CRM với thẻ của tài khoản li�
   assert.equal((await updateUser({ pages: ['sales_fuel'] })).data.crmCode, 'KD007');
   assert.deepEqual((await call('GET', '/api/me', { token: employeeToken })).data.pages, [
     'sales_fuel',
+    'reports_sales_fuel',
   ]);
   const updateProfile = (changes) =>
     call('PATCH', '/api/employees/' + created.data.id, {

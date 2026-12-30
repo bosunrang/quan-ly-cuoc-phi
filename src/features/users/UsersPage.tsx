@@ -4,6 +4,7 @@ import type {
 	CreateUserInput,
 	ManagedUser,
 } from "../../domain/users/user.model";
+import { accessLabel } from "../../domain/users/user.model";
 import { userRepository } from "../../domain/users/user.repository";
 import { normalizeText } from "../../shared/lib/text";
 import { useQuery } from "../../shared/lib/useQuery";
@@ -90,7 +91,7 @@ export function UsersPage({ currentUser, onRenameSelf }: UsersPageProps) {
 					.map((item) =>
 						item.key === "sales_fuel" && user.crmCode
 							? `${item.label} · ${user.crmCode}`
-							: item.label,
+							: accessLabel(item),
 					)
 					.join(", ") || "Chưa cấp thẻ nào";
 

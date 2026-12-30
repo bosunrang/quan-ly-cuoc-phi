@@ -1,4 +1,4 @@
-/* Các cột địa chỉ nhận toàn bộ chiều rộng còn lại của bảng. */
+/* Tên hoạt động và các cột địa chỉ chia đều chiều rộng còn lại. */
 .crm-table {
   table-layout: fixed;
   min-width: var(--layout-misa-table-min);
@@ -21,13 +21,13 @@
 .table-scroll .crm-table .crm-time {
   width: var(--layout-crm-time);
   white-space: nowrap;
-  text-align: center;
   font-variant-numeric: tabular-nums;
 }
 .crm-table .crm-status {
   width: var(--layout-misa-status);
 }
-.table-scroll .crm-preview-table :is(th, td):not(.crm-address) {
+.table-scroll .crm-table :is(.crm-code, .crm-name, .crm-time),
+.table-scroll .crm-preview-table :is(th, td):not(.crm-address, .crm-activity) {
   text-align: center;
 }
 
